@@ -1,6 +1,9 @@
 """The giriGiriLove source from the KazumiRules repository."""
 
+import asyncio
+import ipaddress
 import json
+import socket
 from urllib.parse import urlsplit
 
 import httpx
@@ -18,18 +21,54 @@ class KazumiSourceError(Exception):
     pass
 
 
+async def _read_json(client, url, params, **request_options):
+    async with client.stream("GET", url, params=params, **request_options) as response:
+        response.raise_for_status()
+        data = bytearray()
+        async for chunk in response.aiter_bytes():
+            if len(data) + len(chunk) > MAX_RESPONSE_BYTES:
+                raise KazumiSourceError("Kazumi 片源返回的数据过大")
+            data.extend(chunk)
+    return json.loads(data)
+
+
+async def _retry_cdn_nodes(url, params):
+    nodes = await asyncio.get_running_loop().getaddrinfo(
+        url.host, 443, type=socket.SOCK_STREAM
+    )
+    addresses = dict.fromkeys(node[4][0] for node in nodes)
+    public_addresses = [address for address in addresses if ipaddress.ip_address(address).is_global]
+    async with httpx.AsyncClient(
+        timeout=httpx.Timeout(5, connect=2),
+        follow_redirects=False,
+        trust_env=False,
+    ) as client:
+        for address in public_addresses[:5]:
+            try:
+                # Connect to another DNS answer while verifying the original TLS identity.
+                return await _read_json(
+                    client, url.copy_with(host=address), params,
+                    headers={"Host": url.host},
+                    extensions={"sni_hostname": url.host},
+                )
+            except (httpx.ConnectTimeout, httpx.ConnectError):
+                continue
+    raise KazumiSourceError("暂时无法连接 Kazumi 片源")
+
+
 async def _get_info(endpoint, params):
+    url = httpx.URL(f"{API_BASE}/{endpoint}")
     try:
-        async with httpx.AsyncClient(timeout=8, follow_redirects=False) as client:
-            async with client.stream("GET", f"{API_BASE}/{endpoint}", params=params) as response:
-                response.raise_for_status()
-                data = bytearray()
-                async for chunk in response.aiter_bytes():
-                    if len(data) + len(chunk) > MAX_RESPONSE_BYTES:
-                        raise KazumiSourceError("Kazumi 片源返回的数据过大")
-                    data.extend(chunk)
-        payload = json.loads(data)
-    except (httpx.HTTPError, ValueError) as exc:
+        async with asyncio.timeout(22):
+            async with httpx.AsyncClient(
+                timeout=httpx.Timeout(6, connect=3),
+                follow_redirects=False,
+            ) as client:
+                try:
+                    payload = await _read_json(client, url, params)
+                except (httpx.ConnectTimeout, httpx.ConnectError):
+                    payload = await _retry_cdn_nodes(url, params)
+    except (httpx.HTTPError, OSError, ValueError) as exc:
         raise KazumiSourceError("暂时无法读取 Kazumi 片源") from exc
     info = payload.get("info") if isinstance(payload, dict) else None
     if not isinstance(info, dict):
