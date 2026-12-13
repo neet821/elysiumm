@@ -310,22 +310,8 @@ jobs:
           if ((${#changed_paths[@]} == 0)); then
             changed_paths=(release-impact.yml)
           fi
-          deploy_paths=("${changed_paths[@]}")
-          # A backend release can be the first one to reach this host after
-          # a sidecar landed on main. Include any missing required units in
-          # the transaction so the deployer can install and roll them back.
-          if [[ "$deploy_backend" == true ]]; then
-            for unit in elysiumm-music-api.service elysiumm-tusd.service; do
-              unit_path="deployment/systemd/$unit"
-              if [[ ! -f "/etc/systemd/system/$unit" && -f "$stage/$unit_path" ]] &&
-                ! printf '%s\n' "${changed_paths[@]}" | grep -Fxq -- "$unit_path"; then
-                echo "Including missing backend dependency in deployment scope: $unit"
-                deploy_paths+=("$unit_path")
-              fi
-            done
-          fi
           path_args=()
-          for path in "${deploy_paths[@]}"; do
+          for path in "${changed_paths[@]}"; do
             path_args+=(--path "$path")
           done
 
@@ -373,7 +359,7 @@ jobs:
               --budget-json "$stage/frontend-budget.json"
             )
           fi
-          for path in "${deploy_paths[@]}"; do
+          for path in "${changed_paths[@]}"; do
             case "$path" in
               deployment/nginx/elysiumm.conf)
                 if [[ -f "$stage/deployment/nginx/elysiumm.conf" ]]; then

@@ -58,7 +58,7 @@ OBS 使用管理员页显示的服务器地址和一次性推流密钥；H.264 �
 
 ### 内部侧车
 
-音乐服务监听 loopback 8765，健康路径 `/healthz`；每个 backend release 只在新的 release `.node/` 内下载、校验并固化官方 [Node.js v22.23.3 Linux x64 归档](https://nodejs.org/dist/v22.23.3/node-v22.23.3-linux-x64.tar.xz)，不替换宿主机全局 Node。归档 SHA-256 为 `df450af89261115ef9f9e3830c3eeb2cc9213b63c720b1af623cb5dcbe2e02de`，并保留官方 `LICENSE`；`RELEASE.json` 的 `node_runtime` 记录版本、归档和解压后 `node` 二进制摘要。`elysiumm-music-api.service` 的 `PATH` 必须以 `/srv/services/elysium/backend-current/.node/bin` 开头，unit 仍指向 `backend-current/backend/music_node/server.cjs`。候选 runtime 下载、校验或安装失败时不切换 `backend-current`；后端切换/回滚沿用该 current 链接带动侧车，frontend-only 发布不安装该 Node runtime。发布脚本在新 release 执行 `npm ci --omit=dev`；测试入口是 `npm test --prefix backend/music_node`，不在当前运行目录安装或覆盖依赖。
+裸机音乐服务监听 `127.0.0.1:18765`，tusd 监听 `127.0.0.1:18766`。音乐服务健康路径 `/healthz`；每个 backend release 只在新的 release `.node/` 内下载、校验并固化官方 [Node.js v22.23.3 Linux x64 归档](https://nodejs.org/dist/v22.23.3/node-v22.23.3-linux-x64.tar.xz)，不替换宿主机全局 Node。归档 SHA-256 为 `df450af89261115ef9f9e3830c3eeb2cc9213b63c720b1af623cb5dcbe2e02de`，并保留官方 `LICENSE`；`RELEASE.json` 的 `node_runtime` 记录版本、归档和解压后 `node` 二进制摘要。`elysiumm-music-api.service` 的 `PATH` 必须以 `/srv/services/elysium/backend-current/.node/bin` 开头，unit 仍指向 `backend-current/backend/music_node/server.cjs`。候选 runtime 下载、校验或安装失败时不切换 `backend-current`；后端切换/回滚沿用该 current 链接带动侧车，frontend-only 发布不安装该 Node runtime。发布脚本在新 release 执行 `npm ci --omit=dev`；测试入口是 `npm test --prefix backend/music_node`，不在当前运行目录安装或覆盖依赖。
 
 本地 tusd 可通过 `TUSD_BINARY=<已验证的二进制>` 指定。不可用时预览其他功能仍启动，但上传返回 503、按钮禁用；必须真实恢复侧车并完成断线续传验收，不能把降级提示当作上传通过。
 
