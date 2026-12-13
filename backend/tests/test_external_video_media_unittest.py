@@ -1,7 +1,9 @@
+import asyncio
 import socket
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import AsyncMock, patch
 
 import httpx
 
@@ -12,6 +14,7 @@ if str(BACKEND_DIR) not in sys.path:
 
 from external_media import (  # noqa: E402
     ExternalMediaError,
+    open_external_stream,
     probe_external_video,
     resolve_public_dns,
     resolve_public_dns_with_fallback,
@@ -31,6 +34,54 @@ def private_resolver(host, port, *, type):
 
 
 class ExternalVideoMediaTest(unittest.IsolatedAsyncioTestCase):
+    async def test_kazumi_range_retries_public_cdn_with_original_tls_hostname(self):
+        requests = []
+
+        async def upstream(request):
+            requests.append(request)
+            if request.url.host != "93.184.216.34":
+                raise httpx.ConnectError("TLS handshake interrupted", request=request)
+            return httpx.Response(206, headers={"Content-Range": "bytes 0-15/512"}, content=b"data")
+
+        create_client = httpx.AsyncClient
+        clients = []
+
+        def client_factory(**options):
+            clients.append(options)
+            return create_client(transport=httpx.MockTransport(upstream), **options)
+
+        loop = asyncio.get_running_loop()
+        dns = AsyncMock(return_value=[
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", 443)),
+            *public_resolver("", 443, type=socket.SOCK_STREAM),
+        ])
+        url = "https://ana.girigirilove.com/anime/01.mp4"
+        with patch("external_media.httpx.AsyncClient", side_effect=client_factory), patch.object(loop, "getaddrinfo", dns):
+            remote = await open_external_stream(url, headers={"Range": "bytes=0-15"}, resolver=public_resolver)
+            try:
+                self.assertEqual(remote.status_code, 206)
+                self.assertEqual(remote.url, url)
+                self.assertEqual([part async for part in remote.aiter_bytes()], [b"data"])
+            finally:
+                await remote.aclose()
+
+        self.assertEqual([request.url.host for request in requests], ["ana.girigirilove.com", "93.184.216.34"])
+        self.assertEqual(requests[1].headers["host"], "ana.girigirilove.com")
+        self.assertEqual(requests[1].extensions["sni_hostname"], "ana.girigirilove.com")
+        self.assertEqual(requests[1].headers["range"], "bytes=0-15")
+        self.assertFalse(clients[1]["trust_env"])
+
+    async def test_stream_connection_error_is_a_media_domain_error(self):
+        async def unavailable(request):
+            raise httpx.ConnectError("TLS handshake interrupted", request=request)
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(unavailable)) as client:
+            with self.assertRaisesRegex(ExternalMediaError, "无法连接到视频地址"):
+                await open_external_stream(
+                    "https://media.example/video.mp4", client=client, resolver=public_resolver
+                )
+            self.assertFalse(client.is_closed)
+
     async def test_public_dns_falls_back_between_resolvers_then_to_public_system_answers(self):
         requests = []
 

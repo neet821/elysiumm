@@ -83,6 +83,7 @@ def _remote_streaming_response(remote):
         )
         if (value := remote.headers.get(source))
     }
+    headers["X-Accel-Buffering"] = "no"
     return StreamingResponse(
         body(),
         status_code=remote.status_code,
