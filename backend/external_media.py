@@ -211,7 +211,7 @@ async def open_external_stream(
         if client is None:
             client = await resources.enter_async_context(httpx.AsyncClient(
                 follow_redirects=False,
-                timeout=httpx.Timeout(30.0, connect=4.0),
+                timeout=httpx.Timeout(30.0, connect=8.0),
                 trust_env=True,
             ))
         direct_client = None
