@@ -338,7 +338,7 @@ describe('video room page', () => {
     await waitFor(() => expect(mocks.applySnapshot).toHaveBeenCalledWith(
       mocks.adapter,
       expect.objectContaining({ state: 'playing', version: 6 }),
-      expect.objectContaining({ id: 'video:7:file:source:/api/video/items/7/stream?access=signed:subtitles:11:1' }),
+      expect.objectContaining({ id: 'video:7:file:source:/api/video/items/7/stream:subtitles:11:1' }),
       expect.anything(),
     ))
   })

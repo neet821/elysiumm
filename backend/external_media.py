@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
+from contextlib import AsyncExitStack
 from dataclasses import dataclass
 import re
+import socket
 from urllib.parse import urljoin, urlsplit
 
 import httpx
@@ -46,21 +49,50 @@ class ExternalVideoProbe:
 
 
 class ExternalStream:
-    def __init__(self, response: httpx.Response, client: httpx.AsyncClient, *, owns_client: bool):
+    def __init__(self, response: httpx.Response, resources: AsyncExitStack, *, url: str):
         self._response = response
-        self._client = client
-        self._owns_client = owns_client
+        self._resources = resources
         self.status_code = response.status_code
         self.headers = response.headers
-        self.url = str(response.url)
+        self.url = url
 
     def aiter_bytes(self):
         return self._response.aiter_bytes()
 
     async def aclose(self):
-        await self._response.aclose()
-        if self._owns_client:
-            await self._client.aclose()
+        await self._resources.aclose()
+
+
+def _is_kazumi_cdn(url: httpx.URL) -> bool:
+    return (
+        url.scheme == "https"
+        and url.port in {None, 443}
+        and url.host.endswith((".girigirilove.com", ".girigirilove.net"))
+    )
+
+
+async def send_via_public_cdn(client: httpx.AsyncClient, request: httpx.Request):
+    """Try public DNS candidates without changing the original HTTPS identity."""
+    url = request.url
+    nodes = await asyncio.get_running_loop().getaddrinfo(
+        url.host, url.port or 443, type=socket.SOCK_STREAM
+    )
+    addresses = dict.fromkeys(node[4][0] for node in nodes)
+    public_addresses = [address for address in addresses if _public_ip(address)]
+    headers = httpx.Headers(request.headers)
+    headers["Host"] = url.host
+    for address in public_addresses[:5]:
+        candidate = client.build_request(
+            request.method,
+            url.copy_with(host=address),
+            headers=headers,
+            extensions={"sni_hostname": url.host},
+        )
+        try:
+            return await client.send(candidate, stream=True)
+        except (httpx.ConnectTimeout, httpx.ConnectError):
+            continue
+    raise ExternalMediaError("无法连接到视频来源")
 
 
 def _content_type(response: httpx.Response) -> str:
@@ -168,24 +200,39 @@ async def open_external_stream(
     client: httpx.AsyncClient | None = None,
     resolver=None,
 ) -> ExternalStream:
-    owns_client = client is None
-    if client is None:
-        client = httpx.AsyncClient(
-            follow_redirects=False,
-            timeout=httpx.Timeout(30.0, connect=8.0),
-            trust_env=True,
-        )
     current = value
     safe_headers = {
         "Accept": "video/*,application/vnd.apple.mpegurl,application/x-mpegURL;q=0.9,*/*;q=0.1",
     }
     if headers and headers.get("Range"):
         safe_headers["Range"] = headers["Range"]
-    try:
+    owns_client = client is None
+    async with AsyncExitStack() as resources:
+        if client is None:
+            client = await resources.enter_async_context(httpx.AsyncClient(
+                follow_redirects=False,
+                timeout=httpx.Timeout(30.0, connect=8.0),
+                trust_env=True,
+            ))
+        direct_client = None
         for redirect_count in range(MAX_REDIRECTS + 1):
             current = await _validate_request_target(current, resolver=resolver)
             request = client.build_request("GET", current, headers=safe_headers)
-            response = await client.send(request, stream=True)
+            try:
+                try:
+                    response = await client.send(request, stream=True)
+                except (httpx.ConnectError, httpx.ConnectTimeout):
+                    if not owns_client or not _is_kazumi_cdn(request.url):
+                        raise
+                    if direct_client is None:
+                        direct_client = await resources.enter_async_context(httpx.AsyncClient(
+                            follow_redirects=False,
+                            timeout=httpx.Timeout(30.0, connect=2.0),
+                            trust_env=False,
+                        ))
+                    response = await send_via_public_cdn(direct_client, request)
+            except (httpx.HTTPError, OSError) as exc:
+                raise ExternalMediaError("无法连接到视频地址") from exc
             if response.status_code in {301, 302, 303, 307, 308}:
                 location = response.headers.get("location")
                 await response.aclose()
@@ -197,13 +244,8 @@ async def open_external_stream(
                 status = response.status_code
                 await response.aclose()
                 raise ExternalMediaError(f"视频地址返回了错误状态 {status}")
-            return ExternalStream(response, client, owns_client=owns_client)
-    except Exception:
-        if owns_client:
-            await client.aclose()
-        raise
-    if owns_client:
-        await client.aclose()
+            resources.push_async_callback(response.aclose)
+            return ExternalStream(response, resources.pop_all(), url=current)
     raise ExternalMediaError("视频地址重定向次数过多")
 
 
