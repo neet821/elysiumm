@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Film, Link2, Settings, Upload } from 'lucide-react'
+import VideoKazumiSource from './VideoKazumiSource.jsx'
 
 
 function formatBytes(value) {
@@ -58,11 +59,17 @@ export default function VideoRoomSidebar({ roomState }) {
         <h2 className="mb-3 flex items-center gap-2 font-semibold"><Film size={18} />当前视频</h2>
         {canControl && (
           <div className="mb-4 grid gap-2">
-            <div className="grid grid-cols-3 gap-1" aria-label="视频来源方式">
-              {[["url", "网络地址"], ["upload", "上传视频"], ["local", "本地同步"]].map(([value, label]) => (
+            <div className="grid grid-cols-2 gap-1 sm:grid-cols-4" aria-label="视频来源方式">
+              {[["url", "网络地址"], ["kazumi", "Kazumi"], ["upload", "上传视频"], ["local", "本地同步"]].map(([value, label]) => (
                 <button key={value} type="button" className={`border px-2 py-2 text-xs ${sourceMode === value ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/30 dark:text-sky-200' : 'border-slate-200 dark:border-slate-700'}`} onClick={() => setSourceMode(value)}>{label}</button>
               ))}
             </div>
+            {sourceMode === 'kazumi' && <VideoKazumiSource
+              key={roomState.room.id}
+              roomId={roomState.room.id}
+              busy={busy}
+              addUrl={addUrl}
+            />}
             {sourceMode === 'url' && <label className="text-xs text-slate-600 dark:text-slate-300">
               视频网址
               <input

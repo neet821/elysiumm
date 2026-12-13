@@ -4,6 +4,7 @@ import uuid
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from sqlalchemy.orm import Session
 
+import kazumi_source
 import room_core
 import video_runtime as runtime
 import video_service
@@ -13,6 +14,34 @@ from external_media import ExternalMediaError, probe_external_video
 
 router = APIRouter()
 inspect_external_video = probe_external_video
+
+
+@router.get("/rooms/{room_id}/sources/kazumi/search")
+async def search_kazumi(
+    room_id: int,
+    q: str = Query(min_length=1, max_length=100, pattern=r"\S"),
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    runtime._video_room(db, room_id, current_user, controller=True)
+    try:
+        return await kazumi_source.search(q.strip())
+    except kazumi_source.KazumiSourceError as exc:
+        raise HTTPException(502, str(exc)) from exc
+
+
+@router.get("/rooms/{room_id}/sources/kazumi/episodes")
+async def get_kazumi_episodes(
+    room_id: int,
+    source_id: str = Query(pattern=r"^[0-9]{1,16}$"),
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    runtime._video_room(db, room_id, current_user, controller=True)
+    try:
+        return await kazumi_source.episodes(source_id)
+    except kazumi_source.KazumiSourceError as exc:
+        raise HTTPException(502, str(exc)) from exc
 
 
 def _remove_paths(paths):

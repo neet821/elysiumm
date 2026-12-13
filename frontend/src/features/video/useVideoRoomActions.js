@@ -23,10 +23,10 @@ export function useVideoRoomActions({ numericRoomId, refreshVideoDetail, setNoti
     }
   }, [refreshVideoDetail, setNotice])
 
-  const addUrl = useCallback((sourceUrl) => runMutation(
+  const addUrl = useCallback((sourceUrl, title = sourceUrl) => runMutation(
     () => apiClient.post(API_ENDPOINTS.VIDEO_URL_ITEM(numericRoomId), {
       source_url: sourceUrl,
-      title: sourceUrl,
+      title,
     }),
     '视频网址添加失败',
   ), [numericRoomId, runMutation])

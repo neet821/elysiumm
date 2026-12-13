@@ -40,14 +40,14 @@ class MusicRuntimeConfigTest(unittest.TestCase):
         music = (ROOT / "deployment/systemd/elysiumm-music-api.service").read_text(encoding="utf-8")
         backend = (ROOT / "deployment/systemd/elysiumm-backend.service").read_text(encoding="utf-8")
 
-        self.assertIn("ELYSIUM_NETEASE_API_PORT=8765", music)
+        self.assertIn("ELYSIUM_NETEASE_API_PORT=18765", music)
         self.assertIn("WorkingDirectory=/srv/services/elysium/backend-current/backend/music_node", music)
         self.assertIn("Environment=PATH=/srv/services/elysium/backend-current/.node/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", music)
         self.assertIn("ExecStart=/usr/bin/env node /srv/services/elysium/backend-current/backend/music_node/server.cjs", music)
         self.assertIn("PrivateTmp=true", music)
         self.assertIn("elysiumm-music-api.service", backend)
         self.assertIn(
-            "Environment=NETEASE_INTERNAL_API_BASE_URL=http://127.0.0.1:8765",
+            "Environment=NETEASE_INTERNAL_API_BASE_URL=http://127.0.0.1:18765",
             backend,
         )
         self.assertNotIn("Wants=network-online.target elysiumm-music-api.service", backend)
