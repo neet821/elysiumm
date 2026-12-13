@@ -80,6 +80,50 @@ class ArticlesRoutesTest(unittest.TestCase):
         self.assertEqual([item["title"] for item in categories["article"]["items"]], ["公开"])
         self.assertEqual([item["title"] for item in categories["record"]["items"]], ["电影"])
 
+    def test_store_only_indexes_published_notes(self):
+        self.write("文章/公开.md", "---\ntype: article\n同步到网站: 是\n---\n公开。")
+        self.write("随笔/草稿.md", "---\ntype: essay\n同步到网站: 否\n---\n草稿。")
+        store = ArticleStore(self.content_root)
+        self.assertEqual([article["title"] for article in store.list_articles()], ["公开"])
+        self.assertEqual(set(store.cache), {"文章/公开"})
+
+    def test_bad_note_does_not_break_public_list_or_healthy_detail(self):
+        self.write("文章/正常.md", "---\ntype: article\n---\n正常。")
+        self.write("文章/未写完.md", "---\ntags: [未写完\n---\n正文。")
+        self.write("文章/错误编码.md", b"\xff")
+
+        listing = self.client.get("/api/content")
+        detail = self.client.get(f"/api/articles/{quote('文章/正常', safe='')}")
+        self.assertEqual(listing.status_code, 200)
+        self.assertEqual([article["title"] for article in listing.json()["items"]], ["正常"])
+        self.assertEqual(detail.status_code, 200)
+
+    def test_automatic_excerpt_uses_public_body(self):
+        self.write(
+            "记录/影片.md",
+            "---\ntype: movie\n---\n\n"
+            "<!-- elysium-metadata-match:start -->\n候选资料\n"
+            "<!-- elysium-metadata-match:end -->\n\n观后感正文。",
+        )
+        article, = self.client.get("/api/articles").json()["articles"]
+        self.assertEqual(article["excerpt"], "观后感正文。")
+
+    def test_publication_sort_uses_timestamps_with_offsets(self):
+        later = self.write(
+            "文章/较晚.md",
+            "---\ncreated_at: 2026-09-02T08:00:00Z\n---\n正文。",
+        )
+        earlier = self.write(
+            "文章/先发布.md",
+            "---\ncreated_at: 2026-09-02T14:00:00+08:00\n---\n正文。",
+        )
+        os.utime(later, (1_700_000_000, 1_700_000_000))
+        os.utime(earlier, (1_800_000_000, 1_800_000_000))
+
+        articles = self.client.get("/api/articles").json()["articles"]
+        self.assertEqual([article["title"] for article in articles], ["较晚", "先发布"])
+        self.assertEqual(articles[1]["publishedAt"], "2026-09-02T14:00:00+08:00")
+
     def test_skips_quickadd_template_placeholders_before_parsing_yaml(self):
         self.write(
             "资源库/模板/Elysium-文章.md",

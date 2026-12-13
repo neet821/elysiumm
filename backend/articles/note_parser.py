@@ -139,7 +139,8 @@ def _parse_note(
         or fallback_title
         or "Untitled"
     )
-    cover_area = COVER_AREA_PATTERN.search(body)
+    public_body = _strip_obsidian_metadata_match_panel(body)
+    cover_area = COVER_AREA_PATTERN.search(public_body)
     cover = _first_image_reference(cover_area.group(0)) if cover_area else ""
     if not cover:
         cover = next(
@@ -154,7 +155,7 @@ def _parse_note(
     if excerpt_key:
         excerpt = _clean_text(data[excerpt_key])
     else:
-        excerpt_body = _strip_obsidian_cover_area(_strip_obsidian_edit_panel(body))
+        excerpt_body = _strip_obsidian_cover_area(_strip_obsidian_edit_panel(public_body))
         excerpt_body = re.sub(r"^---[\s\S]*?---\s*", "", excerpt_body, flags=re.M)
         excerpt_body = re.sub(r"^\s*#.*$", "", excerpt_body, flags=re.M)
         excerpt_body = re.sub(r"!\[\[.*?\]\]", "", excerpt_body)
