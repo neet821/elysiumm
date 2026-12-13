@@ -31,6 +31,7 @@ export function useVideoRoomPlayback({
   const [needsUserGesture, setNeedsUserGesture] = useState(false)
   const [videoElement, setVideoElement] = useState(null)
   const [adapterRevision, setAdapterRevision] = useState(0)
+  const [mediaReload, setMediaReload] = useState(null)
   const adapterRef = useRef(null)
   const syncStateRef = useRef(createRoomSyncState())
   const remoteApplyRef = useRef(0)
@@ -92,7 +93,8 @@ export function useVideoRoomPlayback({
   useEffect(() => {
     const adapter = adapterRef.current
     const record = snapshotRecord
-    const adapterTrack = videoItemToAdapterTrack(currentItem, selectedSubtitleId)
+    const revision = mediaReload?.itemId === currentItem?.id ? mediaReload?.revision : 0
+    const adapterTrack = videoItemToAdapterTrack(currentItem, selectedSubtitleId, revision)
     if (!adapter || !record?.snapshot || !adapterTrack) return undefined
     let active = true
     applyVideoSnapshot(adapter, record.snapshot, adapterTrack, {
@@ -118,7 +120,7 @@ export function useVideoRoomPlayback({
       setSyncStatus('error')
     })
     return () => { active = false }
-  }, [adapterRevision, beginRemoteApply, currentItem, selectedSubtitleId, setNotice, setSyncStatus, snapshotRecord])
+  }, [adapterRevision, beginRemoteApply, currentItem, mediaReload, selectedSubtitleId, setNotice, setSyncStatus, snapshotRecord])
 
   useEffect(() => {
     if (!isHost || snapshotRecord?.snapshot?.state !== 'playing') return undefined
@@ -146,6 +148,7 @@ export function useVideoRoomPlayback({
     mediaRefreshKeyRef.current = String(currentItem.id)
     const refreshed = await refreshVideoDetail({ quiet: true })
     if (refreshed) {
+      setMediaReload((previous) => ({ itemId: currentItem.id, revision: (previous?.revision ?? 0) + 1 }))
       setNotice('视频源已刷新，请再次点击播放')
       return true
     }

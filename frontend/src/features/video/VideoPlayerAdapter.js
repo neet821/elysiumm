@@ -22,10 +22,13 @@ function safeMediaUrl(value, { allowBlob = false } = {}) {
   }
 }
 
-export function videoItemToAdapterTrack(item, selectedSubtitleId = null) {
+export function videoItemToAdapterTrack(item, selectedSubtitleId = null, sourceRevision = 0) {
   if (!item || !Number.isInteger(Number(item.id)) || Number(item.id) <= 0) return null
   const playbackUrl = safeMediaUrl(item.playback_url, { allowBlob: true })
   if (!playbackUrl) return null
+  // The room detail can renew an access token while the same video is buffering.
+  const sourcePath = playbackUrl.replace(/^(\/api\/video\/items\/\d+\/stream)\?access=[^&]+$/, '$1')
+  const sourceKey = sourceRevision ? `${sourcePath}:reload:${sourceRevision}` : sourcePath
   const subtitles = (Array.isArray(item.subtitles) ? item.subtitles : [])
     .map((subtitle) => ({
       default: Number(subtitle.id) === Number(selectedSubtitleId),
@@ -39,7 +42,7 @@ export function videoItemToAdapterTrack(item, selectedSubtitleId = null) {
     .map((subtitle) => `${subtitle.id}:${subtitle.default ? 1 : 0}`)
     .join(',') || 'none'
   return {
-    id: `video:${Number(item.id)}:${item.playback_kind === 'hls' ? 'hls' : 'file'}:source:${playbackUrl}:subtitles:${subtitleSignature}`,
+    id: `video:${Number(item.id)}:${item.playback_kind === 'hls' ? 'hls' : 'file'}:source:${sourceKey}:subtitles:${subtitleSignature}`,
     mediaId: Number(item.id),
     playbackKind: item.playback_kind === 'hls' ? 'hls' : 'file',
     playbackUrl,
