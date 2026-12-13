@@ -145,6 +145,18 @@ beforeEach(() => {
   mocks.socket.off.mockClear()
   mocks.io.mockClear()
   mocks.api.get.mockImplementation((url) => {
+    if (url.endsWith('/api/video/rooms/9/sources/kazumi/search')) {
+      return Promise.resolve({ data: [{ id: '42', title: '测试番剧' }] })
+    }
+    if (url.endsWith('/api/video/rooms/9/sources/kazumi/episodes')) {
+      return Promise.resolve({ data: [
+        { name: '繁体', episodes: [{ title: '第 1 集', url: 'https://media.example/cht.mp4' }] },
+        { name: '简体', episodes: [
+          { title: '第 1 集', url: 'https://media.example/chs.mp4' },
+          { title: '第 2 集', url: 'https://media.example/chs-2.mp4' },
+        ] },
+      ] })
+    }
     if (url.endsWith('/api/sync-rooms/9/messages')) return Promise.resolve({ data: [] })
     if (url.endsWith('/api/sync-rooms/9')) {
       return Promise.resolve({
@@ -201,6 +213,24 @@ function renderRoom() {
 }
 
 describe('video room page', () => {
+  it('uses the Kazumi result and selected episode as the shared room video', async () => {
+    renderRoom()
+    fireEvent.click(await screen.findByRole('button', { name: 'Kazumi' }))
+    fireEvent.change(screen.getByRole('textbox', { name: '番剧名称' }), { target: { value: '测试番剧' } })
+    fireEvent.click(screen.getByRole('button', { name: '搜索' }))
+    fireEvent.change(await screen.findByRole('combobox', { name: '搜索结果' }), { target: { value: '42' } })
+    fireEvent.change(await screen.findByRole('combobox', { name: '播放线路' }), { target: { value: '1' } })
+    fireEvent.change(screen.getByRole('combobox', { name: '剧集' }), { target: { value: '1' } })
+    fireEvent.click(screen.getByRole('button', { name: '替换当前视频' }))
+
+    expect(mocks.api.get).toHaveBeenCalledWith(expect.stringMatching(/\/sources\/kazumi\/search$/), { params: { q: '测试番剧' } })
+    expect(mocks.api.get).toHaveBeenCalledWith(expect.stringMatching(/\/sources\/kazumi\/episodes$/), { params: { source_id: '42' } })
+    await waitFor(() => expect(mocks.api.post).toHaveBeenCalledWith(expect.stringMatching(/\/items\/url$/), {
+      source_url: 'https://media.example/chs-2.mp4',
+      title: '测试番剧 · 第 2 集',
+    }))
+  })
+
   it('loads the dedicated video domain and renders no game board', async () => {
     renderRoom()
 

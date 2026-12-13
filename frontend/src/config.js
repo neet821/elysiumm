@@ -66,6 +66,8 @@ export const API_ENDPOINTS = {
 
   // 视频房间
   VIDEO_ROOM: (roomId) => `${API_BASE_URL}/api/video/rooms/${roomId}`,
+  VIDEO_KAZUMI_SEARCH: (roomId) => `${API_BASE_URL}/api/video/rooms/${roomId}/sources/kazumi/search`,
+  VIDEO_KAZUMI_EPISODES: (roomId) => `${API_BASE_URL}/api/video/rooms/${roomId}/sources/kazumi/episodes`,
   VIDEO_URL_ITEM: (roomId) => `${API_BASE_URL}/api/video/rooms/${roomId}/items/url`,
   VIDEO_UPLOAD: (roomId) => `${API_BASE_URL}/api/video/rooms/${roomId}/items/upload`,
   VIDEO_LOCAL_ITEM: (roomId) => `${API_BASE_URL}/api/video/rooms/${roomId}/items/local`,
