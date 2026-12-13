@@ -125,6 +125,17 @@ class TransferAdminRoutesTest(unittest.TestCase):
             403,
         )
 
+    def test_suffix_range_and_malformed_range(self):
+        url = "/api/admin/transfers/files/1/download"
+        suffix = self.client.get(url, headers={**self.admin_auth, "Range": "bytes=-2"})
+        self.assertEqual(suffix.status_code, 206)
+        self.assertEqual(suffix.headers["content-range"], "bytes 3-4/5")
+        self.assertEqual(suffix.content, b"lo")
+
+        malformed = self.client.get(url, headers={**self.admin_auth, "Range": "bytes=missing"})
+        self.assertEqual(malformed.status_code, 416)
+        self.assertEqual(malformed.headers["content-range"], "bytes */5")
+
     def test_upload_rotates_token_while_retaining_all_session_files(self):
         session = self.db.query(models.TransferSession).first()
         transfer_service.delete_session_files(session)

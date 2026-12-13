@@ -3,6 +3,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 os.environ.setdefault("SECRET_KEY", "test-secret")
 os.environ.setdefault("ACCESS_TOKEN_EXPIRE_MINUTES", "30")
@@ -24,6 +25,7 @@ import schemas  # noqa: E402
 import security  # noqa: E402
 import sync_room_crud  # noqa: E402
 from database import Base, get_db  # noqa: E402
+from websocket_server import sio  # noqa: E402
 
 
 class SyncRoomLockRoutesTest(unittest.TestCase):
@@ -83,6 +85,26 @@ class SyncRoomLockRoutesTest(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 200, response.text)
         return {"Authorization": f"Bearer {response.json()['access_token']}"}
+
+    def test_kick_notifies_the_room_channel(self):
+        sync_room_crud.join_room(self.db, self.room.id, self.admin.id)
+        with patch.object(sio, "emit") as emit:
+            response = self.client.post(
+                f"/api/sync-rooms/{self.room.id}/kick",
+                headers=self.member_headers,
+                json={"target_user_id": self.admin.id},
+            )
+
+        self.assertEqual(response.status_code, 200, response.text)
+        emit.assert_awaited_once_with(
+            "member_kicked",
+            {
+                "room_id": self.room.id,
+                "user_id": self.admin.id,
+                "kicked_by": self.member.username,
+            },
+            room=f"room_{self.room.id}",
+        )
 
     def test_only_admin_can_change_lock_and_public_list_exposes_state(self):
         lock_url = f"/api/admin/sync-rooms/{self.room.id}/lock"

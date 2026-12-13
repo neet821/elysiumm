@@ -1,4 +1,5 @@
 import hashlib
+import logging
 import os
 import re
 import secrets
@@ -8,6 +9,9 @@ from pathlib import Path, PurePosixPath
 
 import models
 from config import config
+
+logger = logging.getLogger(__name__)
+
 
 SYNC_STORAGE_ROOT = config.PUBLIC_SYNC_STORAGE_DIR
 MAX_SYNC_FILE_SIZE = config.MAX_PUBLIC_SYNC_FILE_SIZE
@@ -154,12 +158,11 @@ def _check_device_quota(
         raise ValueError("设备同步空间配额不足")
 
 
-def _file_record(db, device_id: int, relative_path: str):
-    return (
-        db.query(models.SyncFile)
-        .filter_by(device_id=device_id, relative_path=relative_path)
-        .first()
-    )
+def _file_record(db, device_id: int, relative_path: str, *, for_update: bool = False):
+    query = db.query(models.SyncFile).filter_by(device_id=device_id, relative_path=relative_path)
+    if for_update:
+        query = query.with_for_update()
+    return query.first()
 
 
 def _publish_record(
@@ -223,6 +226,7 @@ def save_upload(
         _check_device_quota(db, device.id, relative_path, size)
         destination = _destination_path(device.id, relative_path)
         destination.parent.mkdir(parents=True, exist_ok=True)
+        current_record = _file_record(db, device.id, relative_path, for_update=True)
         backup = _atomic_replace(temp_path, destination)
         record = _publish_record(
             db,
@@ -232,6 +236,7 @@ def save_upload(
             size=size,
             digest=digest,
             mtime=mtime,
+            record=current_record,
         )
         db.add(models.SyncEvent(
             device_id=device.id,
@@ -258,16 +263,32 @@ def delete_file(db, device, relative_path: str):
     relative_path = safe_relative_path(relative_path)
     if device.is_paused:
         raise RuntimeError("同步已暂停")
-    record = _file_record(db, device.id, relative_path)
+    record = _file_record(db, device.id, relative_path, for_update=True)
     destination = _destination_path(device.id, relative_path)
-    if record and destination.is_file():
-        destination.unlink()
-        record.sync_status = "deleted"
-        record.last_synced_at = datetime.utcnow()
-    db.add(models.SyncEvent(
-        device_id=device.id,
-        relative_path=relative_path,
-        event_type="delete",
-    ))
-    db.commit()
+    backup = None
+    try:
+        if record is not None:
+            if destination.is_file():
+                backup = destination.with_name(f".{destination.name}.{secrets.token_hex(8)}.deleted")
+                os.replace(destination, backup)
+            record.sync_status = "deleted"
+            record.last_synced_at = datetime.utcnow()
+        db.add(models.SyncEvent(
+            device_id=device.id,
+            relative_path=relative_path,
+            event_type="delete",
+        ))
+        db.commit()
+    except Exception:
+        try:
+            if backup is not None and backup.exists():
+                os.replace(backup, destination)
+        finally:
+            db.rollback()
+        raise
+    if backup is not None:
+        try:
+            backup.unlink(missing_ok=True)
+        except OSError:
+            logger.warning("清理已提交删除的同步文件备份失败", exc_info=True)
     return record

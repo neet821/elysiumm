@@ -184,6 +184,21 @@ class PublicSyncServiceTest(unittest.TestCase):
         self.assertEqual(published.sha256, hashlib.sha256(b"hello").hexdigest())
         self.assertFalse((self.storage_root / ".tmp").exists())
 
+    def test_delete_restores_file_when_commit_fails(self):
+        record = public_sync_service.save_upload(
+            self.db, self.device, "report.txt", io.BytesIO(b"previous"),
+        )
+        destination = Path(record.storage_path)
+        with mock.patch.object(self.db, "commit", side_effect=RuntimeError("database unavailable")):
+            with self.assertRaisesRegex(RuntimeError, "database unavailable"):
+                public_sync_service.delete_file(self.db, self.device, "report.txt")
+        self.assertEqual(destination.read_bytes(), b"previous")
+        self.assertEqual(record.sync_status, "synced")
+
+        destination.unlink()
+        public_sync_service.delete_file(self.db, self.device, "report.txt")
+        self.assertEqual(record.sync_status, "deleted")
+
     def test_direct_upload_restores_previous_file_when_metadata_commit_fails(self):
         destination = self.storage_root / str(self.device.id) / "report.txt"
         destination.parent.mkdir(parents=True)

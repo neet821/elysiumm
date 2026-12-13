@@ -157,7 +157,7 @@ async def kick_member(
             "user_id": kick_data.target_user_id,
             "kicked_by": current_user.username,
         },
-        room=str(room_id),
+        room=f"room_{room_id}",
     )
     return {"message": "成员已移出房间"}
 

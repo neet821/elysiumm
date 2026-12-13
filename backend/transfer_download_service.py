@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 import models
 import transfer_service
+from video_files import parse_byte_range
 
 
 def create_transfer_download_response(
@@ -23,16 +24,17 @@ def create_transfer_download_response(
     size = path.stat().st_size
     start = 0
     end = size - 1
-    range_header = request.headers.get("range")
-    if range_header and range_header.startswith("bytes="):
-        start_text, _, end_text = range_header[6:].partition("-")
-        start = int(start_text or 0)
-        end = min(int(end_text) if end_text else size - 1, size - 1)
-        if start > end or start >= size:
+    range_header = request.headers.get("range", "")
+    partial = range_header.lower().startswith("bytes=")
+    if partial:
+        try:
+            start, end = parse_byte_range(range_header.lower(), size)
+        except ValueError:
             raise HTTPException(
                 status.HTTP_416_REQUESTED_RANGE_NOT_SATISFIABLE,
                 "无效的 Range",
-            )
+                headers={"Accept-Ranges": "bytes", "Content-Range": f"bytes */{size}"},
+            ) from None
 
     transfer_service.refresh_expiry(session)
     db.commit()
@@ -47,11 +49,11 @@ def create_transfer_download_response(
             or "application/octet-stream"
         ),
     }
-    if range_header:
+    if partial:
         headers["Content-Range"] = f"bytes {start}-{end}/{size}"
     return StreamingResponse(
         iter_file(path, start, end),
-        status_code=206 if range_header else 200,
+        status_code=206 if partial else 200,
         headers=headers,
     )
 

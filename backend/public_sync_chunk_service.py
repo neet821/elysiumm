@@ -74,6 +74,7 @@ def save_chunk(
             if (
                 expected_sha256 is not None
                 and record is not None
+                and record.sync_status == "synced"
                 and record.file_size == expected_size
                 and record.sha256 == expected_sha256
             ):
@@ -153,7 +154,7 @@ def save_chunk(
             session.updated_at = current_time
             session.expires_at = current_time + timedelta(seconds=UPLOAD_TTL_SECONDS)
 
-        record = _file_record(db, device.id, relative_path)
+        record = _file_record(db, device.id, relative_path, for_update=True)
         if not record:
             record = models.SyncFile(
                 device_id=device.id,

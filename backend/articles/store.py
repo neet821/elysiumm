@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import logging
 import os
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from urllib.parse import unquote
+
+from yaml import YAMLError
 
 from .markdown_renderer import (
     MARKDOWN as MARKDOWN,
@@ -41,6 +44,9 @@ from .note_parser import (
 )
 
 
+logger = logging.getLogger(__name__)
+
+
 class ArticleNotFoundError(Exception):
     pass
 
@@ -55,6 +61,16 @@ def _is_inside(root: Path, candidate: Path) -> bool:
         return os.path.commonpath((str(root), str(candidate))) == str(root)
     except ValueError:
         return False
+
+
+def _article_sort_date(item: dict[str, Any]) -> datetime:
+    for text in (item["publishedAt"], item["date"], item["updatedAt"]):
+        try:
+            parsed = datetime.fromisoformat(text)
+        except ValueError:
+            continue
+        return parsed if parsed.tzinfo is not None else parsed.replace(tzinfo=timezone.utc)
+    return datetime.min.replace(tzinfo=timezone.utc)
 
 
 class ArticleStore:
@@ -95,8 +111,13 @@ class ArticleStore:
             return None
         if _is_template_path(relative_path):
             return None
-        source = file.read_text(encoding="utf-8")
-        data, body, parsed_title, cover, excerpt = _parse_note(source, file.stem)
+        try:
+            source = file.read_text(encoding="utf-8")
+            data, body, parsed_title, cover, excerpt = _parse_note(source, file.stem)
+            stat = file.stat()
+        except (OSError, ValueError, YAMLError):
+            logger.warning("跳过无法读取或解析的笔记 %s", relative_path)
+            return None
         classification = _classify(relative_path, data)
         if not classification:
             return None
@@ -107,15 +128,21 @@ class ArticleStore:
             raw_type in {"article", "essay", "movie", "album", "book", "game"}
             or any(part in {"文章", "随笔", "记录", "articles", "essays", "records"} for part in parts)
         )
-        stat = file.stat()
         sync_keys = ("同步到网站", "sync_to_site", "syncToSite")
         sync_value = _frontmatter_value(data, sync_keys)
+        legacy_published = data.get("published")
+        if isinstance(legacy_published, bool):
+            legacy_published = None
+        published_at = (
+            data.get("published_at") or data.get("publishedAt") or legacy_published
+            or data.get("created_at") or data.get("createdAt") or data.get("date") or data.get("created")
+        )
         item: dict[str, Any] = {
             "slug": str(Path(relative_path).with_suffix("")).replace(os.sep, "/"),
             "title": file.stem if managed_title else parsed_title,
             "excerpt": excerpt,
             "cover": cover,
-            "date": _date_text(data.get("date") or data.get("published") or data.get("created") or data.get("taken_at") or data.get("watched_at") or data.get("listened_at") or data.get("read_at") or data.get("played_at")),
+            "date": _date_text(data.get("date") or legacy_published or data.get("created") or data.get("taken_at") or data.get("watched_at") or data.get("listened_at") or data.get("read_at") or data.get("played_at")),
             "tags": [_clean_text(value) for value in data.get("tags", [])] if isinstance(data.get("tags"), list) else [],
             "category": _clean_text(data.get("category") or data.get("type") or data.get("content_type")),
             "type": type_name,
@@ -123,6 +150,7 @@ class ArticleStore:
             "categoryLabel": CATEGORY_LABELS[content_type],
             "published": content_type not in {"article", "essay"} or not _has_frontmatter_value(data, sync_keys) or _is_yes(sync_value),
             "link": data.get("link") is not False,
+            "publishedAt": published_at.isoformat() if isinstance(published_at, datetime) else _date_text(published_at),
             "createdAt": _date_text(data.get("created_at") or data.get("createdAt")),
             "updatedAt": _date_text(data.get("updated_at") or data.get("updatedAt")) or datetime.fromtimestamp(stat.st_mtime, timezone.utc).isoformat().replace("+00:00", "Z"),
             "location": _clean_text(data.get("location") or data.get("地点")),
@@ -136,13 +164,14 @@ class ArticleStore:
             image = IMAGE_WIKILINK_PATTERN.search(body)
             if image:
                 item["cover"] = image.group(1).strip()
-        self.cache[item["slug"]] = {**item, "file": file, "body": body, "directory": file.parent}
+        if item["published"]:
+            self.cache[item["slug"]] = {**item, "file": file, "body": body, "directory": file.parent}
         return item
 
     def list_articles(self) -> list[dict[str, Any]]:
         self.cache.clear()
         items = [item for file in self._markdown_files() if (item := self._read_record(file)) and item["published"]]
-        return sorted(items, key=lambda item: item["date"] or item["updatedAt"], reverse=True)
+        return sorted(items, key=_article_sort_date, reverse=True)
 
     def get_article(self, slug: str) -> dict[str, Any]:
         self.list_articles()
@@ -164,16 +193,20 @@ class ArticleStore:
         if not record:
             raise ArticleNotFoundError()
         decoded = unquote(relative_path)
+        if Path(decoded).suffix.lower() == ".md":
+            raise ArticleForbiddenError()
         for candidate, root in ((Path(record["directory"]) / decoded, Path(record["directory"])), (self.asset_root / decoded, self.asset_root)):
             candidate = candidate.resolve(strict=False)
             root = root.resolve()
             if _is_inside(root, candidate):
-                if candidate.is_file():
+                if candidate.suffix.lower() != ".md" and candidate.is_file():
                     return candidate
                 fallback = self._find_by_name(Path(decoded).name)
                 if fallback:
                     fallback = fallback.resolve(strict=False)
-                    if _is_inside(self.article_root, fallback) or _is_inside(self.asset_root, fallback):
+                    if fallback.suffix.lower() != ".md" and (
+                        _is_inside(self.article_root, fallback) or _is_inside(self.asset_root, fallback)
+                    ):
                         return fallback
         raise ArticleForbiddenError()
 
