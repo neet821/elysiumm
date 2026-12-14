@@ -123,9 +123,9 @@ describe('VideoPlayerAdapter', () => {
     expect(video.getAttribute('src')).toBe('blob:http://localhost/3f6c0e6d-2e10-4b6f-8c91-8d9a2c6f20b8')
   })
 
-  it('uses an HLS engine when the browser has no native m3u8 support and destroys it on replacement', () => {
+  it.each(['', 'maybe'])('uses HLS.js with native m3u8 support %j and destroys it on replacement', (nativeSupport) => {
     const video = document.createElement('video')
-    Object.defineProperty(video, 'canPlayType', { configurable: true, value: vi.fn(() => '') })
+    Object.defineProperty(video, 'canPlayType', { configurable: true, value: vi.fn(() => nativeSupport) })
     const hls = {
       attachMedia: vi.fn(),
       destroy: vi.fn(),
@@ -155,6 +155,19 @@ describe('VideoPlayerAdapter', () => {
     adapter.load(videoItemToAdapterTrack(item({ id: 8, playback_kind: 'file' })))
     expect(hls.destroy).toHaveBeenCalledTimes(1)
     expect(video.getAttribute('src')).toBe('/api/video/items/7/stream?access=signed')
+  })
+
+  it('uses native m3u8 playback when HLS.js is unavailable', () => {
+    const video = document.createElement('video')
+    Object.defineProperty(video, 'canPlayType', { configurable: true, value: vi.fn(() => 'maybe') })
+    const createHls = vi.fn()
+    const adapter = createVideoPlayerAdapter(video, { createHls, isHlsSupported: () => false })
+    const track = videoItemToAdapterTrack(item({ playback_kind: 'hls' }))
+
+    adapter.load(track)
+
+    expect(createHls).not.toHaveBeenCalled()
+    expect(video.getAttribute('src')).toBe(track.playbackUrl)
   })
 
   it('recovers fatal HLS network and media errors without requiring a manual seek', () => {

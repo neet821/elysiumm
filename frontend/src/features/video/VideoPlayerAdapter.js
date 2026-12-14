@@ -75,10 +75,7 @@ export function createVideoPlayerAdapter(element, options = {}) {
       clearHls()
       element.querySelectorAll('track[data-video-room-track="true"]').forEach((node) => node.remove())
       element.removeAttribute('src')
-      if (track.playbackKind === 'hls' && !element.canPlayType('application/vnd.apple.mpegurl')) {
-        if (!isHlsSupported()) {
-          throw new Error('当前浏览器无法播放 HLS 视频')
-        }
+      if (track.playbackKind === 'hls' && isHlsSupported()) {
         const nextHls = createHls()
         hls = nextHls
         nextHls.on?.(Hls.Events.ERROR, (_event, data) => {
@@ -92,6 +89,9 @@ export function createVideoPlayerAdapter(element, options = {}) {
         nextHls.loadSource(track.playbackUrl)
         nextHls.attachMedia(element)
       } else {
+        if (track.playbackKind === 'hls' && !element.canPlayType('application/vnd.apple.mpegurl')) {
+          throw new Error('当前浏览器无法播放 HLS 视频')
+        }
         element.setAttribute('src', track.playbackUrl)
       }
       for (const subtitle of track.subtitles || []) {
