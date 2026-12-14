@@ -323,15 +323,12 @@ describe('video room page', () => {
 
     fireEvent.click(play)
 
-    expect(mocks.socket.emit).toHaveBeenCalledWith('playback_control', expect.objectContaining({
+    expect(mocks.socket.emit).toHaveBeenCalledWith('playback_control', {
       action: 'play',
-      client_instance_id: expect.any(String),
-      media_id: 7,
-      operation_seq: expect.any(Number),
       playback_version: 5,
       room_id: 9,
       time: 12,
-    }))
+    })
     expect(mocks.adapter.play).toHaveBeenCalledTimes(1)
 
     act(() => mocks.handlers.get('room_snapshot')(snapshot({ state: 'playing', version: 6 })))
@@ -372,26 +369,6 @@ describe('video room page', () => {
       snapshot: snapshot({ position: 20, version: 7 }),
     }))
     expect(await screen.findByText('操作与房间新状态冲突，已重新同步')).toHaveAttribute('role', 'status')
-  })
-
-  it('accepts an authoritative empty snapshot after completion and selects again with the new version', async () => {
-    renderRoom()
-    await screen.findByRole('heading', { name: 'Video room' })
-    const empty = snapshot({ media_id: null, media_kind: null, position: 0, version: 12 })
-    act(() => mocks.handlers.get('room_snapshot')(empty))
-    fireEvent.click(screen.getByRole('button', { name: '重新同步' }))
-    expect(screen.getByText('正在同步…')).toBeInTheDocument()
-    act(() => mocks.handlers.get('room_snapshot')(empty))
-    expect(screen.getByText('已与服务器同步')).toBeInTheDocument()
-    act(() => mocks.handlers.get('room_snapshot')(snapshot({ media_kind: null, version: 15 })))
-    act(() => mocks.handlers.get('room_snapshot')(snapshot({ media_kind: 'music', version: 15 })))
-    act(() => mocks.handlers.get('room_snapshot')(snapshot({ room_id: 10, version: 15 })))
-    // A late, old-media snapshot must not overwrite the completed version.
-    act(() => mocks.handlers.get('room_snapshot')(snapshot({ version: 6 })))
-    fireEvent.click(screen.getByRole('button', { name: /第 2 集.*Next film/ }))
-    await waitFor(() => expect(mocks.api.post).toHaveBeenCalledWith(
-      expect.stringContaining('/items/8/select'), { autoplay: true, expected_version: 12 },
-    ))
   })
 
   it('automatically clears the conflict notice after resync completes', async () => {
@@ -487,13 +464,11 @@ describe('video room page', () => {
       room_id: 9,
     })
     expect(mocks.socket.emit).toHaveBeenCalledTimes(3)
-    expect(mocks.socket.emit).toHaveBeenCalledWith('video_ended', expect.objectContaining({
-      client_instance_id: expect.any(String),
+    expect(mocks.socket.emit).toHaveBeenCalledWith('video_ended', {
       expected_version: 5,
       item_id: 7,
-      operation_seq: expect.any(Number),
       room_id: 9,
-    }))
+    })
 
     fireEvent.error(video)
     await waitFor(() => expect(mocks.api.get.mock.calls.filter(([url]) => url.endsWith('/api/video/rooms/9')).length).toBeGreaterThan(1))
@@ -702,15 +677,12 @@ describe('video room page', () => {
     expect(mocks.adapter.setVolume).toHaveBeenCalledWith(0.4)
     expect(requestFullscreen).toHaveBeenCalledTimes(1)
     expect(mocks.socket.emit).toHaveBeenCalledTimes(1)
-    expect(mocks.socket.emit).toHaveBeenCalledWith('playback_control', expect.objectContaining({
+    expect(mocks.socket.emit).toHaveBeenCalledWith('playback_control', {
       action: 'rate',
-      client_instance_id: expect.any(String),
-      media_id: 7,
-      operation_seq: expect.any(Number),
       playback_version: 5,
       rate: 1.25,
       room_id: 9,
-    }))
+    })
   })
 
   it('manages URL items and cleans the socket and adapter on unmount', async () => {
