@@ -6,7 +6,6 @@ import remarkGfm from 'remark-gfm'
 
 import { useHomeSidebar } from '../contexts/HomeSidebarContext.jsx'
 import HomeNavigation from '../components/layout/HomeNavigation.jsx'
-import './contentHome.css'
 
 const CATEGORY_LABELS = { article: '文章', essay: '随笔', photo: '照片', record: '记录' }
 const RECORD_TYPES = {

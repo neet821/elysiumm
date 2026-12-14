@@ -1,3 +1,10 @@
+const sizeClasses = {
+  sm: 'ui-avatar--sm',
+  md: 'ui-avatar--md',
+  lg: 'ui-avatar--lg',
+  xl: 'ui-avatar--xl',
+}
+
 function initialsFor(name) {
   return String(name || '?')
     .trim()
@@ -11,7 +18,7 @@ function initialsFor(name) {
 export function Avatar({ className, name, size = 'md', src, status, ...props }) {
   return (
     <span
-      className={['ui-avatar', `ui-avatar--${size}`, className].filter(Boolean).join(' ')}
+      className={['ui-avatar', sizeClasses[size] ?? sizeClasses.md, className].filter(Boolean).join(' ')}
       {...props}
     >
       {src ? (
