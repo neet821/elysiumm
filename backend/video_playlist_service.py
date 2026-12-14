@@ -57,7 +57,7 @@ def _next_item(db, room_id, current_item_id=None):
     return items[0]
 
 
-def session_payload(db, room) -> dict:
+def session_payload(db, room, *, prefer_kazumi_direct=False) -> dict:
     session = ensure_video_session(db, room)
     items = (
         db.query(models.VideoPlaylistItem)
@@ -83,5 +83,8 @@ def session_payload(db, room) -> dict:
             else None
         ),
         "selected_subtitle_id": session.selected_subtitle_id,
-        "playlist": [_item_payload(item) for item in visible_items],
+        "playlist": [
+            _item_payload(item, prefer_kazumi_direct=prefer_kazumi_direct)
+            for item in visible_items
+        ],
     }

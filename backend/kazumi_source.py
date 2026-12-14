@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from external_media import FILE_SUFFIXES, send_via_public_cdn
+from external_media import FILE_SUFFIXES, is_kazumi_cdn, send_via_public_cdn
 
 
 # https://github.com/Predidit/KazumiRules/blob/main/giriGiriLove.json
@@ -96,6 +96,16 @@ def _is_direct_video(url):
         )
     except ValueError:
         return False
+
+
+def direct_playback_url(url):
+    """Return a known Kazumi CDN URL that room members can request directly."""
+    if not url or not _is_direct_video(url):
+        return None
+    try:
+        return url if is_kazumi_cdn(httpx.URL(url)) else None
+    except httpx.InvalidURL:
+        return None
 
 
 async def episodes(source_id):
