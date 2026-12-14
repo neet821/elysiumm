@@ -22,7 +22,7 @@ export default function VideoRoomPage({ isDark = false }) {
   const navigate = useNavigate()
   const { user, loading: authLoading } = useAuth()
   const roomState = useVideoRoom({ navigate, roomId: id, user })
-  const { leave, loading, members, notice, requestSnapshot, room, syncStatus } = roomState
+  const { leave, loading, members, notice, resync, room, syncStatus } = roomState
   const copyShareLink = async () => {
     try {
       await copyText(buildRoomShareUrl({ ...window.location, pathname: `/rooms/watch/${id}`, search: '', hash: '' }))
@@ -62,7 +62,7 @@ export default function VideoRoomPage({ isDark = false }) {
             <span role="status" className="rounded-full bg-slate-200 px-3 py-1 text-xs dark:bg-slate-800">
               {STATUS_LABELS[syncStatus] || STATUS_LABELS.connecting}
             </span>
-            <button type="button" onClick={requestSnapshot} className="rounded-lg p-2" aria-label="重新同步"><RefreshCw size={17} /></button>
+            <button type="button" onClick={resync} className="rounded-lg p-2" aria-label="重新同步"><RefreshCw size={17} /></button>
           </div>
         </div>
 

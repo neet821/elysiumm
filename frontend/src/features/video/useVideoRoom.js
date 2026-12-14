@@ -64,7 +64,7 @@ export function useVideoRoom({ navigate, roomId, user }) {
   const presenceJoinedRef = useRef(false)
   const playbackUnlockedRef = useRef(false)
   const lastPlaybackRecoveryRef = useRef(0)
-  const mediaRefreshKeyRef = useRef(null)
+  const mediaRefreshRef = useRef(null)
   const transientNoticeTimerRef = useRef(null)
 
   const showTransientNotice = useCallback((message) => {
@@ -459,21 +459,40 @@ export function useVideoRoom({ navigate, roomId, user }) {
     bufferReportedRef.current = false
     endedKeyRef.current = null
     metadataKeyRef.current = null
-    mediaRefreshKeyRef.current = null
+    mediaRefreshRef.current = null
   }, [currentItem?.id])
 
-  const refreshMediaSource = useCallback(async () => {
-    if (!currentItem || mediaRefreshKeyRef.current === String(currentItem.id)) return false
-    mediaRefreshKeyRef.current = String(currentItem.id)
+  const refreshMediaSource = useCallback(async ({ manual = false } = {}) => {
+    if (!currentItem) return false
+    const previousAttempt = mediaRefreshRef.current
+    if (previousAttempt?.itemId === currentItem.id) {
+      if (previousAttempt.pending) return false
+      if (!manual) {
+        setNeedsUserGesture(true)
+        setNotice('视频源加载失败，请点击重新同步')
+        return false
+      }
+    }
+    const attempt = { itemId: currentItem.id, pending: true }
+    mediaRefreshRef.current = attempt
+    setNotice('视频源加载失败，正在刷新播放凭据…')
     const refreshed = await refreshVideoDetail({ quiet: true })
+    if (mediaRefreshRef.current !== attempt) return false
+    attempt.pending = false
+    setNeedsUserGesture(true)
     if (refreshed) {
-      setMediaReload((previous) => ({ itemId: currentItem.id, revision: (previous?.revision ?? 0) + 1 }))
+      setMediaReload((previous) => ({ itemId: attempt.itemId, revision: (previous?.revision ?? 0) + 1 }))
       setNotice('视频源已刷新，请再次点击播放')
       return true
     }
     setNotice('视频源刷新失败，请点击重新同步')
     return false
   }, [currentItem, refreshVideoDetail])
+
+  const resync = useCallback(() => {
+    requestSnapshot()
+    if (videoElement?.error) void refreshMediaSource({ manual: true })
+  }, [refreshMediaSource, requestSnapshot, videoElement])
 
   const emitControl = useCallback((action, extra = {}) => {
     if (!canControl || !latestSnapshotRef.current || !socketRef.current) return false
@@ -490,6 +509,10 @@ export function useVideoRoom({ navigate, roomId, user }) {
     const state = latestSnapshotRef.current?.snapshot?.state
     const adapter = adapterRef.current
     const time = adapter?.snapshot().currentTime || 0
+    if (videoElement?.error) {
+      void refreshMediaSource({ manual: true })
+      return
+    }
     if (state === 'playing' && !needsUserGesture) {
       adapter?.pause()
       emitControl('pause', { time })
@@ -504,6 +527,7 @@ export function useVideoRoom({ navigate, roomId, user }) {
       setNeedsUserGesture(false)
       setNotice((current) => current === '房间正在播放，请点击播放按钮开始' ? '' : current)
     }).catch((error) => {
+      if (error?.name === 'AbortError') return
       if (error?.name === 'NotAllowedError') {
         setNeedsUserGesture(true)
         setNotice('浏览器阻止了播放，请再次点击播放按钮')
@@ -513,7 +537,7 @@ export function useVideoRoom({ navigate, roomId, user }) {
       refreshMediaSource()
     })
     emitControl('play', { time })
-  }, [emitControl, needsUserGesture, refreshMediaSource])
+  }, [emitControl, needsUserGesture, refreshMediaSource, videoElement])
 
   const seek = useCallback((time) => {
     emitControl('seek', { time: Math.max(0, Number(time) || 0) })
@@ -615,8 +639,8 @@ export function useVideoRoom({ navigate, roomId, user }) {
       })
     },
     onError: () => {
-      setNotice('视频源加载失败，正在刷新播放凭据…')
-      refreshMediaSource()
+      reportBuffering(false)
+      void refreshMediaSource()
     },
     onLoadedMetadata: (event) => {
       if (!canControl || !currentItem) return
@@ -644,6 +668,9 @@ export function useVideoRoom({ navigate, roomId, user }) {
     },
     onPlaying: () => {
       playbackUnlockedRef.current = true
+      if (!mediaRefreshRef.current?.pending) mediaRefreshRef.current = null
+      setNeedsUserGesture(false)
+      setNotice((current) => current === '视频源已刷新，请再次点击播放' ? '' : current)
       reportBuffering(false)
     },
     onStalled: recoverPlayback,
@@ -854,7 +881,7 @@ export function useVideoRoom({ navigate, roomId, user }) {
     onVideoEvent,
     refreshVideoDetail,
     reorder,
-    requestSnapshot,
+    resync,
     room,
     seek,
     selectItem,
