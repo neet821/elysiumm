@@ -39,6 +39,11 @@
   gap: 0.65rem;
   justify-content: center;
 }
+.app-footer a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
 .app-footer time {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }

@@ -36,6 +36,8 @@ describe('Elysium plain service shell', () => {
     renderShell({ initialPath: '/' })
     expect(screen.queryByRole('banner')).not.toBeInTheDocument()
     expect(document.querySelector('.home-header-portal')).not.toBeInTheDocument()
+    expect(within(screen.getByRole('contentinfo')).getByRole('link', { name: '鄂ICP备2025138890号-2' }))
+      .toHaveAttribute('href', 'https://beian.miit.gov.cn/')
   })
 
   it('only polls the live indicator from the shared navigation shell', () => {
