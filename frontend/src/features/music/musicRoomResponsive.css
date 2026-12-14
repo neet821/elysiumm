@@ -1,6 +1,0 @@
-@media (max-width: 700px) {
-  .music-room-native__visual { padding: 24px 16px; }
-  .music-room-native__lower { grid-template-columns: 1fr; }
-  .music-room-native__cover.is-large { height: 128px; width: 128px; }
-  .music-room-native__notice { left: 16px; right: 16px; transform: none; width: auto; }
-}

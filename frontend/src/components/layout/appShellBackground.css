@@ -1,3 +1,0 @@
-/* Shared application frame: a continuous surface, without decorative layers. */
-.app-background { background: var(--surface-page); isolation: isolate; min-height: 100vh; position: relative; }
-.app-shell--home, .app-shell--home .app-shell__main { background: var(--home-surface); }

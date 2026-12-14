@@ -1,8 +1,0 @@
-@media (max-width: 840px) {
-  .app-footer__inner {
-    flex-direction: column;
-  }
-  .app-footer__divider {
-    display: none;
-  }
-}

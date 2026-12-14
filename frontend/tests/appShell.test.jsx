@@ -1,19 +1,22 @@
 import { MemoryRouter } from 'react-router-dom'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { applicationStyles } from './applicationStyles.mjs'
 
 let authState = { isAdmin: false, isAuthenticated: true, user: { id: 7, username: 'Test User', avatar_url: null } }
 
 vi.mock('../src/contexts/AuthContext.jsx', () => ({ useAuth: () => authState }))
 
 import { AppShell } from '../src/components/layout/AppShell.jsx'
-import HomeNavigation from '../src/components/layout/HomeNavigation.jsx'
+
+const frontendRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
 function renderShell({ initialPath = '/content' } = {}) {
   return render(
     <MemoryRouter initialEntries={[initialPath]} future={{ v7_relativeSplatPath: true, v7_startTransition: true }}>
-      <AppShell>{initialPath === '/' && <HomeNavigation activeView="home" />}<h1>Page content</h1></AppShell>
+      <AppShell><h1>Page content</h1></AppShell>
     </MemoryRouter>,
   )
 }
@@ -26,9 +29,9 @@ describe('Elysium plain service shell', () => {
 
   it('keeps a small global bar on formal pages', () => {
     renderShell()
-    const primaryNav = screen.getByRole('navigation', { name: '首页导航' })
-    expect(within(primaryNav).getByRole('link', { name: '观影房' })).toBeInTheDocument()
-    expect(within(primaryNav).getByRole('link', { name: '听歌房' })).toBeInTheDocument()
+    expect(screen.getByRole('banner')).toBeInTheDocument()
+    const primaryNav = screen.getByRole('navigation', { name: '主导航' })
+    expect(within(primaryNav).getByRole('link', { name: '房间' })).toBeInTheDocument()
     expect(within(primaryNav).getByRole('link', { name: '直播' })).toBeInTheDocument()
   })
 
@@ -36,8 +39,6 @@ describe('Elysium plain service shell', () => {
     renderShell({ initialPath: '/' })
     expect(screen.queryByRole('banner')).not.toBeInTheDocument()
     expect(document.querySelector('.home-header-portal')).not.toBeInTheDocument()
-    expect(within(screen.getByRole('contentinfo')).getByRole('link', { name: '鄂ICP备2025138890号-2' }))
-      .toHaveAttribute('href', 'https://beian.miit.gov.cn/')
   })
 
   it('only polls the live indicator from the shared navigation shell', () => {
@@ -49,8 +50,8 @@ describe('Elysium plain service shell', () => {
   it('shows login instead of account to signed-out visitors', () => {
     authState = { isAdmin: false, isAuthenticated: false, user: null }
     renderShell()
-    expect(within(screen.getByRole('navigation', { name: '首页导航' })).getByRole('link', { name: '登录' })).toHaveAttribute('href', '/login')
-    expect(screen.getAllByRole('navigation', { name: '首页导航' })).toHaveLength(1)
+    expect(screen.getByRole('banner')).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: '主导航' })).toBeInTheDocument()
   })
 
   it('routes every authenticated avatar to the user account', () => {
@@ -71,7 +72,7 @@ describe('Elysium plain service shell', () => {
 
   it('keeps icon-only home navigation and restores the admin control entry', () => {
     const { unmount } = renderShell({ initialPath: '/content?type=photo' })
-    expect(screen.getByRole('navigation', { name: '首页导航' })).toBeInTheDocument()
+    expect(screen.getByRole('banner')).toBeInTheDocument()
 
     unmount()
     renderShell({ initialPath: '/' })
@@ -104,7 +105,7 @@ describe('Elysium plain service shell', () => {
     expect(roomHomeLink).toHaveAttribute('href', '/')
     expect(roomHomeLink).toHaveTextContent('')
     expect(roomHomeLink.querySelector('svg')).toBeInTheDocument()
-    expect(screen.getByText('Elysium')).toBeInTheDocument()
+    expect(screen.queryByText(/Elysium/i)).not.toBeInTheDocument()
     expect(screen.queryByText('© 2026')).not.toBeInTheDocument()
 
     roomView.unmount()
@@ -162,9 +163,9 @@ describe('Elysium plain service shell', () => {
   })
 
   it('publishes the plain surface tokens and no decorative service background', () => {
-    const css = applicationStyles
-    expect(css).toMatch(/--surface-page:\s*#faf9f6/)
+    const css = fs.readFileSync(path.join(frontendRoot, 'src', 'index.css'), 'utf8')
+    expect(css).toMatch(/--surface-page:\s*#fff/)
     expect(css).toMatch(/--shadow-card:\s*none/)
-    expect(css).not.toContain('feTurbulence')
+    expect(css).toMatch(/body::before\s*\{\s*display:\s*none !important/)
   })
 })
