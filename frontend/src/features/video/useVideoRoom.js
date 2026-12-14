@@ -14,7 +14,6 @@ import { fingerprintLocalVideo, localFileMatches } from './localVideo.js'
 
 const REMOTE_MEDIA_EVENT_GRACE_MS = 350
 const PRESENCE_HEARTBEAT_INTERVAL_MS = 10_000
-const PLAYBACK_RECOVERY_COOLDOWN_MS = 1_500
 const TRANSIENT_NOTICE_TIMEOUT_MS = 4_000
 
 function sameUserId(left, right) {
@@ -63,7 +62,7 @@ export function useVideoRoom({ navigate, roomId, user }) {
   const presenceTimerRef = useRef(null)
   const presenceJoinedRef = useRef(false)
   const playbackUnlockedRef = useRef(false)
-  const lastPlaybackRecoveryRef = useRef(0)
+  const appliedVideoRef = useRef(null)
   const mediaRefreshRef = useRef(null)
   const transientNoticeTimerRef = useRef(null)
 
@@ -214,6 +213,7 @@ export function useVideoRoom({ navigate, roomId, user }) {
     const adapter = createVideoPlayerAdapter(videoElement)
     const syncState = syncStateRef.current
     adapterRef.current = adapter
+    appliedVideoRef.current = null
     return () => {
       adapter.destroy({ syncState })
       if (adapterRef.current === adapter) adapterRef.current = null
@@ -225,7 +225,15 @@ export function useVideoRoom({ navigate, roomId, user }) {
     const record = snapshotRecord
     const revision = mediaReload?.itemId === currentItem?.id ? mediaReload?.revision : 0
     const adapterTrack = videoItemToAdapterTrack(currentItem, session.selected_subtitle_id, revision)
-    if (!adapter || !record?.snapshot || !adapterTrack) return
+    if (!adapter || !videoElement || !record?.snapshot || !adapterTrack) return
+    const { state, version } = record.snapshot
+    const applied = appliedVideoRef.current
+    const samePlayback = applied?.trackId === adapterTrack.id && applied.version === version
+    const buffering = videoElement.seeking || videoElement.readyState < videoElement.HAVE_FUTURE_DATA
+    // Chasing a moving clock during a stall can cancel the request that would end it.
+    // The host's actual media position drives heartbeats once frames are available.
+    if (state === 'playing' && samePlayback && (isHost || buffering)) return
+    appliedVideoRef.current = { trackId: adapterTrack.id, version }
     let active = true
     applyVideoSnapshot(adapter, record.snapshot, adapterTrack, {
       allowPlay: playbackUnlockedRef.current,
@@ -249,7 +257,7 @@ export function useVideoRoom({ navigate, roomId, user }) {
       setSyncStatus('error')
     })
     return () => { active = false }
-  }, [beginRemoteApply, currentItem, mediaReload, session.selected_subtitle_id, snapshotRecord, videoElement])
+  }, [beginRemoteApply, currentItem, isHost, mediaReload, session.selected_subtitle_id, snapshotRecord, videoElement])
 
   useEffect(() => {
     if (!numericRoomId || !user?.id) return undefined
@@ -445,15 +453,15 @@ export function useVideoRoom({ navigate, roomId, user }) {
     if (!isHost || snapshotRecord?.snapshot?.state !== 'playing') return undefined
     const timer = window.setInterval(() => {
       if (document.visibilityState !== 'visible') return
-      const player = adapterRef.current?.snapshot()
+      if (!videoElement || videoElement.paused || videoElement.seeking || videoElement.readyState < videoElement.HAVE_FUTURE_DATA) return
       socketRef.current?.emit('time_heartbeat', {
         playback_version: snapshotRecord.snapshot.version,
-        position: player?.currentTime || snapshotRecord.snapshot.position,
+        position: videoElement.currentTime,
         room_id: numericRoomId,
       })
     }, 5_000)
     return () => window.clearInterval(timer)
-  }, [isHost, numericRoomId, snapshotRecord])
+  }, [isHost, numericRoomId, snapshotRecord, videoElement])
 
   useEffect(() => {
     bufferReportedRef.current = false
@@ -590,36 +598,6 @@ export function useVideoRoom({ navigate, roomId, user }) {
     })
   }, [currentItem, numericRoomId])
 
-  const recoverPlayback = useCallback(() => {
-    const snapshot = latestSnapshotRef.current?.snapshot
-    if (!currentItem) return false
-    reportBuffering(true)
-    if (snapshot?.state !== 'playing') return true
-    const now = Date.now()
-    if (now - lastPlaybackRecoveryRef.current < PLAYBACK_RECOVERY_COOLDOWN_MS) return false
-    lastPlaybackRecoveryRef.current = now
-    requestSnapshot()
-    if (!playbackUnlockedRef.current) return true
-    const adapter = adapterRef.current
-    const releaseRemoteApply = beginRemoteApply()
-    let recovery
-    try {
-      recovery = adapter?.recover ? adapter.recover() : adapter?.play()
-    } catch {
-      releaseRemoteApply()
-      setNeedsUserGesture(true)
-      setNotice('视频暂时无法继续播放，请点击播放按钮重试')
-      return false
-    }
-    Promise.resolve(recovery).then(() => {
-      setNeedsUserGesture(false)
-    }).catch(() => {
-      setNeedsUserGesture(true)
-      setNotice('视频暂时无法继续播放，请点击播放按钮重试')
-    }).finally(releaseRemoteApply)
-    return true
-  }, [beginRemoteApply, currentItem, reportBuffering, requestSnapshot])
-
   const onVideoEvent = useMemo(() => ({
     onCanPlay: () => reportBuffering(false),
     onPause: () => handleNativePlaybackControl('pause'),
@@ -673,9 +651,9 @@ export function useVideoRoom({ navigate, roomId, user }) {
       setNotice((current) => current === '视频源已刷新，请再次点击播放' ? '' : current)
       reportBuffering(false)
     },
-    onStalled: recoverPlayback,
-    onWaiting: recoverPlayback,
-  }), [canControl, currentItem, handleNativePlaybackControl, numericRoomId, recoverPlayback, refreshMediaSource, reportBuffering])
+    onStalled: () => reportBuffering(true),
+    onWaiting: () => reportBuffering(true),
+  }), [canControl, currentItem, handleNativePlaybackControl, numericRoomId, refreshMediaSource, reportBuffering])
 
   const runMutation = useCallback(async (operation, fallback) => {
     setBusy(true)

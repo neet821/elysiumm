@@ -488,24 +488,36 @@ describe('video room page', () => {
     expect(await screen.findByText('视频源已刷新，请再次点击播放')).toHaveAttribute('role', 'status')
   })
 
-  it('automatically refreshes and recovers an unlocked player after buffering', async () => {
+  it('keeps buffering requests active while still applying new room controls', async () => {
     renderRoom()
     const play = await screen.findByRole('button', { name: /播放 Shared film/ })
     fireEvent.click(play)
     await waitFor(() => expect(mocks.adapter.play).toHaveBeenCalledTimes(1))
     act(() => mocks.handlers.get('room_snapshot')(snapshot({ state: 'playing', version: 6 })))
-    await waitFor(() => expect(mocks.applySnapshot).toHaveBeenCalled())
+    await waitFor(() => expect(mocks.applySnapshot).toHaveBeenCalledWith(
+      mocks.adapter, expect.objectContaining({ version: 6 }), expect.anything(), expect.anything(),
+    ))
 
     mocks.socket.emit.mockClear()
     mocks.adapter.recover.mockClear()
+    mocks.applySnapshot.mockClear()
     const video = screen.getByTestId('video-room-media')
     fireEvent.waiting(video)
-    fireEvent.play(video)
-    fireEvent.seeking(video)
+    fireEvent.stalled(video)
+    act(() => mocks.handlers.get('time_heartbeat')({
+      position: 40, room_id: 9, server_now_ms: 20_000, version: 6,
+    }))
 
-    expect(mocks.socket.emit).toHaveBeenCalledWith('request_snapshot', { room_id: 9 })
-    expect(mocks.adapter.recover).toHaveBeenCalledTimes(1)
-    expect(mocks.socket.emit).not.toHaveBeenCalledWith('playback_control', expect.anything())
+    expect(mocks.socket.emit).toHaveBeenCalledExactlyOnceWith('video_buffer_status', {
+      buffering: true, item_id: 7, room_id: 9,
+    })
+    expect(mocks.adapter.recover).not.toHaveBeenCalled()
+    expect(mocks.applySnapshot).not.toHaveBeenCalled()
+
+    act(() => mocks.handlers.get('room_snapshot')(snapshot({ state: 'playing', version: 7, position: 75 })))
+    await waitFor(() => expect(mocks.applySnapshot).toHaveBeenCalledWith(
+      mocks.adapter, expect.objectContaining({ version: 7, position: 75 }), expect.anything(), expect.anything(),
+    ))
   })
 
   it('rejects native mobile playback when the member cannot control the room', async () => {
