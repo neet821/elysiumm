@@ -35,7 +35,7 @@ export function AppShell({ children }) {
   const isAuthPage = location.pathname === '/login' || location.pathname === '/register'
   const hasWideNavigation = !isTransferDomain && !isAuthPage && !isArticleReader
   const auth = useAuth()
-  const showFooter = !isTransferDomain && !isHome && !isToolbox && !isArticleReader && !isRoom && !isLive && !isAdminRoute
+  const showFooter = !isTransferDomain && !isToolbox && !isArticleReader && !isRoom && !isLive && !isAdminRoute
   const [homeSidebarOpen, setHomeSidebarOpen] = useState(false)
 
   useEffect(() => {
@@ -73,7 +73,7 @@ export function AppShell({ children }) {
             <main className="app-shell__main" id="main-content" tabIndex={-1}>
               {children}
             </main>
-            {showFooter && <Footer />}
+            {showFooter && <Footer showCopyright={!isHome} />}
           </div>
         </HomeSidebarContext.Provider>
       </HomeNavigationContext.Provider>

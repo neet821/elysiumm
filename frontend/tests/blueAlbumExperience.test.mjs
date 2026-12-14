@@ -19,7 +19,7 @@ assert.doesNotMatch(roomList.match(/const handleCreateRoom[\s\S]*?const handleJo
 for (const label of ['网络地址', '上传视频', '本地同步']) assert.match(sidebar, new RegExp(label))
 assert.match(sidebar, /MP4、WebM、MOV、Ogg 和 HLS/)
 assert.doesNotMatch(shell, /<Header\b/, '全站只能使用同一导航组件')
-assert.match(shell, /const showFooter = !isTransferDomain && !isHome && !isToolbox[\s\S]*!isAdminRoute/)
+assert.match(shell, /const showFooter = !isTransferDomain && !isToolbox[\s\S]*!isAdminRoute/)
 assert.match(shell, /const hasWideNavigation = !isTransferDomain &&/)
 assert.match(css, /--surface-page:\s*#faf9f6/)
 assert.match(css, /--shadow-card:\s*none/)
