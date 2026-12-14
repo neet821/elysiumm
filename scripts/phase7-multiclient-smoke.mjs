@@ -89,6 +89,8 @@ async function inspectPage(page, appBase) {
   const state = await page.evaluate(`(() => ({
     audio: Boolean(document.querySelector('audio[aria-label="听歌房音频播放器"]')),
     canvas: Boolean(document.querySelector('.music-room-native__particles')),
+    interactiveParticles: [...document.querySelectorAll('.music-room-native__particles')]
+      .some((node) => node.getAttribute('aria-hidden') !== 'true' || node.tabIndex >= 0),
     iframeCount: document.querySelectorAll('iframe').length,
     lyrics: Boolean(document.querySelector('.music-room-native__lyrics')),
     nativePlayer: Boolean(document.querySelector('.music-room-native[data-room-sync-ready="true"]')),
@@ -100,7 +102,7 @@ async function inspectPage(page, appBase) {
   assert.equal(state.iframeCount, 0, `${page.label} rendered a legacy iframe`)
   assert.equal(state.nativePlayer, true, `${page.label} did not render the native room player`)
   assert.equal(state.audio, true, `${page.label} did not render the native audio element`)
-  assert.equal(state.canvas, false, `${page.label} rendered a retired decorative particle field`)
+  assert.equal(state.interactiveParticles, false, `${page.label} exposed decorative particles to keyboard or assistive technology`)
   assert.equal(state.lyrics, true, `${page.label} did not render the lyrics surface`)
   assert.equal(state.search, true, `${page.label} did not render the room search surface`)
   assert.equal(state.syncStatus, 'synced', `${page.label} did not reach the synced state`)
