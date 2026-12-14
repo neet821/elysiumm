@@ -371,6 +371,24 @@ class VideoRoutesTest(unittest.TestCase):
         self.assertEqual(rejected.status_code, 400)
         self.assertIn("视频文件", rejected.json()["detail"])
 
+    def test_kazumi_cdn_items_are_played_directly_by_room_members(self):
+        playlist = "https://akua.girigirilove.com/anime/01.m3u8"
+        lookalike = self.create_external(
+            "Unrelated HLS", "https://akua.girigirilove.com.example.org/anime/01.m3u8"
+        )
+        item = self.create_external("Kazumi HLS", playlist)
+        self.assertEqual(item["playback_url"], playlist)
+        self.assertEqual(item["playback_kind"], "hls")
+        self.assertTrue(lookalike["playback_url"].startswith("/api/video/items/"))
+
+        path = f"/api/video/rooms/{self.room.id}"
+        member = self.client.get(path, headers=self.headers(self.member))
+        self.assertEqual(member.status_code, 200, member.text)
+        current = member.json()["session"]["playlist"][0]
+        self.assertEqual(current["id"], item["id"])
+        self.assertEqual(current["playback_url"], playlist)
+        self.assertEqual(self.client.get(path, headers=self.headers(self.attacker)).status_code, 403)
+
     def test_video_upload_is_streamed_bounded_and_member_authorized(self):
         invalid = self.client.post(
             f"/api/video/rooms/{self.room.id}/items/upload",

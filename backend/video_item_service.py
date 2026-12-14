@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 
 from sqlalchemy import func
 
+from kazumi_source import direct_playback_url
 import models
 from video_subtitle_service import _subtitle_payload
 from video_service_common import _touch_room, ensure_video_session
@@ -167,13 +168,15 @@ def update_item_metadata(db, room, item, *, duration_seconds, width, height):
     return item
 
 
-def _item_payload(item) -> dict:
+def _item_payload(item, *, prefer_kazumi_direct=False) -> dict:
+    playback_url = None
     if item.source_type == "external" and item.availability == "available":
-        playback_url = f"/api/video/items/{item.id}/stream"
+        if prefer_kazumi_direct:
+            playback_url = direct_playback_url(item.source_url)
+        if not playback_url:
+            playback_url = f"/api/video/items/{item.id}/stream"
     elif item.source_type == "upload" and item.availability == "available":
         playback_url = f"/api/video/items/{item.id}/stream"
-    else:
-        playback_url = None
     resolution = (
         {"width": item.width, "height": item.height}
         if item.width and item.height

@@ -146,11 +146,12 @@ def _authorized_media_user(db, resource, resource_id, bearer, access):
 
 
 def _member_session_payload(db, room, user):
-    payload = deepcopy(video_service.session_payload(db, room))
+    payload = deepcopy(video_service.session_payload(db, room, prefer_kazumi_direct=True))
     for item in payload["playlist"]:
-        if item["source_type"] in {"external", "upload"} and item["playback_url"]:
+        stream_path = f"/api/video/items/{item['id']}/stream"
+        if item["playback_url"] == stream_path:
             item["playback_url"] = (
-                f"/api/video/items/{item['id']}/stream?access={_media_token('video', item['id'], user.id)}"
+                f"{stream_path}?access={_media_token('video', item['id'], user.id)}"
             )
         for subtitle in item["subtitles"]:
             subtitle["src"] = (

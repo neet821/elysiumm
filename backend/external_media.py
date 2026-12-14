@@ -63,7 +63,7 @@ class ExternalStream:
         await self._resources.aclose()
 
 
-def _is_kazumi_cdn(url: httpx.URL) -> bool:
+def is_kazumi_cdn(url: httpx.URL) -> bool:
     return (
         url.scheme == "https"
         and url.port in {None, 443}
@@ -222,7 +222,7 @@ async def open_external_stream(
                 try:
                     response = await client.send(request, stream=True)
                 except (httpx.ConnectError, httpx.ConnectTimeout):
-                    if not owns_client or not _is_kazumi_cdn(request.url):
+                    if not owns_client or not is_kazumi_cdn(request.url):
                         raise
                     if direct_client is None:
                         direct_client = await resources.enter_async_context(httpx.AsyncClient(
