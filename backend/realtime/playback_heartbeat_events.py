@@ -21,7 +21,7 @@ logger = logging.getLogger("websocket_server")
 
 
 async def time_heartbeat(sid, data):
-    """Broadcast a small server-projected clock heartbeat from the current host."""
+    """Broadcast a version-checked clock heartbeat from the current host."""
     actor = await get_socket_actor(sid)
     if actor is None:
         return
@@ -86,11 +86,17 @@ async def time_heartbeat(sid, data):
             )
             return
 
+        position = _project_room_position(snapshot, now_ms)
+        if common._is_video_room(room) and snapshot.state == "playing":
+            # Buffering advances the server clock but not the host's video.
+            # A heartbeat cannot seek outside the current playback interval.
+            position = min(position, max(snapshot.position, float(client_position)))
+
         await sio.emit(
             "time_heartbeat",
             {
                 "room_id": room_id,
-                "position": _project_room_position(snapshot, now_ms),
+                "position": position,
                 "version": snapshot.version,
                 "server_now_ms": now_ms,
             },

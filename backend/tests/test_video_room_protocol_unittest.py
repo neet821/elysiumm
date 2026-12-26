@@ -3,6 +3,7 @@ import os
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -633,6 +634,25 @@ class VideoRoomProtocolTest(unittest.TestCase):
         )
         self.db.expire_all()
         self.assertEqual(self.db.get(models.SyncRoom, self.room.id).playback_version, 0)
+
+    def test_video_heartbeat_accounts_for_host_buffering_without_seeking(self):
+        self.join("sid-host", self.host)
+        asyncio.run(websocket_server.playback_control(
+            "sid-host", {"room_id": self.room.id, "action": "play",
+                         "time": 10, "playback_version": 0},
+        ))
+        start = self.events("room_snapshot")[-1]["data"]["started_at_server_ms"]
+        with patch.object(sync_room_crud, "server_now_ms", return_value=start + 12000):
+            for reported, expected in [(14, 14), (3, 10), (500, 22)]:
+                asyncio.run(websocket_server.time_heartbeat(
+                    "sid-host", {"room_id": self.room.id, "playback_version": 1,
+                                 "position": reported},
+                ))
+                heartbeat = self.events("time_heartbeat")[-1]["data"]
+                self.assertEqual(heartbeat["position"], expected)
+                self.assertEqual(heartbeat["version"], 1)
+        self.db.expire_all()
+        self.assertEqual(self.db.get(models.SyncRoom, self.room.id).playback_version, 1)
 
     def test_versioned_video_heartbeat_rejects_a_previous_media_identity(self):
         self.join("sid-host", self.host)
