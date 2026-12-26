@@ -14,6 +14,7 @@ import { fingerprintLocalVideo, localFileMatches } from './localVideo.js'
 
 const REMOTE_MEDIA_EVENT_GRACE_MS = 350
 const PRESENCE_HEARTBEAT_INTERVAL_MS = 10_000
+const CONTROL_PENDING_MS = 3000
 const TRANSIENT_NOTICE_TIMEOUT_MS = 4_000
 
 function sameUserId(left, right) {
@@ -54,6 +55,7 @@ export function useVideoRoom({ navigate, roomId, user }) {
   const adapterRef = useRef(null)
   const syncStateRef = useRef(createRoomSyncState())
   const latestSnapshotRef = useRef(null)
+  const pendingControlRef = useRef(null)
   const remoteApplyRef = useRef(0)
   const remoteApplyUntilRef = useRef(0)
   const bufferReportedRef = useRef(false)
@@ -111,6 +113,15 @@ export function useVideoRoom({ navigate, roomId, user }) {
     room.control_mode === 'all_members' || isHost || user.role === 'admin'
   ))
 
+  const sendControl = useCallback((action, extra, snapshot) => {
+    pendingControlRef.current = {
+      action, version: snapshot.version, mediaId: snapshot.media_id, sentAt: Date.now(),
+    }
+    socketRef.current.emit('playback_control', {
+      action, playback_version: snapshot.version, room_id: numericRoomId, ...extra,
+    })
+  }, [numericRoomId])
+
   const acceptSnapshot = useCallback((value, { conflict = false } = {}) => {
     if (!value || value.media_kind !== 'video' || Number(value.room_id) !== numericRoomId) {
       return false
@@ -136,9 +147,18 @@ export function useVideoRoom({ navigate, roomId, user }) {
       playback_version: version,
     } : previous)
     setSyncStatus('synced')
-    if (conflict) showTransientNotice('操作与房间新状态冲突，已重新同步')
+    const pending = pendingControlRef.current
+    if (pending && version > pending.version) {
+      pendingControlRef.current = null
+      if (!conflict && pending.nextSeek && pending.mediaId === value.media_id && socketRef.current
+        && Date.now() - pending.sentAt < CONTROL_PENDING_MS) {
+        sendControl('seek', pending.nextSeek, value)
+      }
+    }
+    // A duplicate response for an already applied version requires no user action.
+    if (conflict && version !== latest?.snapshot.version) showTransientNotice('操作与房间新状态冲突，已重新同步')
     return true
-  }, [numericRoomId, showTransientNotice])
+  }, [numericRoomId, sendControl, showTransientNotice])
 
   const applyVideoDetail = useCallback((data) => {
     if (!data) return
@@ -311,6 +331,7 @@ export function useVideoRoom({ navigate, roomId, user }) {
       socket.emit('join_room', { room_id: numericRoomId })
     })
     socket.on('disconnect', () => {
+      pendingControlRef.current = null
       presenceJoinedRef.current = false
       stopPresenceHeartbeat()
       if (active) setSyncStatus('reconnecting')
@@ -394,6 +415,7 @@ export function useVideoRoom({ navigate, roomId, user }) {
       setMessages((items) => items.some((item) => item.id === data.id) ? items : [...items, data])
     })
     socket.on('error', (data) => {
+      pendingControlRef.current = null
       if (active) setNotice(data?.message || '实时操作暂时失败')
     })
 
@@ -401,6 +423,7 @@ export function useVideoRoom({ navigate, roomId, user }) {
       active = false
       presenceJoinedRef.current = false
       stopPresenceHeartbeat()
+      pendingControlRef.current = null
       socket.disconnect()
       if (socketRef.current === socket) socketRef.current = null
     }
@@ -504,14 +527,19 @@ export function useVideoRoom({ navigate, roomId, user }) {
 
   const emitControl = useCallback((action, extra = {}) => {
     if (!canControl || !latestSnapshotRef.current || !socketRef.current) return false
-    socketRef.current.emit('playback_control', {
-      action,
-      playback_version: latestSnapshotRef.current.snapshot.version,
-      room_id: numericRoomId,
-      ...extra,
-    })
+    const snapshot = latestSnapshotRef.current.snapshot
+    const pending = pendingControlRef.current
+    // Coalesce rapid drags until the previous control advances the room version.
+    if (pending?.version === snapshot.version && Date.now() - pending.sentAt < CONTROL_PENDING_MS) {
+      if (action === 'seek') {
+        pending.nextSeek = extra
+        return true
+      }
+      if (pending.action === action && (action === 'play' || action === 'pause')) return true
+    }
+    sendControl(action, extra, snapshot)
     return true
-  }, [canControl, numericRoomId])
+  }, [canControl, sendControl])
 
   const togglePlayback = useCallback(() => {
     const state = latestSnapshotRef.current?.snapshot?.state
@@ -522,13 +550,14 @@ export function useVideoRoom({ navigate, roomId, user }) {
       return
     }
     if (state === 'playing' && !needsUserGesture) {
-      adapter?.pause()
+      runPlaybackCorrection(() => adapter?.pause())
       emitControl('pause', { time })
       return
     }
 
     // Start in the click handler so browsers treat this as a user-initiated
     // playback. Waiting for the socket round-trip loses that permission.
+    const release = beginRemoteApply()
     const localPlay = adapter?.play()
     Promise.resolve(localPlay).then(() => {
       playbackUnlockedRef.current = true
@@ -543,13 +572,16 @@ export function useVideoRoom({ navigate, roomId, user }) {
       }
       setNeedsUserGesture(false)
       refreshMediaSource()
-    })
-    emitControl('play', { time })
-  }, [emitControl, needsUserGesture, refreshMediaSource, videoElement])
+    }).finally(release)
+    if (state !== 'playing') emitControl('play', { time })
+  }, [beginRemoteApply, emitControl, needsUserGesture, refreshMediaSource, runPlaybackCorrection, videoElement])
 
   const seek = useCallback((time) => {
-    emitControl('seek', { time: Math.max(0, Number(time) || 0) })
-  }, [emitControl])
+    const target = Math.max(0, Number(time) || 0)
+    if (!emitControl('seek', { time: target })) return
+    // Explicit small seeks must not be mistaken for clock drift by the sync engine.
+    runPlaybackCorrection(() => adapterRef.current?.seek(target))
+  }, [emitControl, runPlaybackCorrection])
 
   const setRate = useCallback((rate) => {
     emitControl('rate', { rate: Number(rate) })
@@ -579,6 +611,9 @@ export function useVideoRoom({ navigate, roomId, user }) {
       return
     }
 
+    if (action === 'play' && snapshot?.state === 'playing') return
+    if (action === 'pause' && snapshot?.state === 'paused') return
+    if (action === 'rate' && adapter?.snapshot().playbackRate === snapshot?.playback_rate) return
     const payload = action === 'rate'
       ? { rate: adapter?.snapshot().playbackRate || 1 }
       : { time: currentTime }
@@ -603,7 +638,14 @@ export function useVideoRoom({ navigate, roomId, user }) {
     onPause: () => handleNativePlaybackControl('pause'),
     onPlay: () => handleNativePlaybackControl('play'),
     onRateChange: () => handleNativePlaybackControl('rate'),
-    onSeeking: () => handleNativePlaybackControl('seek'),
+    onSeeking: (event) => {
+      // HLS also emits seeking when repairing a gap. Only native player controls
+      // need forwarding here; our own seek bar already submits the user action.
+      const media = event.currentTarget
+      if (media.controls || media.webkitDisplayingFullscreen || document.fullscreenElement === media) {
+        handleNativePlaybackControl('seek')
+      }
+    },
     onEnded: () => {
       const version = latestSnapshotRef.current?.snapshot?.version
       if (!canControl || !currentItem || !Number.isInteger(version)) return
