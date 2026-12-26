@@ -149,6 +149,10 @@ class AuthRoutesTest(unittest.TestCase):
 
         self.assertEqual(bad_username.status_code, 422)
         self.assertEqual(bad_password.status_code, 422)
+        self.assertNotIn("letters-only-password", bad_password.text)
+        detail = bad_password.json()["detail"][0]
+        self.assertEqual(detail["loc"][-1], "new_password")
+        self.assertIn("数字", detail["msg"])
 
     def test_inactive_user_cannot_log_in(self):
         inactive = models.User(

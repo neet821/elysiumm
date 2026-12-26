@@ -3,7 +3,7 @@ import { API_ENDPOINTS } from '../../config.js'
 import apiClient from '../../utils/request.js'
 import { formatVideoRoomError } from './videoRoomShared.js'
 
-const fieldClass = 'w-full rounded-lg border border-slate-300 bg-transparent px-2 py-2 text-sm dark:border-slate-600'
+const fieldClass = 'min-w-0 w-full rounded-lg border border-slate-300 bg-transparent px-2 py-2 text-sm dark:border-slate-600'
 const buttonClass = 'rounded-lg bg-sky-600 px-3 py-2 text-sm text-white disabled:opacity-40'
 
 export default function VideoKazumiSource({ roomId, busy, addUrl }) {
@@ -52,10 +52,10 @@ export default function VideoKazumiSource({ roomId, busy, addUrl }) {
   }
 
   return (
-    <div className="grid gap-2 text-sm">
+    <div className="grid min-w-0 grid-cols-1 gap-2 text-sm">
       <span className="text-xs text-slate-500 dark:text-slate-400">giriGiriLove</span>
       <form onSubmit={search} className="flex gap-2">
-        <input className={fieldClass} aria-label="番剧名称" placeholder="输入番剧名" value={keyword} maxLength={100}
+        <input disabled={pending} className={fieldClass} aria-label="番剧名称" placeholder="输入番剧名" value={keyword} maxLength={100}
           onChange={(event) => setKeyword(event.target.value)} />
         <button className={`${buttonClass} shrink-0`} disabled={disabled || !keyword.trim()}>搜索</button>
       </form>

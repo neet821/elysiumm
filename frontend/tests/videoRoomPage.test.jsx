@@ -241,7 +241,7 @@ describe('video room page', () => {
     expect(screen.getByText('1920 × 1080')).toBeInTheDocument()
     expect(screen.queryByText(/井字棋|游戏棋盘/)).not.toBeInTheDocument()
     expect(mocks.api.get).toHaveBeenCalledWith(expect.stringMatching(/\/api\/video\/rooms\/9$/))
-    expect(screen.getByRole('main')).not.toHaveClass('pt-[4.5rem]')
+    expect(screen.queryByRole('main')).not.toBeInTheDocument()
     expect(screen.getByRole('toolbar', { name: '观影房工具栏' })).toBeInTheDocument()
     expect(document.querySelector('main > header')).not.toBeInTheDocument()
   })

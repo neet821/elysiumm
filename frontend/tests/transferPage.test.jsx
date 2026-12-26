@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { Link, MemoryRouter, Route, Routes } from 'react-router-dom'
 
 vi.mock('../src/utils/request.js', () => ({
   default: { get: vi.fn(), put: vi.fn() },
@@ -63,4 +63,20 @@ it('loads already uploaded files again after the shared page is reopened', async
   )
   expect(await screen.findByText('已经上传.txt')).toBeInTheDocument()
   expect(apiClient.get).toHaveBeenCalledTimes(2)
+})
+
+it('clears the previous file list when the next link is unavailable', async () => {
+  apiClient.get
+    .mockResolvedValueOnce({ data: { files: [{ id: 1, name: '上个文件.txt', download_url: '/first' }] } })
+    .mockRejectedValueOnce({ response: { status: 404 } })
+  render(
+    <MemoryRouter initialEntries={['/transfer/first']}>
+      <Link to="/transfer/next">下一条</Link>
+      <Routes><Route path="/transfer/:token" element={<TransferPage />} /></Routes>
+    </MemoryRouter>,
+  )
+  expect(await screen.findByText('上个文件.txt')).toBeInTheDocument()
+  fireEvent.click(screen.getByText('下一条'))
+  expect(await screen.findByRole('alert')).toHaveTextContent('链接不可用。')
+  expect(screen.queryByText('上个文件.txt')).not.toBeInTheDocument()
 })

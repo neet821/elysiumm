@@ -88,6 +88,7 @@ const SyncRoomList = ({ styles = THEME.light, isDark = false, roomMode = "video"
     e.preventDefault();
 
     // 检查用户是否登录
+    if (!roomName.trim()) return;
     if (!user) {
       alert("请先登录后再创建房间");
       navigate("/login");
@@ -95,7 +96,7 @@ const SyncRoomList = ({ styles = THEME.light, isDark = false, roomMode = "video"
     }
 
     try {
-      const payload = buildRoomPayload(roomName, isMusicRoom);
+      const payload = buildRoomPayload(roomName.trim(), isMusicRoom);
 
       const response = await apiClient.post(API_ENDPOINTS.SYNC_ROOMS, payload);
 
@@ -174,17 +175,17 @@ const SyncRoomList = ({ styles = THEME.light, isDark = false, roomMode = "video"
       `}
     >
       <div className="flex justify-between items-start mb-4">
-        <div className="flex-1">
-          <div className="flex items-center gap-2 mb-2">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2 mb-2 [&>svg]:shrink-0">
             <div
-              className={`w-2 h-2 rounded-full ${
+              className={`shrink-0 w-2 h-2 rounded-full ${
                 room.is_playing
                   ? "bg-green-500 animate-pulse"
                   : "bg-gray-400"
               }`}
             ></div>
             <h4
-              className={`font-bold text-base sm:text-lg ${styles.text} group-hover:${styles.accentClass} transition-colors`}
+              className={`min-w-0 [overflow-wrap:anywhere] font-bold text-base sm:text-lg ${styles.text} group-hover:${styles.accentClass} transition-colors`}
             >
               {room.room_name}
             </h4>
@@ -198,7 +199,7 @@ const SyncRoomList = ({ styles = THEME.light, isDark = false, roomMode = "video"
             )}
           </div>
 
-          <div className="flex items-center gap-2 text-xs sm:text-sm mb-2">
+          <div className="flex items-center gap-2 text-xs sm:text-sm mb-2 [overflow-wrap:anywhere]">
             <span className={`${styles.textMuted} flex items-center gap-1`}>
               <User size={12} />
               房主：{room.host?.username || "未知"}
@@ -269,7 +270,7 @@ const SyncRoomList = ({ styles = THEME.light, isDark = false, roomMode = "video"
           </button>
         </div>
 
-        <div className={`text-xs ${styles.textMuted} flex items-center justify-between gap-2`} role="status">
+        <div className={`text-xs ${styles.textMuted} flex flex-wrap items-center justify-between gap-2`} role="status">
           <span className="flex items-center gap-1">
             {room.is_locked ? <Lock size={12} className="text-amber-500" /> : <Unlock size={12} />}
             {room.is_locked ? "已锁定 · 不自动删除" : "未锁定 · 空房间会自动删除"}
@@ -302,13 +303,13 @@ const SyncRoomList = ({ styles = THEME.light, isDark = false, roomMode = "video"
   };
 
   return (
-    <div className={`pt-24 sm:pt-28 md:pt-32 pb-16 md:pb-20 min-h-screen ${styles.bgSecondary} transition-colors duration-1000 animate-fade-in`}>
+    <div className={`room-lobby pb-12 min-h-screen ${styles.bgSecondary} transition-colors duration-1000 animate-fade-in`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div
           className={`${styles.bg} border ${styles.border} rounded-xl p-4 sm:p-6 shadow-sm mb-6 md:mb-8`}
         >
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <div className="flex-1">
+            <div className="min-w-0 flex-1">
               <h3
                 className={`text-lg sm:text-xl font-bold ${styles.text} flex items-center gap-2 mb-1`}
               >
@@ -346,7 +347,7 @@ const SyncRoomList = ({ styles = THEME.light, isDark = false, roomMode = "video"
                   <User size={20} />
                   我创建的房间
                 </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
+                <div className="room-lobby__grid grid gap-4 md:gap-6">
                   {myRooms.map((room) => (
                     <RoomCard key={room.id} room={room} showDelete={true} />
                   ))}
@@ -370,7 +371,7 @@ const SyncRoomList = ({ styles = THEME.light, isDark = false, roomMode = "video"
                   <p className={`${styles.textMuted} text-sm mt-2`}>点击上方按钮创建第一个房间</p>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 animate-fade-in">
+                <div className="room-lobby__grid grid gap-4 md:gap-6 animate-fade-in">
                   {rooms.map((room) => (
                     <RoomCard key={room.id} room={room} showDelete={isAdmin} />
                   ))}
@@ -383,7 +384,7 @@ const SyncRoomList = ({ styles = THEME.light, isDark = false, roomMode = "video"
 
       {/* 创建房间模态框 */}
       {showCreateModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[120] flex items-center justify-center p-4">
           <div className={`${styles.bg} rounded-xl p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto`}>
             <h3 className={`text-xl font-bold ${styles.text} mb-6`}>
               {modalTitle}
@@ -396,6 +397,7 @@ const SyncRoomList = ({ styles = THEME.light, isDark = false, roomMode = "video"
                 </label>
                 <input
                   id="sync-room-name"
+                  maxLength={100}
                   type="text"
                   value={roomName}
                   onChange={(e) => setRoomName(e.target.value)}
@@ -412,6 +414,7 @@ const SyncRoomList = ({ styles = THEME.light, isDark = false, roomMode = "video"
               <div className="flex gap-3 mt-6">
                 <button
                   type="submit"
+                  disabled={!roomName.trim()}
                   className={`flex-1 py-2 text-white rounded transition-colors ${
                     isDark
                       ? "bg-orange-600 hover:bg-orange-500"

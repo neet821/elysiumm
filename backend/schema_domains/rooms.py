@@ -1,12 +1,17 @@
 from __future__ import annotations
 
 
-from typing import Literal
+from typing import Annotated, Literal
+
+from pydantic import StringConstraints, field_validator
 from schema_domains._base import BaseModel, Field, List, Optional, datetime
 from schema_domains.identity import UserSimple
 
+RoomName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+
+
 class SyncRoomBase(BaseModel):
-    room_name: str
+    room_name: RoomName
     mode: str = "url"  # url=外链, upload=上传, local=本地同步
     video_source: Optional[str] = None
     control_mode: str = "host_only"
@@ -19,13 +24,20 @@ class SyncRoomCreate(SyncRoomBase):
 
 
 class SyncRoomUpdate(BaseModel):
-    room_name: Optional[str] = None
+    room_name: Optional[RoomName] = None
     mode: Optional[str] = None
     video_source: Optional[str] = None
     control_mode: Optional[str] = None
     password: Optional[str] = None
     is_active: Optional[bool] = None
     auto_delete_file: Optional[bool] = None  # 管理员可控制是否删除文件
+
+    @field_validator("room_name")
+    @classmethod
+    def reject_null_room_name(cls, value):
+        if value is None:
+            raise ValueError("房间名称不能为空")
+        return value
 
 
 class SyncRoomLockUpdate(BaseModel):

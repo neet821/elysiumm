@@ -839,6 +839,39 @@
   display: inline-flex;
   gap: 0.5rem;
 }
+@media (max-width: 760px), (min-width: 901px) and (max-width: 1120px) {
+  .admin-table-page .admin-table {
+    display: block;
+    min-width: 0;
+  }
+  .admin-table-page thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .admin-table-page tbody { display: block; }
+  .admin-table-page tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .45rem .75rem;
+    border-bottom: 1px solid var(--border-subtle);
+    padding: .85rem;
+  }
+  .admin-table-page td {
+    border: 0;
+    padding: 0;
+    overflow-wrap: anywhere;
+    grid-column: 1 / -1;
+  }
+  .admin-table-page td:first-child { grid-column: 1; }
+  .admin-table-page td:last-child { grid-area: 1 / 2; }
+  .admin-table-page td:nth-child(3)::before { content: "注册时间　"; }
+  .admin-table-page td:nth-child(4) { display: none; }
+  .admin-user-cell { max-width: 100%; }
+}
 .admin-user-cell strong {
   color: var(--text-primary);
 }
@@ -1241,7 +1274,8 @@
   color: var(--text-primary);
   display: grid;
   gap: 0.5rem;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
+  overflow-wrap: anywhere;
   padding: 0.8rem;
 }
 .transfer-page__files a small {
@@ -1887,7 +1921,14 @@
   letter-spacing: 0.2em;
   margin: 0 0 0.45rem;
 }
+.music-room-native__panel-header > div {
+  min-width: 0;
+}
+.music-room-native__panel-header .music-room-native__icon-button {
+  flex: none;
+}
 .music-room-native__panel-header h2 {
+  overflow-wrap: anywhere;
   font: 400 clamp(1.5rem, 4vw, 2.2rem)/1 var(--font-editorial);
 }
 .music-room-native__panel-section {
@@ -5120,6 +5161,12 @@ body:has(.app-shell--home)::before {
 }
 
 /* Rooms and live keep only one square home arrow, with no global chrome. */
+.room-lobby {
+  padding-top: clamp(2rem, 5vh, 4rem);
+}
+.room-lobby__grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+}
 .route-back-button {
   align-items: center;
   background: #fff;
@@ -5148,6 +5195,9 @@ body:has(.app-shell--home)::before {
   }
 }
 @media (max-width: 1100px) {
+  .app-shell--wide-navigation :is(.room-lobby, .video-room-layout, .admin-live, .live-watch-page) {
+    padding-top: 4.5rem;
+  }
   .app-shell--wide-navigation .route-back-button {
     display: flex;
   }
@@ -5306,16 +5356,10 @@ body:has(.app-shell--home)::before {
     padding: 1rem clamp(0.85rem, 3vw, 1.5rem) 3rem;
   }
   .admin-shell__rail {
-    border-right: 0;
-    min-height: 0;
-    padding-right: 0;
-  }
-  .admin-shell__rail > .admin-shell__navigation,
-  .admin-shell__rail > .admin-shell__home-link {
     display: none;
   }
   .admin-shell__workspace {
-    margin-top: 1rem;
+    margin-top: 0;
   }
   .admin-shell__mobile-header {
     align-items: center;
@@ -5614,20 +5658,16 @@ body:has(.app-shell--home)::before {
   padding-top: 0 !important;
 }
 
-/* Authentication is a self-contained viewport: its form must not create page scroll. */
-.service-shell:has(.auth-page) {
-  height: 100dvh;
+/* Keep short pages and the footer in one viewport; let tall forms scroll normally. */
+.service-shell:not(.service-shell--legacy-review):not(.app-shell--home):has(.app-footer) .app-shell__main {
   min-height: 0;
-  overflow: hidden;
 }
-.service-shell:has(.auth-page) .app-shell__main {
-  height: 100%;
-  min-height: 0;
-  overflow: hidden;
+.app-shell__main:has(> .auth-page) {
+  display: flex;
+  flex-direction: column;
 }
 .auth-page {
-  box-sizing: border-box;
-  height: 100%;
-  min-height: 0 !important;
-  overflow: hidden;
+  flex: 1 0 auto;
+  min-height: 0;
+  padding-block: clamp(1.25rem, 5vh, 3rem);
 }

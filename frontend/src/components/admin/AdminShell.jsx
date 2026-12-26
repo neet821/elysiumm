@@ -45,7 +45,7 @@ export default function AdminShell() {
         <NavLink className="admin-shell__home-link" to="/"><ArrowLeft size={15} aria-hidden="true" />返回首页</NavLink>
       </aside>
 
-      <main className="admin-shell__workspace">
+      <div className="admin-shell__workspace">
         <header className="admin-shell__mobile-header">
           <div><p>ADMIN WORKSPACE</p><strong>管理控制台</strong></div>
           <button
@@ -60,9 +60,10 @@ export default function AdminShell() {
         </header>
         <div className={`admin-shell__mobile-navigation${navigationOpen ? ' admin-shell__mobile-navigation--open' : ''}`}>
           <Navigation mobile open={navigationOpen} onNavigate={closeNavigation} />
+          <NavLink className="admin-shell__home-link" to="/" onClick={closeNavigation}><ArrowLeft size={15} aria-hidden="true" />返回首页</NavLink>
         </div>
         <div className="admin-shell__content"><Outlet /></div>
-      </main>
+      </div>
     </div>
   )
 }

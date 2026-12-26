@@ -23,11 +23,10 @@ describe('authentication form layout', () => {
     expect(screen.getByLabelText('密码')).toHaveClass('auth-form-field__input', 'auth-form-field__input--leading', 'auth-form-field__input--password')
   })
 
-  it('locks login and registration pages to the viewport without page scrolling', () => {
+  it('allows tall authentication forms to grow beyond a short viewport', () => {
     const css = fs.readFileSync('src/index.css', 'utf8')
-    expect(css).toMatch(/\.service-shell:has\(\.auth-page\)\s*\{[^}]*height:\s*100dvh;[^}]*overflow:\s*hidden;/s)
-    expect(css).toMatch(/\.service-shell:has\(\.auth-page\) \.app-shell__main\s*\{[^}]*height:\s*100%;[^}]*overflow:\s*hidden;/s)
-    expect(css).toMatch(/\.auth-page\s*\{[^}]*box-sizing:\s*border-box;[^}]*height:\s*100%;[^}]*overflow:\s*hidden;/s)
+    expect(css).toMatch(/\.auth-page\s*\{[^}]*flex:\s*1 0 auto;/s)
+    expect(css).not.toMatch(/\.auth-page\s*\{[^}]*overflow:\s*hidden;/s)
   })
 
   it('requires at least twelve characters in both registration password fields', () => {
