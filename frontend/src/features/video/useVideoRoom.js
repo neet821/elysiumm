@@ -9,6 +9,7 @@ import {
   createVideoPlayerAdapter,
   videoItemToAdapterTrack,
 } from './VideoPlayerAdapter.js'
+import { isDirectMp4, watchDirectBuffer } from './directVideoBuffer.js'
 import { fingerprintLocalVideo, localFileMatches } from './localVideo.js'
 
 
@@ -108,6 +109,25 @@ export function useVideoRoom({ navigate, roomId, user }) {
     if (!item || item.source_type !== 'legacy_local') return item
     return { ...item, playback_url: localUrls[item.id] || null }
   }, [localUrls, session])
+  const directMp4 = isDirectMp4(currentItem)
+  useEffect(() => {
+    if (!videoElement || !directMp4) return undefined
+    return watchDirectBuffer(videoElement, (position) => {
+      if (latestSnapshotRef.current?.snapshot.state !== 'playing') return
+      runPlaybackCorrection(async () => {
+        const rate = videoElement.playbackRate
+        videoElement.load()
+        videoElement.currentTime = position
+        videoElement.playbackRate = rate
+        try {
+          await videoElement.play()
+        } catch (error) {
+          if (error.name === 'NotAllowedError') setNeedsUserGesture(true)
+        }
+      })
+    })
+  }, [videoElement, directMp4, currentItem?.id, runPlaybackCorrection])
+
   const isHost = Boolean(room && user && sameUserId(room.host_user_id, user.id))
   const canControl = Boolean(room && user && (
     room.control_mode === 'all_members' || isHost || user.role === 'admin'
@@ -693,7 +713,10 @@ export function useVideoRoom({ navigate, roomId, user }) {
       setNotice((current) => current === '视频源已刷新，请再次点击播放' ? '' : current)
       reportBuffering(false)
     },
-    onStalled: () => reportBuffering(true),
+    onStalled: (event) => {
+      const media = event.currentTarget
+      if (!media.paused && media.readyState < media.HAVE_FUTURE_DATA) reportBuffering(true)
+    },
     onWaiting: () => reportBuffering(true),
   }), [canControl, currentItem, handleNativePlaybackControl, numericRoomId, refreshMediaSource, reportBuffering])
 
