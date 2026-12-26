@@ -399,7 +399,6 @@ async function inspectPage(page, appBase, forbiddenValues = [], { requireHeading
       duplicateIds,
       hasIframe: Boolean(document.querySelector('iframe')),
       headingCount: document.querySelectorAll('h1, h2').length,
-      adminShell: Boolean(document.querySelector('.admin-shell__workspace')),
       leak: ['device_token_hash', 'storage_path', '/private_storage', '/sync-storage', '/home/frp', 'password_hash']
         .some((token) => html.toLowerCase().includes(token)),
       mainCount: document.querySelectorAll('main').length,
@@ -420,8 +419,7 @@ async function inspectPage(page, appBase, forbiddenValues = [], { requireHeading
   assert.equal(state.cookieReads, 0, `${page.label} read document.cookie`)
   assert.equal(state.hasIframe, false, `${page.label} rendered an iframe`)
   assert.equal(state.leak, false, `${page.label} exposed a private credential or path field`)
-  const expectedMainCount = state.adminShell ? 2 : 1
-  assert.equal(state.mainCount, expectedMainCount, `${page.label} should render ${expectedMainCount} main landmark(s) (${state.pathname}, ${state.mainCount})`)
+  assert.equal(state.mainCount, 1, `${page.label} should render one main landmark (${state.pathname}, ${state.mainCount})`)
   if (requireHeading) assert(state.headingCount > 0, `${page.label} has no page heading`)
   assert.equal(state.staleNotice, false, `${page.label} kept a stale success notice after navigation`)
   assert.deepEqual(state.duplicateIds, [], `${page.label} rendered duplicate ids`)

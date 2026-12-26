@@ -86,6 +86,7 @@ apiClient.interceptors.response.use(
     return response;
   },
   async (error) => {
+    if (error.code === "ERR_CANCELED") return Promise.reject(error);
     const originalRequest = error.config;
     const skipAuthRedirect = originalRequest?.skipAuthRedirect === true;
 
