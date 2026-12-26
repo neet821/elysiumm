@@ -133,6 +133,12 @@ class ReleaseWorkflowStaticTests(unittest.TestCase):
         self.assertIn("--health-url http://127.0.0.1:8000/api/health", self.cd_source)
 
     def test_deployment_forwards_the_pinned_tusd_digest_to_the_remote_shell(self):
+        self._check_tusd_forwarding(backend=True)
+
+    def test_frontend_deployment_does_not_require_a_tusd_digest(self):
+        self._check_tusd_forwarding(backend=False)
+
+    def _check_tusd_forwarding(self, *, backend):
         deployment = self.cd_workflow["jobs"]["deployment"]
         deploy_step = next(
             step
@@ -225,11 +231,15 @@ class ReleaseWorkflowStaticTests(unittest.TestCase):
                     "DEPLOYMENT_ID": "test-deployment",
                     "DEPLOY_COMMIT": "d" * 40,
                     "DEPLOY_RUN_ID": "12345",
-                    "DEPLOY_FRONTEND": "false",
-                    "DEPLOY_BACKEND": "true",
-                    "TUSD_BINARY_SHA256": digest,
+                    "DEPLOY_FRONTEND": str(not backend).lower(),
+                    "DEPLOY_BACKEND": str(backend).lower(),
                 }
             )
+
+            if backend:
+                environment["TUSD_BINARY_SHA256"] = digest
+            else:
+                environment.pop("TUSD_BINARY_SHA256", None)
 
             try:
                 result = subprocess.run(
@@ -245,6 +255,10 @@ class ReleaseWorkflowStaticTests(unittest.TestCase):
 
             self.assertEqual(result.returncode, 0, result.stderr)
             deploy_args = capture_file.read_bytes().split(b"\0")
+            if not backend:
+                self.assertIn(b"--frontend-dist", deploy_args)
+                self.assertNotIn(b"--tusd-binary-sha256", deploy_args)
+                return
             checksum_option = deploy_args.index(b"--tusd-binary-sha256")
             self.assertEqual(deploy_args[checksum_option + 1], digest.encode())
 
