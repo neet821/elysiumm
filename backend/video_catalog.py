@@ -7,6 +7,7 @@ from time import monotonic
 import httpx
 
 import kazumi_source as kazumi
+from config import config
 from external_media_security import resolve_public_dns_with_fallback
 
 PROVIDERS = {
@@ -45,7 +46,10 @@ async def _fetch(provider, params):
         except (httpx.ConnectTimeout, httpx.ConnectError):
             # A stale local resolver can leave a catalog unreachable. Keep TLS verification.
             host = req.url.host
-            for address in sorted(await resolve_public_dns_with_fallback(host))[:3]:
+            addresses = await _cached(("dns", host), lambda: resolve_public_dns_with_fallback(
+                host, endpoints=("https://doh.pub/dns-query", *config.EXTERNAL_MEDIA_DOH_URLS)))
+            # A connection reset can be transient even with one catalog address.
+            for address in (sorted(addresses) * 4)[:4]:
                 try:
                     candidate = client.build_request("GET", req.url.copy_with(host=address),
                         headers={"Host": host}, extensions={"sni_hostname": host})
@@ -105,7 +109,14 @@ async def episodes(source_id):
         if ":" not in source_id:
             return await _cached(("giri", "detail", source_id), lambda: kazumi.episodes(source_id))
         provider, vid = source_id.split(":")
-        rows = await _cached((provider, "detail", vid), lambda: _fetch(provider, {"ids": vid}))
+        # Search already supplied the complete playlist. Reuse it without extending its TTL.
+        for key, (expiry, entries) in reversed(_cache.items()):
+            if key[:2] == (provider, "search") and expiry > monotonic():
+                rows = [row for row in entries if row["id"] == source_id]
+                if rows:
+                    break
+        else:
+            rows = await _cached((provider, "detail", vid), lambda: _fetch(provider, {"ids": vid}))
         return [{"name": PROVIDERS[provider][0], "episodes": r["episodes"]}
                 for r in rows if r["id"] == source_id]
     except (TimeoutError, httpx.HTTPError, ValueError, OSError) as exc:

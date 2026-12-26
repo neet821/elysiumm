@@ -53,3 +53,25 @@ class CatalogTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(result, [{"name": "新浪", "episodes": [{"title": "第01集", "url": ALT}]}])
             self.assertEqual(await catalog.episodes("sina:5"), result)
             self.assertEqual(send.await_count, 1)
+
+    async def test_catalog_retries_connection_reset_with_verified_hostname(self):
+        with patch.object(catalog, "resolve_public_dns_with_fallback",
+                          AsyncMock(return_value={"185.34.144.65"})) as resolve, patch(
+                "httpx.AsyncClient.send", AsyncMock(side_effect=[
+                    catalog.httpx.ConnectTimeout("timeout"), catalog.httpx.ConnectError("reset"), object(),
+                ])) as send, patch.object(catalog.kazumi, "_read_json", AsyncMock(return_value={"list": []})):
+            self.assertEqual(await catalog._fetch("sina", {"wd": "示例"}), [])
+            resolve.assert_awaited_once()
+            request = send.await_args.args[0]
+            self.assertEqual(request.url.scheme, "https")
+            self.assertEqual(request.headers["Host"], "api.xinlangapi.com")
+            self.assertEqual(request.extensions["sni_hostname"], "api.xinlangapi.com")
+
+    async def test_search_playlist_reused_for_selected_catalog_id(self):
+        rows = [{"id": "sina:2", "episodes": [{"url": ALT, "title": "02"}]}]
+        with patch.object(catalog, "_fetch", AsyncMock(return_value=rows)) as fetch:
+            await catalog._search("sina", "示例")
+            self.assertEqual((await catalog.episodes("sina:2"))[0]["episodes"], rows[0]["episodes"])
+            fetch.assert_awaited_once()
+            self.assertEqual(await catalog.episodes("sina:3"), [])
+            self.assertEqual(fetch.await_count, 2)
