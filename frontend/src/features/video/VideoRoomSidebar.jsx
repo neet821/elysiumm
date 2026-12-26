@@ -54,11 +54,11 @@ export default function VideoRoomSidebar({ roomState }) {
   }
 
   return (
-    <aside className="grid min-w-0 gap-4 xl:grid-rows-[auto_auto_1fr]">
+    <aside className="grid min-w-0 grid-cols-1 gap-4 xl:grid-rows-[auto_auto_1fr]">
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
         <h2 className="mb-3 flex items-center gap-2 font-semibold"><Film size={18} />当前视频</h2>
         {canControl && (
-          <div className="mb-4 grid gap-2">
+          <div className="mb-4 grid grid-cols-1 gap-2">
             <div className="grid grid-cols-2 gap-1 sm:grid-cols-4" aria-label="视频来源方式">
               {[["url", "网络地址"], ["kazumi", "Kazumi"], ["upload", "上传视频"], ["local", "本地同步"]].map(([value, label]) => (
                 <button key={value} type="button" className={`border px-2 py-2 text-xs ${sourceMode === value ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/30 dark:text-sky-200' : 'border-slate-200 dark:border-slate-700'}`} onClick={() => setSourceMode(value)}>{label}</button>
@@ -106,12 +106,12 @@ export default function VideoRoomSidebar({ roomState }) {
               />
             </label>}
             {uploadQueue.length > 0 && (
-              <div className="grid gap-1 rounded-lg border border-slate-200 p-2 text-xs dark:border-slate-700" aria-label="视频上传队列">
+              <div className="grid grid-cols-1 gap-1 rounded-lg border border-slate-200 p-2 text-xs dark:border-slate-700" aria-label="视频上传队列">
                 {uploadQueue.map((item, index) => <div className="flex justify-between gap-2" key={`${item.name}-${index}`}><span className="truncate">{index + 1}. {item.name}</span><span className="shrink-0 text-slate-500">{item.state}</span></div>)}
               </div>
             )}
             {session.playlist.length > 0 && (
-              <div className="grid gap-1 rounded-lg border border-slate-200 p-2 text-xs dark:border-slate-700" aria-label="视频选集">
+              <div className="grid grid-cols-1 gap-1 rounded-lg border border-slate-200 p-2 text-xs dark:border-slate-700" aria-label="视频选集">
                 {session.playlist.map((item, index) => (
                   <button
                     type="button"

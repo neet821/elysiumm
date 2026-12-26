@@ -33,15 +33,15 @@ export default function VideoRoomPage({ isDark = false }) {
 
   if (authLoading || loading || !room) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-300">
+      <section className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-300">
         <p role="status">正在进入视频房…</p>
-      </main>
+      </section>
     )
   }
 
   return (
-    <main className={`${isDark ? 'bg-slate-950 text-slate-100' : 'bg-slate-100 text-slate-900'} min-h-screen`}>
-      <div className="mx-auto max-w-[1600px] p-4">
+    <section className={`${isDark ? 'bg-slate-950 text-slate-100' : 'bg-slate-100 text-slate-900'} min-h-screen`}>
+      <div className="video-room-layout mx-auto max-w-[1600px] p-4">
         <div
           role="toolbar"
           aria-label="观影房工具栏"
@@ -76,14 +76,14 @@ export default function VideoRoomPage({ isDark = false }) {
           <div className="min-w-0 xl:col-start-1 xl:row-start-1">
             <VideoStage roomState={roomState} />
           </div>
-          <div data-testid="video-room-community" className="order-2 min-w-0 xl:col-span-2 xl:col-start-1 xl:row-start-2">
+          <div data-testid="video-room-community" className="order-3 min-w-0 xl:col-span-2 xl:col-start-1 xl:row-start-2">
             <VideoRoomCommunity roomState={roomState} />
           </div>
-          <div className="order-3 min-w-0 xl:col-start-2 xl:row-start-1">
+          <div className="order-2 min-w-0 xl:col-start-2 xl:row-start-1">
             <VideoRoomSidebar roomState={roomState} />
           </div>
         </div>
       </div>
-    </main>
+    </section>
   )
 }

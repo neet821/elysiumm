@@ -8,6 +8,14 @@ import { Avatar } from '../components/ui/Avatar.jsx'
 import apiClient from '../utils/request.js'
 import './accountPage.css'
 
+function accountError(error, fallback) {
+  const detail = error.response?.data?.detail
+  if (typeof detail === 'string') return detail || fallback
+  if (!Array.isArray(detail)) return fallback
+  return detail.map(item => typeof item?.msg === 'string'
+    ? item.msg.replace(/^Value error, /, '') : '').filter(Boolean).join('。') || fallback
+}
+
 function avatarUrl(user) {
   if (!user?.avatar) return undefined
   if (/^(?:https?:|data:|\/)/i.test(user.avatar)) return user.avatar
@@ -32,7 +40,7 @@ export default function AccountPage() {
     if (value.length < 3) return setStatus({ error: '用户名长度至少为 3 个字符。', success: '' })
     setBusy(true); setStatus({ error: '', success: '' })
     try { await apiClient.put('/api/users/me/username', { new_username: value }); await refreshUser(); setStatus({ error: '', success: '用户名已更新。' }) }
-    catch (error) { setStatus({ error: error.response?.data?.detail || '用户名修改失败。', success: '' }) }
+    catch (error) { setStatus({ error: accountError(error, '用户名修改失败。'), success: '' }) }
     finally { setBusy(false) }
   }
 
@@ -41,7 +49,7 @@ export default function AccountPage() {
     if (passwords.new_password !== passwords.confirm) return setStatus({ error: '两次输入的新密码不一致。', success: '' })
     setBusy(true); setStatus({ error: '', success: '' })
     try { await apiClient.put(API_ENDPOINTS.UPDATE_PASSWORD, { old_password: passwords.old_password, new_password: passwords.new_password }); setPasswords({ old_password: '', new_password: '', confirm: '' }); setStatus({ error: '', success: '密码已修改。' }) }
-    catch (error) { setStatus({ error: error.response?.data?.detail || '密码修改失败。', success: '' }) }
+    catch (error) { setStatus({ error: accountError(error, '密码修改失败。'), success: '' }) }
     finally { setBusy(false) }
   }
 
@@ -52,14 +60,14 @@ export default function AccountPage() {
     if (file.size > 5 * 1024 * 1024) return setStatus({ error: '头像不能超过 5MB。', success: '' })
     setBusy(true); setStatus({ error: '', success: '' })
     try { const body = new FormData(); body.append('file', file); await apiClient.post('/api/users/me/avatar', body); await refreshUser(); setStatus({ error: '', success: '头像已更新。' }) }
-    catch (error) { setStatus({ error: error.response?.data?.detail || '头像上传失败。', success: '' }) }
+    catch (error) { setStatus({ error: accountError(error, '头像上传失败。'), success: '' }) }
     finally { setBusy(false); event.target.value = '' }
   }
 
   async function deleteAvatar() {
     setBusy(true); setStatus({ error: '', success: '' })
     try { await apiClient.delete('/api/users/me/avatar'); await refreshUser(); setStatus({ error: '', success: '头像已删除。' }) }
-    catch (error) { setStatus({ error: error.response?.data?.detail || '头像删除失败。', success: '' }) }
+    catch (error) { setStatus({ error: accountError(error, '头像删除失败。'), success: '' }) }
     finally { setBusy(false) }
   }
 
@@ -76,8 +84,8 @@ export default function AccountPage() {
           <button className="account-page__logout" type="button" onClick={signOut}><LogOut size={16} />退出登录</button>
         </section>
         <div className="account-page__sections">
-          <section className="account-page__section"><h2><UserRound size={19} />个人信息</h2><div className="account-page__form-grid"><label>用户名<input value={username} onChange={(event) => setUsername(event.target.value)} /></label><label>邮箱<input value={user.email} readOnly /></label></div><button className="account-page__button" type="button" onClick={saveUsername} disabled={busy}><Save size={15} />保存用户名</button></section>
-          <section className="account-page__section"><h2><Lock size={19} />修改密码</h2><form className="account-page__password" onSubmit={changePassword}><label>当前密码<input type="password" value={passwords.old_password} onChange={(event) => setPasswords({ ...passwords, old_password: event.target.value })} required /></label><label>新密码<input type="password" value={passwords.new_password} onChange={(event) => setPasswords({ ...passwords, new_password: event.target.value })} minLength="6" required /></label><label>确认新密码<input type="password" value={passwords.confirm} onChange={(event) => setPasswords({ ...passwords, confirm: event.target.value })} minLength="6" required /></label><button className="account-page__button" type="submit" disabled={busy}>更新密码</button></form></section>
+          <section className="account-page__section"><h2><UserRound size={19} />个人信息</h2><div className="account-page__form-grid"><label>用户名<input maxLength={32} value={username} onChange={(event) => setUsername(event.target.value)} /></label><label>邮箱<input value={user.email} readOnly /></label></div><button className="account-page__button" type="button" onClick={saveUsername} disabled={busy}><Save size={15} />保存用户名</button></section>
+          <section className="account-page__section"><h2><Lock size={19} />修改密码</h2><p className="account-page__hint">新密码至少 12 位，需包含字母和数字，不能有空格。</p><form className="account-page__password" onSubmit={changePassword}><label>当前密码<input type="password" autoComplete="current-password" value={passwords.old_password} onChange={(event) => setPasswords({ ...passwords, old_password: event.target.value })} required /></label><label>新密码<input type="password" value={passwords.new_password} onChange={(event) => setPasswords({ ...passwords, new_password: event.target.value })} minLength="12" autoComplete="new-password" required /></label><label>确认新密码<input type="password" value={passwords.confirm} onChange={(event) => setPasswords({ ...passwords, confirm: event.target.value })} minLength="12" autoComplete="new-password" required /></label><button className="account-page__button" type="submit" disabled={busy}>更新密码</button></form></section>
           {status.error && <p className="account-page__notice account-page__notice--error" role="alert">{status.error}</p>}{status.success && <p className="account-page__notice" role="status">{status.success}</p>}
         </div>
       </div>

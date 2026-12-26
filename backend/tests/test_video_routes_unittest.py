@@ -31,6 +31,14 @@ from routers import video_items, video_streams  # noqa: E402
 
 
 class VideoRoutesTest(unittest.TestCase):
+    def test_room_names_match_storage_and_allow_partial_updates(self):
+        for name in (None, "   ", "x" * 101):
+            for model in (schemas.SyncRoomCreate, schemas.SyncRoomUpdate):
+                with self.subTest(name=name, model=model), self.assertRaises(ValueError):
+                    model(room_name=name)
+        self.assertEqual(schemas.SyncRoomCreate(room_name="  观影  ").room_name, "观影")
+        self.assertNotIn("room_name", schemas.SyncRoomUpdate(mode="url").model_dump(exclude_unset=True))
+
     def setUp(self):
         self.temporary_directory = tempfile.TemporaryDirectory()
         root = Path(self.temporary_directory.name)

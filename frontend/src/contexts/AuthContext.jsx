@@ -90,10 +90,8 @@ export const AuthProvider = ({ children }) => {
         password,
       });
 
-      if (response.data) {
-        await login(username, password);
-      }
-      return { success: true };
+      const result = await login(response.data.username || username, password);
+      return result.success ? result : { success: false, message: "注册成功，请前往登录。" };
     } catch (error) {
       console.error("注册失败:", error);
       let errorMessage = "注册失败，请重试";
