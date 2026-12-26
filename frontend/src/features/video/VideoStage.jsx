@@ -26,11 +26,28 @@ export default function VideoStage({ roomState }) {
   const containerRef = useRef(null)
   const [duration, setDuration] = useState(0)
   const [position, setPosition] = useState(0)
+  // Clock ticks and room snapshots must never overwrite a drag in progress.
+  const [preview, setPreview] = useState(null)
+  const displayedPosition = preview ?? position
   const [volume, setLocalVolume] = useState(1)
 
   useEffect(() => {
     setPosition(Number(snapshot?.position) || 0)
   }, [snapshot?.position, snapshot?.version])
+
+  useEffect(() => {
+    setPreview(null)
+    setDuration(0)
+  }, [currentItem?.id])
+
+  const commitSeek = () => {
+    if (preview === null) return
+    setPreview(null)
+    if (canControl && currentItem) {
+      setPosition(preview)
+      seek(preview)
+    }
+  }
 
   const fullscreen = async () => {
     const container = containerRef.current
@@ -105,13 +122,21 @@ export default function VideoStage({ roomState }) {
               type="range"
               min="0"
               max={duration || currentItem?.duration_seconds || 100}
-              value={Math.min(position, duration || currentItem?.duration_seconds || 100)}
+              value={Math.min(displayedPosition, duration || currentItem?.duration_seconds || 100)}
               disabled={!canControl || !currentItem}
-              onChange={(event) => setPosition(Number(event.target.value))}
-              onPointerUp={(event) => seek(event.currentTarget.value)}
-              onKeyUp={(event) => ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key) && seek(event.currentTarget.value)}
+              onChange={(event) => setPreview(Number(event.currentTarget.value))}
+              onPointerDown={(event) => {
+                event.currentTarget.setPointerCapture?.(event.pointerId)
+                setPreview(Number(event.currentTarget.value))
+              }}
+              onPointerUp={commitSeek}
+              onPointerCancel={() => setPreview(null)}
+              onBlur={commitSeek}
+              onKeyUp={(event) => {
+                if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(event.key)) commitSeek()
+              }}
             />
-            <span>{formatTime(position)} / {formatTime(duration || currentItem?.duration_seconds)}</span>
+            <span>{formatTime(displayedPosition)} / {formatTime(duration || currentItem?.duration_seconds)}</span>
           </label>
           <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
             <Volume2 size={16} aria-hidden="true" />

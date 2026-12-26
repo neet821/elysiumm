@@ -340,6 +340,63 @@ describe('video room page', () => {
     ))
   })
 
+  it('holds a drag across player updates and room heartbeats, then commits once', async () => {
+    renderRoom()
+    const video = await screen.findByTestId('video-room-media')
+    const slider = screen.getByLabelText('共享播放位置')
+    mocks.socket.emit.mockClear()
+    fireEvent.pointerDown(slider)
+    fireEvent.change(slider, { target: { value: '89' } })
+    fireEvent.timeUpdate(video, { target: { currentTime: 18 } })
+    act(() => mocks.handlers.get('time_heartbeat')({
+      room_id: 9, version: 5, position: 19, server_now_ms: 11_000,
+    }))
+    expect(slider.value).toBe('89')
+    expect(mocks.socket.emit).not.toHaveBeenCalled()
+    fireEvent.pointerUp(slider)
+    fireEvent.blur(slider)
+    expect(mocks.socket.emit).toHaveBeenCalledExactlyOnceWith('playback_control', {
+      action: 'seek', playback_version: 5, room_id: 9, time: 89,
+    })
+    expect(mocks.adapter.seek).toHaveBeenCalledWith(89)
+  })
+
+  it('cancels abandoned drags and sends only the latest queued seek with the new version', async () => {
+    renderRoom()
+    const slider = await screen.findByLabelText('共享播放位置')
+    mocks.socket.emit.mockClear()
+    fireEvent.pointerDown(slider)
+    fireEvent.change(slider, { target: { value: '50' } })
+    fireEvent.pointerCancel(slider)
+    fireEvent.pointerUp(slider)
+    expect(mocks.socket.emit).not.toHaveBeenCalled()
+    for (const value of ['13', '30', '90']) {
+      fireEvent.change(slider, { target: { value } })
+      fireEvent.keyUp(slider, { key: 'ArrowUp' })
+    }
+    expect(mocks.socket.emit).toHaveBeenCalledTimes(1)
+    act(() => mocks.handlers.get('room_snapshot')(snapshot({ version: 6, position: 13 })))
+    expect(mocks.socket.emit).toHaveBeenCalledTimes(2)
+    expect(mocks.socket.emit).toHaveBeenLastCalledWith('playback_control', {
+      action: 'seek', playback_version: 6, room_id: 9, time: 90,
+    })
+    act(() => mocks.handlers.get('playback_conflict')({ snapshot: snapshot({ version: 6, position: 13 }) }))
+    expect(screen.queryByText(/操作与房间新状态冲突/)).not.toBeInTheDocument()
+  })
+
+  it('does not echo play, pause or internal HLS seeking as extra controls', async () => {
+    renderRoom()
+    const video = await screen.findByTestId('video-room-media')
+    mocks.socket.emit.mockClear()
+    fireEvent.seeking(video)
+    fireEvent.click(screen.getByRole('button', { name: /播放 Shared film/ }))
+    fireEvent.play(video)
+    act(() => mocks.handlers.get('room_snapshot')(snapshot({ state: 'playing', version: 6 })))
+    fireEvent.click(screen.getByRole('button', { name: /暂停 Shared film/ }))
+    fireEvent.pause(video)
+    expect(mocks.socket.emit.mock.calls.map(([, data]) => data.action)).toEqual(['play', 'pause'])
+  })
+
   it('rejoins, refreshes its signed session, restores snapshots and handles conflicts', async () => {
     renderRoom()
     await screen.findByRole('heading', { name: 'Video room' })
