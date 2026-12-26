@@ -16,6 +16,7 @@ from routers import video as video_router  # noqa: E402
 
 
 EXPECTED_ROUTES = {
+    ("GET", "/api/video/rooms/{room_id}/items/{item_id}/sources", 200),
     ("GET", "/api/video/rooms/{room_id}", 200),
     ("GET", "/api/video/rooms/{room_id}/snapshot", 200),
     ("GET", "/api/video/rooms/{room_id}/sources/kazumi/search", 200),
@@ -37,6 +38,7 @@ EXPECTED_ROUTES = {
 }
 
 EXPECTED_ENDPOINT_MODULES = {
+    "get_video_sources": "routers.video_items",
     "get_video_room": "routers.video_rooms",
     "get_video_snapshot": "routers.video_rooms",
     "search_kazumi": "routers.video_items",

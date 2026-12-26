@@ -3,12 +3,13 @@ import { io } from 'socket.io-client'
 
 import { API_ENDPOINTS, WS_BASE_URL } from '../../config.js'
 import apiClient from '../../utils/request.js'
-import { createRoomSyncState } from '../player/roomSyncEngine.js'
+import { createRoomSyncState, projectSnapshotPosition } from '../player/roomSyncEngine.js'
 import {
   applyVideoSnapshot,
   createVideoPlayerAdapter,
   videoItemToAdapterTrack,
 } from './VideoPlayerAdapter.js'
+import { useVideoSources } from './useVideoSources.js'
 import { isDirectMp4, watchDirectBuffer } from './directVideoBuffer.js'
 import { fingerprintLocalVideo, localFileMatches } from './localVideo.js'
 
@@ -66,6 +67,7 @@ export function useVideoRoom({ navigate, roomId, user }) {
   const presenceJoinedRef = useRef(false)
   const playbackUnlockedRef = useRef(false)
   const appliedVideoRef = useRef(null)
+  const rejoinRef = useRef(null)
   const mediaRefreshRef = useRef(null)
   const transientNoticeTimerRef = useRef(null)
 
@@ -104,16 +106,18 @@ export function useVideoRoom({ navigate, roomId, user }) {
     }
   }, [beginRemoteApply])
 
-  const currentItem = useMemo(() => {
+  const roomItem = useMemo(() => {
     const item = session.playlist.find((entry) => entry.id === session.current_item_id) || null
     if (!item || item.source_type !== 'legacy_local') return item
     return { ...item, playback_url: localUrls[item.id] || null }
   }, [localUrls, session])
+  const { localItem: currentItem, status: sourceStatus, fail: tryAlternative, switched } =
+    useVideoSources(numericRoomId, roomItem, videoElement, latestSnapshotRef)
   const directMp4 = isDirectMp4(currentItem)
   useEffect(() => {
     if (!videoElement || !directMp4) return undefined
     return watchDirectBuffer(videoElement, (position) => {
-      if (latestSnapshotRef.current?.snapshot.state !== 'playing') return
+      if (latestSnapshotRef.current?.snapshot.state !== 'playing' || tryAlternative()) return
       runPlaybackCorrection(async () => {
         const rate = videoElement.playbackRate
         videoElement.load()
@@ -126,7 +130,7 @@ export function useVideoRoom({ navigate, roomId, user }) {
         }
       })
     })
-  }, [videoElement, directMp4, currentItem?.id, runPlaybackCorrection])
+  }, [videoElement, directMp4, currentItem?.id, runPlaybackCorrection, tryAlternative])
 
   const isHost = Boolean(room && user && sameUserId(room.host_user_id, user.id))
   const canControl = Boolean(room && user && (
@@ -250,7 +254,7 @@ export function useVideoRoom({ navigate, roomId, user }) {
 
   useEffect(() => {
     if (!videoElement) return undefined
-    const adapter = createVideoPlayerAdapter(videoElement)
+    const adapter = createVideoPlayerAdapter(videoElement, { onSourceFailure: tryAlternative })
     const syncState = syncStateRef.current
     adapterRef.current = adapter
     appliedVideoRef.current = null
@@ -258,7 +262,7 @@ export function useVideoRoom({ navigate, roomId, user }) {
       adapter.destroy({ syncState })
       if (adapterRef.current === adapter) adapterRef.current = null
     }
-  }, [videoElement])
+  }, [videoElement, tryAlternative])
 
   useEffect(() => {
     const adapter = adapterRef.current
@@ -266,6 +270,7 @@ export function useVideoRoom({ navigate, roomId, user }) {
     const revision = mediaReload?.itemId === currentItem?.id ? mediaReload?.revision : 0
     const adapterTrack = videoItemToAdapterTrack(currentItem, session.selected_subtitle_id, revision)
     if (!adapter || !videoElement || !record?.snapshot || !adapterTrack) return
+    if (record.snapshot.media_id != null && Number(record.snapshot.media_id) !== adapterTrack.mediaId) return
     const { state, version } = record.snapshot
     const applied = appliedVideoRef.current
     const samePlayback = applied?.trackId === adapterTrack.id && applied.version === version
@@ -273,7 +278,12 @@ export function useVideoRoom({ navigate, roomId, user }) {
     // Chasing a moving clock during a stall can cancel the request that would end it.
     // The host's actual media position drives heartbeats once frames are available.
     if (state === 'playing' && samePlayback && (isHost || buffering)) return
-    appliedVideoRef.current = { trackId: adapterTrack.id, version }
+    if (applied?.mediaId === adapterTrack.mediaId && applied.url !== adapterTrack.playbackUrl &&
+        applied.version === version && state === 'playing') {
+      rejoinRef.current = { mediaId: adapterTrack.mediaId, version }
+    }
+    appliedVideoRef.current = { trackId: adapterTrack.id, version,
+      mediaId: adapterTrack.mediaId, url: adapterTrack.playbackUrl }
     let active = true
     applyVideoSnapshot(adapter, record.snapshot, adapterTrack, {
       allowPlay: playbackUnlockedRef.current,
@@ -292,12 +302,12 @@ export function useVideoRoom({ navigate, roomId, user }) {
         setNeedsUserGesture(false)
       }
     }).catch((error) => {
-      if (!active) return
+      if (!active || error?.name === 'AbortError' || tryAlternative()) return
       setNotice(detailMessage(error, '视频播放被浏览器阻止，请手动重试'))
       setSyncStatus('error')
     })
     return () => { active = false }
-  }, [beginRemoteApply, currentItem, isHost, mediaReload, session.selected_subtitle_id, snapshotRecord, videoElement])
+  }, [beginRemoteApply, currentItem, isHost, mediaReload, session.selected_subtitle_id, snapshotRecord, videoElement, tryAlternative])
 
   useEffect(() => {
     if (!numericRoomId || !user?.id) return undefined
@@ -578,6 +588,7 @@ export function useVideoRoom({ navigate, roomId, user }) {
     // Start in the click handler so browsers treat this as a user-initiated
     // playback. Waiting for the socket round-trip loses that permission.
     const release = beginRemoteApply()
+    playbackUnlockedRef.current = true
     const localPlay = adapter?.play()
     Promise.resolve(localPlay).then(() => {
       playbackUnlockedRef.current = true
@@ -586,15 +597,16 @@ export function useVideoRoom({ navigate, roomId, user }) {
     }).catch((error) => {
       if (error?.name === 'AbortError') return
       if (error?.name === 'NotAllowedError') {
+        playbackUnlockedRef.current = false
         setNeedsUserGesture(true)
         setNotice('浏览器阻止了播放，请再次点击播放按钮')
         return
       }
       setNeedsUserGesture(false)
-      refreshMediaSource()
+      if (!tryAlternative()) refreshMediaSource()
     }).finally(release)
     if (state !== 'playing') emitControl('play', { time })
-  }, [beginRemoteApply, emitControl, needsUserGesture, refreshMediaSource, runPlaybackCorrection, videoElement])
+  }, [beginRemoteApply, emitControl, needsUserGesture, refreshMediaSource, runPlaybackCorrection, videoElement, tryAlternative])
 
   const seek = useCallback((time) => {
     const target = Math.max(0, Number(time) || 0)
@@ -655,7 +667,9 @@ export function useVideoRoom({ navigate, roomId, user }) {
 
   const onVideoEvent = useMemo(() => ({
     onCanPlay: () => reportBuffering(false),
-    onPause: () => handleNativePlaybackControl('pause'),
+    onPause: (event) => {
+      if (!event.currentTarget.error && !event.currentTarget.ended) handleNativePlaybackControl('pause')
+    },
     onPlay: () => handleNativePlaybackControl('play'),
     onRateChange: () => handleNativePlaybackControl('rate'),
     onSeeking: (event) => {
@@ -680,10 +694,10 @@ export function useVideoRoom({ navigate, roomId, user }) {
     },
     onError: () => {
       reportBuffering(false)
-      void refreshMediaSource()
+      if (!tryAlternative()) void refreshMediaSource()
     },
     onLoadedMetadata: (event) => {
-      if (!canControl || !currentItem) return
+      if (!canControl || !currentItem || switched) return
       const duration = Number(event.currentTarget.duration)
       const width = Number(event.currentTarget.videoWidth)
       const height = Number(event.currentTarget.videoHeight)
@@ -706,7 +720,26 @@ export function useVideoRoom({ navigate, roomId, user }) {
         width,
       }).catch(() => setNotice('视频信息暂时无法保存'))
     },
-    onPlaying: () => {
+    onPlaying: (event) => {
+      // Loading a replacement can take several seconds. Catch up only once
+      // and only within buffered data so a slow client cannot chase the clock.
+      const rejoin = rejoinRef.current
+      const record = latestSnapshotRef.current
+      rejoinRef.current = null
+      if (rejoin && record?.snapshot.state === 'playing' &&
+          rejoin.mediaId === record.snapshot.media_id && rejoin.version === record.snapshot.version) {
+        const media = event.currentTarget
+        const target = projectSnapshotPosition(record.snapshot, Date.now(),
+          record.snapshot.server_now_ms - record.receivedAtMs)
+        if (Math.abs(target - media.currentTime) > 0.5) {
+          for (let i = 0; i < media.buffered.length; i++) {
+            if (media.buffered.start(i) <= target && media.buffered.end(i) >= target + 0.5) {
+              runPlaybackCorrection(() => adapterRef.current?.seek(target))
+              break
+            }
+          }
+        }
+      }
       playbackUnlockedRef.current = true
       if (!mediaRefreshRef.current?.pending) mediaRefreshRef.current = null
       setNeedsUserGesture(false)
@@ -718,7 +751,7 @@ export function useVideoRoom({ navigate, roomId, user }) {
       if (!media.paused && media.readyState < media.HAVE_FUTURE_DATA) reportBuffering(true)
     },
     onWaiting: () => reportBuffering(true),
-  }), [canControl, currentItem, handleNativePlaybackControl, numericRoomId, refreshMediaSource, reportBuffering])
+  }), [canControl, currentItem, handleNativePlaybackControl, numericRoomId, refreshMediaSource, reportBuffering, runPlaybackCorrection, switched, tryAlternative])
 
   const runMutation = useCallback(async (operation, fallback) => {
     setBusy(true)
@@ -735,9 +768,10 @@ export function useVideoRoom({ navigate, roomId, user }) {
     }
   }, [refreshVideoDetail])
 
-  const addUrl = useCallback((sourceUrl, title = sourceUrl) => runMutation(
+  const addUrl = useCallback((sourceUrl, title = sourceUrl, catalogId) => runMutation(
     () => apiClient.post(API_ENDPOINTS.VIDEO_URL_ITEM(numericRoomId), {
       source_url: sourceUrl,
+      ...(catalogId ? { catalog_id: catalogId } : {}),
       title,
     }),
     '视频网址添加失败',
@@ -937,6 +971,7 @@ export function useVideoRoom({ navigate, roomId, user }) {
     setVolume,
     snapshot: snapshotRecord?.snapshot || null,
     syncStatus,
+    sourceStatus,
     togglePlayback,
     transferHost,
     uploadProgress,

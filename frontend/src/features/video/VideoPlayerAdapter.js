@@ -57,7 +57,7 @@ export function createVideoPlayerAdapter(element, options = {}) {
   }
   let currentTrack = null
   let hls = null
-  const createHls = options.createHls || (() => new Hls({ enableWorker: true }))
+  const createHls = options.createHls || (() => new Hls({ enableWorker: true, backBufferLength: 30, maxMaxBufferLength: 90 }))
   const isHlsSupported = options.isHlsSupported || (() => Hls.isSupported())
 
   const clearHls = () => {
@@ -80,6 +80,7 @@ export function createVideoPlayerAdapter(element, options = {}) {
         hls = nextHls
         nextHls.on?.(Hls.Events.ERROR, (_event, data) => {
           if (hls !== nextHls || !data?.fatal) return
+          if (options.onSourceFailure?.()) return
           if (data.type === Hls.ErrorTypes.NETWORK_ERROR) nextHls.startLoad?.()
           else {
             nextHls.recoverMediaError?.()

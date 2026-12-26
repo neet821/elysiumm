@@ -3,6 +3,8 @@ import { API_ENDPOINTS } from '../../config.js'
 import apiClient from '../../utils/request.js'
 import { formatVideoRoomError } from './videoRoomShared.js'
 
+const providerName = id => ({ modu: '魔都', sina: '新浪' }[id.split(':')[0]] || 'giriGiriLove')
+
 const fieldClass = 'min-w-0 w-full rounded-lg border border-slate-300 bg-transparent px-2 py-2 text-sm dark:border-slate-600'
 const buttonClass = 'rounded-lg bg-sky-600 px-3 py-2 text-sm text-white disabled:opacity-40'
 
@@ -53,7 +55,7 @@ export default function VideoKazumiSource({ roomId, busy, addUrl }) {
 
   return (
     <div className="grid min-w-0 grid-cols-1 gap-2 text-sm">
-      <span className="text-xs text-slate-500 dark:text-slate-400">giriGiriLove</span>
+      <span className="text-xs text-slate-500 dark:text-slate-400">giriGiriLove · 魔都 · 新浪</span>
       <form onSubmit={search} className="flex gap-2">
         <input disabled={pending} className={fieldClass} aria-label="番剧名称" placeholder="输入番剧名" value={keyword} maxLength={100}
           onChange={(event) => setKeyword(event.target.value)} />
@@ -66,7 +68,7 @@ export default function VideoKazumiSource({ roomId, busy, addUrl }) {
         <select className={fieldClass} aria-label="搜索结果" disabled={disabled} value={show?.id ?? ''}
           onChange={(event) => selectShow(results.find((item) => item.id === event.target.value) || null)}>
           <option value="">选择番剧</option>
-          {results.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
+          {results.map((item) => <option key={item.id} value={item.id}>{item.title} · {providerName(item.id)}{item.year ? ' ' + item.year : ''}</option>)}
         </select>
       )}
       {roads?.length === 0 && <span role="status">这部番剧暂无可播剧集</span>}
@@ -86,7 +88,7 @@ export default function VideoKazumiSource({ roomId, busy, addUrl }) {
             </select>
           </div>
           <button type="button" className={buttonClass} disabled={disabled || !episode}
-            onClick={() => addUrl(episode.url, `${show.title} · ${episode.title}`.slice(0, 255))}>替换当前视频</button>
+            onClick={() => addUrl(episode.url, `${show.title} · ${episode.title}`.slice(0, 255), show.id.includes(':') ? show.id : undefined)}>替换当前视频</button>
         </>
       )}
     </div>

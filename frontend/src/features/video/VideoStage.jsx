@@ -21,6 +21,7 @@ export default function VideoStage({ roomState }) {
     setVideoElement,
     setVolume,
     snapshot,
+    sourceStatus,
     togglePlayback,
     seek,
   } = roomState
@@ -202,6 +203,14 @@ export default function VideoStage({ roomState }) {
           <strong className="text-slate-800 dark:text-slate-100">{currentItem.title}</strong>
           <span>{currentItem.source_type === 'upload' ? '服务器上传' : currentItem.source_type === 'legacy_local' ? '本地同步' : '网络地址'}</span>
           {currentItem.resolution && <span>{currentItem.resolution.width} × {currentItem.resolution.height}</span>}
+          {sourceStatus && (
+            <span data-testid="local-video-source">
+              {sourceStatus.name}
+              {sourceStatus.selected && ` · ${sourceStatus.selected.mbps.toFixed(1)} Mbps`}
+              {sourceStatus.probing ? ' · 测速中' : sourceStatus.backups > 0
+                ? ` · ${sourceStatus.backups} 条备用线路` : ' · 暂无匹配的备用线路'}
+            </span>
+          )}
           {selectedSubtitle && <span>字幕：{selectedSubtitle.label}</span>}
         </div>
       )}

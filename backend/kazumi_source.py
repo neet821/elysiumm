@@ -103,7 +103,11 @@ def direct_playback_url(url):
     if not url or not _is_direct_video(url):
         return None
     try:
-        return url if is_kazumi_cdn(httpx.URL(url)) else None
+        parsed = httpx.URL(url)
+        if (parsed.host in {"play.modujx10.com", "play.xluuss.com"} and parsed.port is None
+                and parsed.path.lower().endswith(".m3u8") and "\\" not in url):
+            return url
+        return url if is_kazumi_cdn(parsed) else None
     except httpx.InvalidURL:
         return None
 

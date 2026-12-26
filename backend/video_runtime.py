@@ -52,6 +52,7 @@ optional_bearer = OAuth2PasswordBearer(tokenUrl="/api/auth/login", auto_error=Fa
 class ExternalVideoCreate(BaseModel):
     title: str = Field(min_length=1, max_length=255)
     source_url: str = Field(min_length=8, max_length=2000)
+    catalog_id: str | None = Field(default=None, pattern=r"^(?:modu|sina):[0-9]{1,16}$")
 
 
 class LocalVideoCreate(BaseModel):

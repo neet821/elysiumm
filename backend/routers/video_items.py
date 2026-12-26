@@ -5,12 +5,13 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Upload
 from sqlalchemy.orm import Session
 
 import kazumi_source
+import video_catalog
 import room_core
 import video_runtime as runtime
 import video_service
 from database import get_db
 from dependencies import get_current_user
-from external_media import ExternalMediaError, probe_external_video
+from external_media import ExternalMediaError, ExternalVideoProbe, probe_external_video
 
 router = APIRouter()
 inspect_external_video = probe_external_video
@@ -25,7 +26,7 @@ async def search_kazumi(
 ):
     runtime._video_room(db, room_id, current_user, controller=True)
     try:
-        return await kazumi_source.search(q.strip())
+        return await video_catalog.search(q.strip())
     except kazumi_source.KazumiSourceError as exc:
         raise HTTPException(502, str(exc)) from exc
 
@@ -33,15 +34,26 @@ async def search_kazumi(
 @router.get("/rooms/{room_id}/sources/kazumi/episodes")
 async def get_kazumi_episodes(
     room_id: int,
-    source_id: str = Query(pattern=r"^[0-9]{1,16}$"),
+    source_id: str = Query(pattern=r"^(?:(?:modu|sina):)?[0-9]{1,16}$"),
     current_user=Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     runtime._video_room(db, room_id, current_user, controller=True)
     try:
-        return await kazumi_source.episodes(source_id)
+        return await video_catalog.episodes(source_id)
     except kazumi_source.KazumiSourceError as exc:
         raise HTTPException(502, str(exc)) from exc
+
+
+@router.get("/rooms/{room_id}/items/{item_id}/sources")
+async def get_video_sources(
+    room_id: int, item_id: int, current_user=Depends(get_current_user), db: Session = Depends(get_db)
+):
+    room = runtime._video_room(db, room_id, current_user)
+    item = video_service.get_video_item(db, room.id, item_id)
+    if not item or item.source_type != "external":
+        raise HTTPException(404, "视频不存在")
+    return await video_catalog.alternatives(item.title, item.source_url)
 
 
 def _remove_paths(paths):
@@ -64,7 +76,17 @@ async def add_external_video(
 ):
     room = runtime._video_room(db, room_id, current_user, controller=True)
     try:
-        probe = await inspect_external_video(payload.source_url)
+        if payload.catalog_id:
+            # Only an exact entry returned by a fixed catalog can use browser-only delivery.
+            try:
+                roads = await video_catalog.episodes(payload.catalog_id)
+            except kazumi_source.KazumiSourceError as exc:
+                raise HTTPException(502, str(exc)) from exc
+            if not any(ep["url"] == payload.source_url for road in roads for ep in road["episodes"]):
+                raise HTTPException(400, "所选线路已失效，请重新选集")
+            probe = ExternalVideoProbe(payload.source_url, "application/vnd.apple.mpegurl", "hls")
+        else:
+            probe = await inspect_external_video(payload.source_url)
         item, snapshot, paths = video_service.replace_current_video_item(
             db,
             room,
@@ -72,7 +94,7 @@ async def add_external_video(
             source_type="external",
             title=payload.title,
             source_url=probe.resolved_url,
-            content_type=probe.content_type,
+            content_type="application/vnd.apple.mpegurl" if probe.playback_kind == "hls" else probe.content_type,
             file_size=probe.file_size,
             expected_version=int(room.playback_version or 0),
         )
