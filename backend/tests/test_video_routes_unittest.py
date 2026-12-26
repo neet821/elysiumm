@@ -2,6 +2,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -378,6 +379,27 @@ class VideoRoutesTest(unittest.TestCase):
         )
         self.assertEqual(rejected.status_code, 400)
         self.assertIn("视频文件", rejected.json()["detail"])
+
+    def test_catalog_selection_requires_verified_url_and_member_access(self):
+        root = f"/api/video/rooms/{self.room.id}"
+        url = "https://play.xluuss.com/play/episode/index.m3u8"
+        data = {"title": "示例 · 01", "source_url": url, "catalog_id": "sina:5"}
+        with patch.object(video_items.video_catalog, "episodes", return_value=[
+            {"name": "新浪", "episodes": [{"title": "01", "url": url}]}
+        ]):
+            response = self.client.post(root + "/items/url", json=data, headers=self.headers(self.host))
+            self.assertEqual(response.status_code, 201, response.text)
+            item = response.json()["item"]
+            self.assertEqual(item["playback_url"], url)
+            self.assertEqual(item["playback_kind"], "hls")
+            data["source_url"] = "https://example.com/other.m3u8"
+            self.assertEqual(self.client.post(root + "/items/url", json=data, headers=self.headers(self.host)).status_code, 400)
+        path = root + f"/items/{item['id']}/sources"
+        with patch.object(video_items.video_catalog, "alternatives", return_value=[]) as lookup:
+            self.assertEqual(self.client.get(path, headers=self.headers(self.attacker)).status_code, 403)
+            lookup.assert_not_called()
+            self.assertEqual(self.client.get(path, headers=self.headers(self.member)).status_code, 200)
+            lookup.assert_awaited_once_with("示例 · 01", url)
 
     def test_kazumi_cdn_items_are_played_directly_by_room_members(self):
         playlist = "https://akua.girigirilove.com/anime/01.m3u8"
