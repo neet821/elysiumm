@@ -198,6 +198,8 @@ jobs:
             -o UserKnownHostsFile="$ELYSIUM_SSH_KNOWN_HOSTS"
             -o StrictHostKeyChecking=yes
           )
+          # SSH drops empty trailing arguments. Backend deploys validate the digest below.
+          TUSD_BINARY_SHA256="${TUSD_BINARY_SHA256:-unused}"
           ssh "${ssh_options[@]}" "$target" bash -s -- \
             "$PRODUCTION_ROOT" \
             "$baseline_root" \
