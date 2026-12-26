@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { isDirectMp4 } from './directVideoBuffer.js'
 import { Maximize, Pause, Play, Volume2 } from 'lucide-react'
 
 
@@ -73,7 +74,7 @@ export default function VideoStage({ roomState }) {
             data-testid="video-room-media"
             className="h-full w-full object-contain"
             playsInline
-            preload="metadata"
+            preload={isDirectMp4(currentItem) && !navigator.connection?.saveData ? 'auto' : 'metadata'}
             onCanPlay={onVideoEvent.onCanPlay}
             onEnded={onVideoEvent.onEnded}
             onError={onVideoEvent.onError}
