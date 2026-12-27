@@ -492,6 +492,19 @@ class VideoRoomProtocolTest(unittest.TestCase):
         self.assertFalse(self.events("error"))
         self.assertEqual(websocket_server.video_local_ready_states, {})
 
+    def test_ready_tab_preserves_other_tabs_only_for_current_video(self):
+        self.join("sid-a", self.member)
+        self.join("sid-b", self.member)
+        report = {"room_id": self.room.id, "item_id": self.first.id}
+        asyncio.run(websocket_server.video_buffer_status("sid-a", {**report, "buffering": True}))
+        asyncio.run(websocket_server.video_buffer_status("sid-b", {**report, "buffering": False}))
+        self.assertEqual(self.events("video_buffer_status")[-1]["data"]["connections"], 1)
+        states = websocket_server.video_buffer_states[self.room.id][self.member.id]
+        states["sid-a"]["item_id"] = self.first.id + 1
+        asyncio.run(websocket_server.video_buffer_status("sid-b", {**report, "buffering": False}))
+        self.assertFalse(self.events("video_buffer_status")[-1]["data"]["buffering"])
+        self.assertEqual(self.events("video_buffer_status")[-1]["data"]["connections"], 0)
+
     def test_buffer_state_aggregates_tabs_and_disconnect_cleans_only_that_tab(self):
         self.join("sid-a", self.member)
         self.join("sid-b", self.member)

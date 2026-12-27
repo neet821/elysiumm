@@ -5671,3 +5671,38 @@ body:has(.app-shell--home)::before {
   min-height: 0;
   padding-block: clamp(1.25rem, 5vh, 3rem);
 }
+
+/* The available player width also depends on both sidebars. */
+.video-controls {
+  container-type: inline-size;
+}
+@container (max-width: 42rem) {
+  .video-controls > div {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-areas: "play seek seek full" "volume volume speed speed" "subs subs subs subs";
+    gap: 0.5rem;
+  }
+  .video-controls button:first-child { grid-area: play; }
+  .video-controls button:last-child { grid-area: full; }
+  .video-controls .video-seek { grid-area: seek; }
+  .video-controls .video-volume { grid-area: volume; }
+  .video-controls .video-rate { grid-area: speed; }
+  .video-controls .video-subtitle { grid-area: subs; }
+  .video-controls :is(.video-rate, .video-subtitle) {
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+  }
+  .video-controls :is(label, input, select) {
+    min-width: 0;
+    width: 100%;
+    max-width: none;
+  }
+}
+@container (min-width: 30rem) and (max-width: 42rem) {
+  .video-controls > div {
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-areas: "play seek seek seek full" "volume volume speed subs subs";
+  }
+}

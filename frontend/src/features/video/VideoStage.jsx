@@ -80,9 +80,13 @@ export default function VideoStage({ roomState }) {
             onEnded={onVideoEvent.onEnded}
             onError={onVideoEvent.onError}
             onLoadedMetadata={(event) => {
-              setDuration(Number(event.currentTarget.duration) || 0)
+              setDuration(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0)
               setPosition(Number(event.currentTarget.currentTime) || 0)
               onVideoEvent.onLoadedMetadata(event)
+            }}
+            onDurationChange={(event) => {
+              const seconds = event.currentTarget.duration
+              if (Number.isFinite(seconds) && seconds > 0) setDuration(seconds)
             }}
             onPlaying={onVideoEvent.onPlaying}
             onPause={onVideoEvent.onPause}
@@ -105,7 +109,7 @@ export default function VideoStage({ roomState }) {
         )}
       </div>
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+      <div className="video-controls rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-700 dark:bg-slate-900">
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
@@ -116,7 +120,7 @@ export default function VideoStage({ roomState }) {
           >
             {playing ? <Pause size={18} /> : <Play size={18} />}
           </button>
-          <label className="min-w-48 flex-1 text-xs text-slate-600 dark:text-slate-300">
+          <label className="video-seek min-w-0 flex-1 text-xs text-slate-600 dark:text-slate-300">
             <span className="sr-only">共享播放位置</span>
             <input
               aria-label="共享播放位置"
@@ -140,7 +144,7 @@ export default function VideoStage({ roomState }) {
             />
             <span>{formatTime(displayedPosition)} / {formatTime(duration || currentItem?.duration_seconds)}</span>
           </label>
-          <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+          <label className="video-volume flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
             <Volume2 size={16} aria-hidden="true" />
             <span className="sr-only">本机音量</span>
             <input
@@ -158,7 +162,7 @@ export default function VideoStage({ roomState }) {
               }}
             />
           </label>
-          <label className="text-xs text-slate-600 dark:text-slate-300">
+          <label className="video-rate text-xs text-slate-600 dark:text-slate-300">
             <span className="mr-2">速度</span>
             <select
               aria-label="共享播放速度"
@@ -172,7 +176,7 @@ export default function VideoStage({ roomState }) {
               ))}
             </select>
           </label>
-          <label className="text-xs text-slate-600 dark:text-slate-300">
+          <label className="video-subtitle text-xs text-slate-600 dark:text-slate-300">
             <span className="mr-2">字幕</span>
             <select
               aria-label="共享字幕"
@@ -200,7 +204,7 @@ export default function VideoStage({ roomState }) {
 
       {currentItem && (
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
-          <strong className="text-slate-800 dark:text-slate-100">{currentItem.title}</strong>
+          <strong className="min-w-0 [overflow-wrap:anywhere] text-slate-800 dark:text-slate-100">{currentItem.title}</strong>
           <span>{currentItem.source_type === 'upload' ? '服务器上传' : currentItem.source_type === 'legacy_local' ? '本地同步' : '网络地址'}</span>
           {currentItem.resolution && <span>{currentItem.resolution.width} × {currentItem.resolution.height}</span>}
           {sourceStatus && (

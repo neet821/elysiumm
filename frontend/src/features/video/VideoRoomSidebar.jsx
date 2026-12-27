@@ -111,7 +111,7 @@ export default function VideoRoomSidebar({ roomState }) {
               </div>
             )}
             {session.playlist.length > 0 && (
-              <div className="grid grid-cols-1 gap-1 rounded-lg border border-slate-200 p-2 text-xs dark:border-slate-700" aria-label="视频选集">
+              <div className="grid max-h-60 grid-cols-1 gap-1 overflow-y-auto rounded-lg border border-slate-200 p-2 text-xs dark:border-slate-700" aria-label="视频选集">
                 {session.playlist.map((item, index) => (
                   <button
                     type="button"

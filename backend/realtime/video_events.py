@@ -73,15 +73,9 @@ async def video_buffer_status(sid, data):
             }
             payload = _video_buffer_payload(room_id, user_id, item_id)
         else:
-            payload = _drop_video_buffer_report(room_id, user_id, sid)
-            if payload is None:
-                payload = {
-                    "room_id": room_id,
-                    "item_id": item_id,
-                    "user_id": user_id,
-                    "buffering": False,
-                    "connections": 0,
-                }
+            _drop_video_buffer_report(room_id, user_id, sid)
+            # A ready tab must not clear other tabs still loading this item.
+            payload = _video_buffer_payload(room_id, user_id, item_id)
         await sio.emit(
             "video_buffer_status",
             payload,
