@@ -415,3 +415,10 @@ describe('authoritative room sync engine', () => {
     expect(adapter.calls).toEqual([])
   })
 })
+
+it('projects the raw video room clock when there is no music track field', () => {
+  const video = snapshot({ media_kind: 'video', position: 158, playback_rate: 1.5 })
+  delete video.track_id
+  expect(projectSnapshotPosition(video, 9000, -2000)).toBe(167)
+  expect(projectSnapshotPosition({ ...video, track_id: -1 }, 9000, -2000)).toBe(0)
+})
