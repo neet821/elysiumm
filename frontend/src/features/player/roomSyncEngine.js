@@ -35,7 +35,7 @@ function normalizeSnapshot(value) {
     !['playing', 'paused'].includes(state)
     || !Number.isInteger(roomId)
     || roomId <= 0
-    || !validOptionalId(value.track_id)
+    || !validOptionalId(value.media_kind === 'video' ? value.track_id ?? null : value.track_id)
     || !validOptionalId(value.media_id)
     || !Number.isInteger(version)
     || version < 0

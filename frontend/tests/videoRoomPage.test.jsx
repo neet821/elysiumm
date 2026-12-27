@@ -213,6 +213,18 @@ function renderRoom() {
 }
 
 describe('video room page', () => {
+  it('accepts an empty video room clock without loading a track', async () => {
+    const get = mocks.api.get.getMockImplementation()
+    mocks.api.get.mockImplementation(url => url.endsWith('/api/video/rooms/9')
+      ? Promise.resolve({ data: videoDetail({
+        session: { current_item_id: null, playlist: [], room_id: 9 },
+        snapshot: snapshot({ media_id: null, media_kind: null, position: 0, version: 0 }),
+      }) }) : get(url))
+    renderRoom()
+    expect(await screen.findByText('已与服务器同步')).toHaveAttribute('role', 'status')
+    expect(mocks.applySnapshot).not.toHaveBeenCalled()
+  })
+
   it('uses the Kazumi result and selected episode as the shared room video', async () => {
     renderRoom()
     fireEvent.click(await screen.findByRole('button', { name: 'Kazumi' }))

@@ -94,7 +94,10 @@ export default function VideoStage({ roomState }) {
             onRateChange={onVideoEvent.onRateChange}
             onSeeking={onVideoEvent.onSeeking}
             onStalled={onVideoEvent.onStalled}
-            onTimeUpdate={(event) => setPosition(event.currentTarget.currentTime)}
+            onTimeUpdate={(event) => {
+              setPosition(event.currentTarget.currentTime)
+              onVideoEvent.onTimeUpdate(event.currentTarget)
+            }}
             onWaiting={onVideoEvent.onWaiting}
           />
         ) : (

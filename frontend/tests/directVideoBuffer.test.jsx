@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { isDirectMp4, watchDirectBuffer } from '../src/features/video/directVideoBuffer.js'
+import { isDirectMp4, watchDirectBuffer, rejoinBufferedPlayback } from '../src/features/video/directVideoBuffer.js'
 
 function stalledVideo() {
   vi.useFakeTimers()
@@ -51,4 +51,17 @@ describe('direct video buffering', () => {
     expect(reconnect).not.toHaveBeenCalled()
     stop()
   })
+})
+
+it('waits for the room position to be buffered after the first replacement frame', () => {
+  const seek = vi.fn()
+  let end = 169
+  const media = { currentTime: 168, readyState: 4, buffered: { length: 1, start: () => 165, end: () => end } }
+  rejoinBufferedPlayback(media, 170, seek)
+  expect(seek).not.toHaveBeenCalled()
+  end = 174
+  rejoinBufferedPlayback(media, 170.25, seek)
+  rejoinBufferedPlayback({ ...media, seeking: true }, 171, seek)
+  rejoinBufferedPlayback({ ...media, currentTime: 170 }, 170.25, seek)
+  expect(seek).toHaveBeenCalledTimes(1)
 })

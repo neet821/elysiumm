@@ -19,8 +19,7 @@ const rows = [
 const item = { id: 9, playback_url: original, source_type: 'external', playback_kind: 'file', duration_seconds: 1400 }
 const room = { current: { snapshot: { state: 'playing', version: 42, media_id: 9 } } }
 
-function setup() {
-  const video = document.createElement('video')
+function setup(video = document.createElement('video')) {
   get.mockResolvedValue({ data: rows.map(({ url }) => ({ url })) })
   probe.mockImplementation(async url => rows.find(r => r.url === url))
   return renderHook(media => useVideoSources(3, media, video, room), { initialProps: item })
@@ -47,6 +46,38 @@ describe('per-client video sources', () => {
     expect(room.current.snapshot.version).toBe(42)
     expect(item.playback_url).toBe(original)
     unmount()
+  })
+
+  it('retrieves a backup after a transient segment failure without retrying forever', async () => {
+    const { result, unmount } = setup()
+    let attempts = 0
+    probe.mockImplementation(async url => {
+      if (url === backup && ++attempts === 1) throw new Error('network reset')
+      return rows.find(r => r.url === url)
+    })
+    await waitFor(() => expect(result.current.status?.backups).toBe(1))
+    expect(attempts).toBe(2)
+    expect(result.current.localItem).toBe(item)
+    unmount()
+  })
+
+  it('allows a short seek, then switches a frozen client without a room command', async () => {
+    const video = document.createElement('video')
+    Object.defineProperties(video, { paused: { value: false }, seeking: { value: true } })
+    vi.useFakeTimers()
+    const { result, unmount } = setup(video)
+    try {
+      await act(async () => { await vi.advanceTimersByTimeAsync(3000) })
+      expect(result.current.localItem).toBe(item)
+      act(() => { video.dispatchEvent(new Event('progress')); vi.advanceTimersByTime(750) })
+      expect(result.current.localItem).toBe(item)
+      act(() => vi.advanceTimersByTime(1000))
+      expect(result.current.localItem.playback_url).toBe(backup)
+      expect(room.current.snapshot.version).toBe(42)
+    } finally {
+      unmount()
+      vi.useRealTimers()
+    }
   })
 
   it('cancels stale probes on a media change and leaves uploaded items alone', async () => {
