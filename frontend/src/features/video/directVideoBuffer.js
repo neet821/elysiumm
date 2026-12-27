@@ -47,3 +47,16 @@ export function watchDirectBuffer(video, reconnect) {
     for (const [name, handler] of Object.entries(handlers)) video.removeEventListener(name, handler)
   }
 }
+
+// The first decoded frame often arrives before the projected room position
+// is buffered. Wait for continuous data before issuing the one local seek.
+export function rejoinBufferedPlayback(media, target, correct) {
+  if (media.paused || media.seeking || media.readyState < 3 ||
+      Math.abs(target - media.currentTime) <= 0.5) return
+  for (let i = 0; i < media.buffered.length; i++) {
+    if (media.buffered.start(i) <= target && media.buffered.end(i) >= target + 0.5) {
+      correct()
+      return
+    }
+  }
+}

@@ -10,7 +10,7 @@ import {
   videoItemToAdapterTrack,
 } from './VideoPlayerAdapter.js'
 import { useVideoSources } from './useVideoSources.js'
-import { isDirectMp4, watchDirectBuffer } from './directVideoBuffer.js'
+import { isDirectMp4, watchDirectBuffer, rejoinBufferedPlayback } from './directVideoBuffer.js'
 import { fingerprintLocalVideo, localFileMatches } from './localVideo.js'
 
 
@@ -677,8 +677,26 @@ export function useVideoRoom({ navigate, roomId, user }) {
     })
   }, [currentItem, numericRoomId])
 
+  const checkRejoin = useCallback((media) => {
+    const pending = rejoinRef.current
+    if (!pending?.until) return
+    const record = latestSnapshotRef.current
+    if (!record || record.snapshot.state !== 'playing' || pending.mediaId !== record.snapshot.media_id ||
+        pending.version !== record.snapshot.version || Date.now() >= pending.until) {
+      rejoinRef.current = null
+      return
+    }
+    const target = projectSnapshotPosition(record.snapshot, Date.now(),
+      record.snapshot.server_now_ms - record.receivedAtMs)
+    rejoinBufferedPlayback(media, target, () => {
+      rejoinRef.current = null
+      runPlaybackCorrection(() => adapterRef.current?.seek(target))
+    })
+  }, [runPlaybackCorrection])
+
   const onVideoEvent = useMemo(() => ({
     onCanPlay: () => reportBuffering(false),
+    onTimeUpdate: checkRejoin,
     onPause: (event) => {
       if (!event.currentTarget.error && !event.currentTarget.ended) handleNativePlaybackControl('pause')
     },
@@ -733,24 +751,9 @@ export function useVideoRoom({ navigate, roomId, user }) {
       }).catch(() => setNotice('视频信息暂时无法保存'))
     },
     onPlaying: (event) => {
-      // Loading a replacement can take several seconds. Catch up only once
-      // and only within buffered data so a slow client cannot chase the clock.
-      const rejoin = rejoinRef.current
-      const record = latestSnapshotRef.current
-      rejoinRef.current = null
-      if (rejoin && record?.snapshot.state === 'playing' &&
-          rejoin.mediaId === record.snapshot.media_id && rejoin.version === record.snapshot.version) {
-        const media = event.currentTarget
-        const target = projectSnapshotPosition(record.snapshot, Date.now(),
-          record.snapshot.server_now_ms - record.receivedAtMs)
-        if (Math.abs(target - media.currentTime) > 0.5) {
-          for (let i = 0; i < media.buffered.length; i++) {
-            if (media.buffered.start(i) <= target && media.buffered.end(i) >= target + 0.5) {
-              runPlaybackCorrection(() => adapterRef.current?.seek(target))
-              break
-            }
-          }
-        }
+      if (rejoinRef.current) {
+        rejoinRef.current.until ??= Date.now() + 12000
+        checkRejoin(event.currentTarget)
       }
       playbackUnlockedRef.current = true
       if (!mediaRefreshRef.current?.pending) mediaRefreshRef.current = null
@@ -763,7 +766,7 @@ export function useVideoRoom({ navigate, roomId, user }) {
       if (!media.paused && media.readyState < media.HAVE_FUTURE_DATA) reportBuffering(true)
     },
     onWaiting: () => reportBuffering(true),
-  }), [canControl, currentItem, handleNativePlaybackControl, numericRoomId, refreshMediaSource, reportBuffering, runPlaybackCorrection, switched, tryAlternative])
+  }), [canControl, currentItem, handleNativePlaybackControl, numericRoomId, refreshMediaSource, reportBuffering, checkRejoin, switched, tryAlternative])
 
   const runMutation = useCallback(async (operation, fallback) => {
     setBusy(true)
