@@ -12,6 +12,12 @@ def ensure_video_session(db, room) -> models.VideoSession:
         raise ValueError("此房间不是观影房")
     session = db.get(models.VideoSession, room.id)
     if session is None:
+        # Serialize legacy initialization on the existing parent row. A locking
+        # read sees the winning insert even under MySQL REPEATABLE READ.
+        db.get(models.SyncRoom, room.id, with_for_update=True)
+        session = db.get(models.VideoSession, room.id, with_for_update=True)
+        if session is not None:
+            return session
         session = models.VideoSession(room_id=room.id)
         db.add(session)
         db.commit()
