@@ -500,6 +500,25 @@ describe('video room page', () => {
     ))
   })
 
+  it('clears waiting indicators on episode change and ignores late reports', async () => {
+    renderRoom()
+    await screen.findByRole('heading', { name: 'Video room' })
+    const report = { room_id: 9, item_id: 7, user_id: 2, buffering: true }
+    act(() => mocks.handlers.get('video_buffer_status')(report))
+    expect(screen.getByText('1 位成员正在缓冲')).toBeInTheDocument()
+    act(() => mocks.handlers.get('room_snapshot')(snapshot({ media_id: 8, version: 6 })))
+    act(() => mocks.handlers.get('video_buffer_status')(report))
+    expect(screen.queryByText('1 位成员正在缓冲')).toBeNull()
+  })
+
+  it('updates the seek range when HLS reports its duration after metadata', async () => {
+    renderRoom()
+    const video = await screen.findByTestId('video-room-media')
+    Object.defineProperty(video, 'duration', { configurable: true, value: 1420 })
+    fireEvent.durationChange(video)
+    expect(screen.getByLabelText('共享播放位置').max).toBe('1420')
+  })
+
   it('reports buffering and ended once with trusted server identifiers', async () => {
     renderRoom()
     await screen.findByRole('heading', { name: 'Video room' })
@@ -575,6 +594,21 @@ describe('video room page', () => {
     await waitFor(() => expect(mocks.applySnapshot).toHaveBeenCalledWith(
       mocks.adapter, expect.objectContaining({ version: 7, position: 75 }), expect.anything(), expect.anything(),
     ))
+  })
+
+  it('does not warn a member when a delayed native event matches the room', async () => {
+    mocks.user = { id: 2, role: 'user', username: 'member' }
+    renderRoom()
+    const video = await screen.findByTestId('video-room-media')
+    mocks.adapter.pause.mockClear()
+    mocks.socket.emit.mockClear()
+    fireEvent.pause(video)
+    fireEvent.rateChange(video)
+    act(() => mocks.handlers.get('room_snapshot')(snapshot({ state: 'playing', version: 6 })))
+    fireEvent.play(video)
+    expect(screen.queryByText('当前房间仅房主可以控制播放')).toBeNull()
+    expect(mocks.adapter.pause).not.toHaveBeenCalled()
+    expect(mocks.socket.emit).not.toHaveBeenCalledWith('playback_control', expect.anything())
   })
 
   it('rejects native mobile playback when the member cannot control the room', async () => {

@@ -161,6 +161,7 @@ export function useVideoRoom({ navigate, roomId, user }) {
       || (latest && version === latest.snapshot.version && serverNow < latest.snapshot.server_now_ms)
     ) return false
     const record = { receivedAtMs: Date.now(), snapshot: value }
+    if (latest?.snapshot.media_id !== value.media_id) setBuffers({})
     latestSnapshotRef.current = record
     setSnapshotRecord(record)
     setRoom((previous) => previous ? {
@@ -373,6 +374,12 @@ export function useVideoRoom({ navigate, roomId, user }) {
       if (data.members) setMembers(data.members)
       if (data.snapshot) acceptSnapshot(data.snapshot)
       startPresenceHeartbeat()
+      const mediaId = latestSnapshotRef.current?.snapshot.media_id
+      if (Array.isArray(data.video_buffers) && data.snapshot?.media_id === mediaId) {
+        setBuffers(Object.fromEntries(data.video_buffers
+          .filter(entry => entry.item_id === mediaId)
+          .map(entry => [entry.user_id, Boolean(entry.buffering)])))
+      }
       if (Array.isArray(data.video_local_ready)) {
         setLocalReady(Object.fromEntries(data.video_local_ready.map((entry) => [entry.user_id, entry])))
       }
@@ -407,6 +414,7 @@ export function useVideoRoom({ navigate, roomId, user }) {
     })
     socket.on('video_buffer_status', (data) => {
       if (!active || Number(data?.room_id) !== numericRoomId) return
+      if (data.item_id !== latestSnapshotRef.current?.snapshot.media_id) return
       setBuffers((previous) => ({
         ...previous,
         [data.user_id]: Boolean(data.buffering),
@@ -629,12 +637,18 @@ export function useVideoRoom({ navigate, roomId, user }) {
     const adapter = adapterRef.current
     const currentTime = adapter?.snapshot().currentTime || 0
 
+    // Native events may arrive after the remote-apply grace period, especially
+    // when a temporary sync rate is restored. These are not user controls.
+    if (action === 'play' && snapshot?.state === 'playing') return
+    if (action === 'pause' && snapshot?.state === 'paused') return
+    if (action === 'rate' && adapter?.snapshot().playbackRate === snapshot?.playback_rate) return
+
     if (!canControl) {
       if (action === 'play' && needsUserGesture) {
         setNeedsUserGesture(false)
         return
       }
-      setNotice('当前房间仅房主可以控制播放')
+      showTransientNotice('当前房间仅房主可以控制播放')
       if (action === 'play') runPlaybackCorrection(() => adapter?.pause())
       if (action === 'pause' && snapshot?.state === 'playing') setNeedsUserGesture(true)
       if (action === 'seek') runPlaybackCorrection(() => adapter?.seek(snapshot?.position || 0))
@@ -643,9 +657,6 @@ export function useVideoRoom({ navigate, roomId, user }) {
       return
     }
 
-    if (action === 'play' && snapshot?.state === 'playing') return
-    if (action === 'pause' && snapshot?.state === 'paused') return
-    if (action === 'rate' && adapter?.snapshot().playbackRate === snapshot?.playback_rate) return
     const payload = action === 'rate'
       ? { rate: adapter?.snapshot().playbackRate || 1 }
       : { time: currentTime }
@@ -653,7 +664,7 @@ export function useVideoRoom({ navigate, roomId, user }) {
       setNotice('实时连接暂不可用，正在重新同步')
       requestSnapshot()
     }
-  }, [canControl, emitControl, isRemotePlaybackEvent, needsUserGesture, requestSnapshot, runPlaybackCorrection])
+  }, [canControl, emitControl, isRemotePlaybackEvent, needsUserGesture, requestSnapshot, runPlaybackCorrection, showTransientNotice])
 
   const reportBuffering = useCallback((buffering) => {
     if (!currentItem || !socketRef.current || bufferReportedRef.current === buffering) return

@@ -68,7 +68,7 @@ def _project_room_position(snapshot, now_ms):
 
 def _video_buffer_payload(room_id, user_id, item_id):
     reports = video_buffer_states.get(room_id, {}).get(user_id, {})
-    active = [report for report in reports.values() if report.get("buffering")]
+    active = [report for report in reports.values() if report.get("buffering") and report.get("item_id") == item_id]
     return {
         "room_id": room_id,
         "item_id": item_id,

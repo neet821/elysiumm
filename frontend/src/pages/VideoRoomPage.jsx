@@ -72,14 +72,14 @@ export default function VideoRoomPage({ isDark = false }) {
           </div>
         )}
 
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="grid content-start gap-4 xl:grid-cols-[minmax(0,1fr)_22rem] xl:grid-rows-[auto_1fr]">
           <div className="min-w-0 xl:col-start-1 xl:row-start-1">
             <VideoStage roomState={roomState} />
           </div>
-          <div data-testid="video-room-community" className="order-3 min-w-0 xl:col-span-2 xl:col-start-1 xl:row-start-2">
+          <div data-testid="video-room-community" className="order-3 min-w-0 xl:col-start-1 xl:row-start-2">
             <VideoRoomCommunity roomState={roomState} />
           </div>
-          <div className="order-2 min-w-0 xl:col-start-2 xl:row-start-1">
+          <div className="order-2 min-w-0 xl:col-start-2 xl:row-start-1 xl:row-span-2">
             <VideoRoomSidebar roomState={roomState} />
           </div>
         </div>

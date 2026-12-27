@@ -19,7 +19,7 @@ export default function VideoRoomCommunity({ roomState }) {
   const [messageTarget, setMessageTarget] = useState('')
 
   return (
-    <div className="grid min-w-0 gap-4 lg:grid-cols-2" aria-label="房间交流区">
+    <div className="grid min-w-0 gap-4 [overflow-wrap:anywhere] lg:grid-cols-2" aria-label="房间交流区">
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
         <h2 className="mb-3 flex items-center gap-2 font-semibold"><Users size={18} />在线成员</h2>
         <ul className="grid gap-2 text-sm">
@@ -40,7 +40,7 @@ export default function VideoRoomCommunity({ roomState }) {
 
       <section className="flex min-h-72 flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
         <h2 className="mb-3 flex items-center gap-2 font-semibold"><MessageCircle size={18} />聊天</h2>
-        <div className="min-h-40 flex-1 space-y-2 overflow-y-auto" aria-live="polite">
+        <div className="min-h-40 max-h-72 flex-1 space-y-2 overflow-y-auto" aria-live="polite">
           {messages.map((message) => (
             <p key={message.id} className="rounded-lg bg-slate-100 px-3 py-2 text-sm dark:bg-slate-800">
               <strong>{message.username || message.user || '成员'}：</strong>{message.message || message.text}
