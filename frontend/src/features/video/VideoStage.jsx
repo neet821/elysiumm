@@ -89,7 +89,6 @@ export default function VideoStage({ roomState }) {
               if (Number.isFinite(seconds) && seconds > 0) setDuration(seconds)
             }}
             onPlaying={onVideoEvent.onPlaying}
-            onPause={onVideoEvent.onPause}
             onPlay={onVideoEvent.onPlay}
             onRateChange={onVideoEvent.onRateChange}
             onSeeking={onVideoEvent.onSeeking}

@@ -396,6 +396,55 @@ describe('video room page', () => {
     expect(screen.queryByText(/操作与房间新状态冲突/)).not.toBeInTheDocument()
   })
 
+  it('keeps a delayed device pause local, retries once and leaves the room button working', async () => {
+    renderRoom()
+    const video = await screen.findByTestId('video-room-media')
+    act(() => mocks.handlers.get('room_snapshot')(snapshot({ state: 'playing', version: 6 })))
+    fireEvent.playing(video)
+    mocks.socket.emit.mockClear()
+    mocks.adapter.play.mockClear()
+    fireEvent.pause(video)
+    await waitFor(() => expect(mocks.adapter.play).toHaveBeenCalledTimes(1))
+    Object.defineProperties(video, {
+      paused: { configurable: true, value: false },
+      readyState: { value: 4 },
+      buffered: { value: { length: 1, start: () => 0, end: () => 120 } },
+    })
+    mocks.adapter.seek.mockClear()
+    fireEvent.playing(video)
+    expect(mocks.adapter.seek).toHaveBeenCalledTimes(1)
+    Object.defineProperty(video, 'paused', { value: true })
+    fireEvent.pause(video)
+    const resume = await screen.findByRole('button', { name: /播放 Shared film/ })
+    expect(mocks.adapter.play).toHaveBeenCalledTimes(1)
+    expect(mocks.socket.emit).not.toHaveBeenCalledWith('playback_control', expect.anything())
+    fireEvent.click(resume)
+    fireEvent.playing(video)
+    fireEvent.click(screen.getByRole('button', { name: /暂停 Shared film/ }))
+    expect(mocks.socket.emit).toHaveBeenCalledExactlyOnceWith('playback_control', {
+      action: 'pause', playback_version: 6, room_id: 9, time: 12,
+    })
+  })
+
+  it('cancels local recovery if a real room pause arrives first', async () => {
+    renderRoom()
+    const video = await screen.findByTestId('video-room-media')
+    act(() => mocks.handlers.get('room_snapshot')(snapshot({ state: 'playing', version: 6 })))
+    fireEvent.playing(video)
+    mocks.socket.emit.mockClear()
+    mocks.adapter.play.mockClear()
+    vi.useFakeTimers()
+    try {
+      fireEvent.pause(video)
+      act(() => mocks.handlers.get('room_snapshot')(snapshot({ state: 'paused', version: 7 })))
+      await act(async () => { await vi.advanceTimersByTimeAsync(1000) })
+      expect(mocks.adapter.play).not.toHaveBeenCalled()
+      expect(mocks.socket.emit).not.toHaveBeenCalledWith('playback_control', expect.anything())
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('does not echo play, pause or internal HLS seeking as extra controls', async () => {
     renderRoom()
     const video = await screen.findByTestId('video-room-media')
