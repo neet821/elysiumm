@@ -632,6 +632,54 @@ export function useVideoRoom({ navigate, roomId, user }) {
     adapterRef.current?.setVolume(Number(volume))
   }, [])
 
+  // Only the room button sends a shared pause. Mobile audio interruptions,
+  // background tabs and source replacement also emit native pause events.
+  useEffect(() => {
+    if (!videoElement || !currentItem?.playback_url) return undefined
+    let timer
+    let disposed = false
+    let lastRetry = -Infinity
+    const onPause = () => {
+      const snapshot = latestSnapshotRef.current?.snapshot
+      if (snapshot?.state !== 'playing' || snapshot.media_id !== currentItem.id) return
+      const interrupted = () => {
+        const latest = latestSnapshotRef.current?.snapshot
+        const pending = pendingControlRef.current
+        return !disposed && latest?.state === 'playing' && latest.version === snapshot.version &&
+          latest.media_id === snapshot.media_id && videoElement.paused && !videoElement.error &&
+          !videoElement.ended && !(pending?.action === 'pause' && pending.version === snapshot.version)
+      }
+      const waitForGesture = () => {
+        if (!interrupted()) return
+        playbackUnlockedRef.current = false
+        setNeedsUserGesture(true)
+      }
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        if (!interrupted()) return
+        if (!playbackUnlockedRef.current || document.visibilityState !== 'visible' ||
+            Date.now() - lastRetry < 10000) {
+          waitForGesture()
+          return
+        }
+        lastRetry = Date.now()
+        runPlaybackCorrection(async () => {
+          try {
+            await adapterRef.current?.play()
+          } catch {
+            waitForGesture()
+          }
+        })
+      }, 180)
+    }
+    videoElement.addEventListener('pause', onPause)
+    return () => {
+      disposed = true
+      window.clearTimeout(timer)
+      videoElement.removeEventListener('pause', onPause)
+    }
+  }, [currentItem?.id, currentItem?.playback_url, runPlaybackCorrection, videoElement])
+
   const handleNativePlaybackControl = useCallback((action) => {
     if (isRemotePlaybackEvent()) return
     const snapshot = latestSnapshotRef.current?.snapshot
@@ -641,7 +689,6 @@ export function useVideoRoom({ navigate, roomId, user }) {
     // Native events may arrive after the remote-apply grace period, especially
     // when a temporary sync rate is restored. These are not user controls.
     if (action === 'play' && snapshot?.state === 'playing') return
-    if (action === 'pause' && snapshot?.state === 'paused') return
     if (action === 'rate' && adapter?.snapshot().playbackRate === snapshot?.playback_rate) return
 
     if (!canControl) {
@@ -651,7 +698,6 @@ export function useVideoRoom({ navigate, roomId, user }) {
       }
       showTransientNotice('当前房间仅房主可以控制播放')
       if (action === 'play') runPlaybackCorrection(() => adapter?.pause())
-      if (action === 'pause' && snapshot?.state === 'playing') setNeedsUserGesture(true)
       if (action === 'seek') runPlaybackCorrection(() => adapter?.seek(snapshot?.position || 0))
       if (action === 'rate') runPlaybackCorrection(() => adapter?.setPlaybackRate(snapshot?.playback_rate || 1))
       requestSnapshot()
@@ -697,9 +743,6 @@ export function useVideoRoom({ navigate, roomId, user }) {
   const onVideoEvent = useMemo(() => ({
     onCanPlay: () => reportBuffering(false),
     onTimeUpdate: checkRejoin,
-    onPause: (event) => {
-      if (!event.currentTarget.error && !event.currentTarget.ended) handleNativePlaybackControl('pause')
-    },
     onPlay: () => handleNativePlaybackControl('play'),
     onRateChange: () => handleNativePlaybackControl('rate'),
     onSeeking: (event) => {
