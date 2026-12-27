@@ -47,6 +47,7 @@ class SyncRoomLockRoutesTest(unittest.TestCase):
 
         main.app.dependency_overrides[get_db] = override_db
         self.db.query(models.SyncRoomMember).delete()
+        self.db.query(models.VideoSession).delete()
         self.db.query(models.SyncRoom).delete()
         self.db.query(models.User).delete()
         self.admin = self.create_user("admin", "admin@example.com", "admin")

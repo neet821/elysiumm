@@ -1,5 +1,6 @@
 import sys
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from sqlalchemy import create_engine
@@ -39,6 +40,29 @@ class VideoServiceTest(unittest.TestCase):
     def tearDown(self):
         self.db.close()
         self.engine.dispose()
+
+    def test_video_session_exists_before_first_join_and_music_has_none(self):
+        with self.Session() as reader:
+            self.assertIsNotNone(reader.get(models.VideoSession, self.room.id))
+        music = sync_room_crud.create_room(
+            self.db, schemas.SyncRoomCreate(room_name="Music", mode="music", type="music"), self.host.id,
+        )
+        self.assertIsNone(self.db.get(models.VideoSession, music.id))
+
+    def test_legacy_room_rechecks_after_another_client_initialized_it(self):
+        room_id = self.room.id
+        self.db.query(models.VideoSession).filter_by(room_id=room_id).delete()
+        self.db.commit()
+        video_service.ensure_video_session(self.db, self.room)
+        get = self.db.get
+        def stale_read(model, key, **kwargs):
+            if model is models.VideoSession and not kwargs.get("with_for_update"):
+                return None
+            return get(model, key, **kwargs)
+        with patch.object(self.db, "get", side_effect=stale_read):
+            session = video_service.ensure_video_session(self.db, self.room)
+        self.assertEqual(session.room_id, room_id)
+        self.assertEqual(self.db.query(models.VideoSession).filter_by(room_id=room_id).count(), 1)
 
     def test_session_and_playlist_items_have_stable_order_and_safe_payloads(self):
         session = video_service.ensure_video_session(self.db, self.room)

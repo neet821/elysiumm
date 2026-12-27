@@ -57,6 +57,9 @@ def create_room(db: Session, room: schemas.SyncRoomCreate, user_id: int) -> mode
         from security import get_password_hash
         db_room.password_hash = get_password_hash(room.password)
 
+    # HTTP detail and WebSocket join may arrive concurrently as soon as the room is visible.
+    if db_room.type == "video" and db_room.mode != "music":
+        db_room.video_session = models.VideoSession()
     db.add(db_room)
     db.commit()
     db.refresh(db_room)
