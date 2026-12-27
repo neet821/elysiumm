@@ -405,7 +405,15 @@ describe('video room page', () => {
     mocks.adapter.play.mockClear()
     fireEvent.pause(video)
     await waitFor(() => expect(mocks.adapter.play).toHaveBeenCalledTimes(1))
+    Object.defineProperties(video, {
+      paused: { configurable: true, value: false },
+      readyState: { value: 4 },
+      buffered: { value: { length: 1, start: () => 0, end: () => 120 } },
+    })
+    mocks.adapter.seek.mockClear()
     fireEvent.playing(video)
+    expect(mocks.adapter.seek).toHaveBeenCalledTimes(1)
+    Object.defineProperty(video, 'paused', { value: true })
     fireEvent.pause(video)
     const resume = await screen.findByRole('button', { name: /播放 Shared film/ })
     expect(mocks.adapter.play).toHaveBeenCalledTimes(1)

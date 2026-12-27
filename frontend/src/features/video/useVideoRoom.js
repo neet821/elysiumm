@@ -657,6 +657,9 @@ export function useVideoRoom({ navigate, roomId, user }) {
       window.clearTimeout(timer)
       timer = window.setTimeout(() => {
         if (!interrupted()) return
+        // Two devices signed in as host both skip ordinary follower corrections.
+        // Rejoin the buffered room position once local playback actually resumes.
+        rejoinRef.current = { mediaId: snapshot.media_id, version: snapshot.version }
         if (!playbackUnlockedRef.current || document.visibilityState !== 'visible' ||
             Date.now() - lastRetry < 10000) {
           waitForGesture()
