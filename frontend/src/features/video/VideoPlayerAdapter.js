@@ -128,6 +128,9 @@ export function createVideoPlayerAdapter(element, options = {}) {
     seek(seconds) {
       const value = Math.max(0, Number(seconds) || 0)
       const duration = Number(element.duration)
+      // The room seeks immediately after load, before HLS has parsed its
+      // manifest. Request the target segment first instead of starting at zero.
+      if (hls?.config && element.readyState === 0) hls.config.startPosition = value
       element.currentTime = Number.isFinite(duration) ? Math.min(value, duration) : value
     },
     setPlaybackRate(rate) {

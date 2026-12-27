@@ -127,6 +127,7 @@ describe('VideoPlayerAdapter', () => {
     const video = document.createElement('video')
     Object.defineProperty(video, 'canPlayType', { configurable: true, value: vi.fn(() => nativeSupport) })
     const hls = {
+      config: {},
       attachMedia: vi.fn(),
       destroy: vi.fn(),
       loadSource: vi.fn(),
@@ -147,6 +148,8 @@ describe('VideoPlayerAdapter', () => {
     expect(createHls).toHaveBeenCalledTimes(1)
     expect(hls.loadSource).toHaveBeenCalledWith('/api/video/items/7/stream?access=signed')
     expect(hls.attachMedia).toHaveBeenCalledWith(video)
+    adapter.seek(95)
+    expect(hls.config.startPosition).toBe(95)
     expect(video.hasAttribute('src')).toBe(false)
 
     adapter.pause()

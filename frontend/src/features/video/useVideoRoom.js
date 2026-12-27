@@ -147,7 +147,8 @@ export function useVideoRoom({ navigate, roomId, user }) {
   }, [numericRoomId])
 
   const acceptSnapshot = useCallback((value, { conflict = false } = {}) => {
-    if (!value || value.media_kind !== 'video' || Number(value.room_id) !== numericRoomId) {
+    const empty = value?.media_kind === null && value.media_id === null && value.state === 'paused'
+    if (!value || (!empty && value.media_kind !== 'video') || Number(value.room_id) !== numericRoomId) {
       return false
     }
     const version = Number(value.version)
@@ -271,7 +272,7 @@ export function useVideoRoom({ navigate, roomId, user }) {
     const revision = mediaReload?.itemId === currentItem?.id ? mediaReload?.revision : 0
     const adapterTrack = videoItemToAdapterTrack(currentItem, session.selected_subtitle_id, revision)
     if (!adapter || !videoElement || !record?.snapshot || !adapterTrack) return
-    if (record.snapshot.media_id != null && Number(record.snapshot.media_id) !== adapterTrack.mediaId) return
+    if (record.snapshot.media_id == null || Number(record.snapshot.media_id) !== adapterTrack.mediaId) return
     const { state, version } = record.snapshot
     const applied = appliedVideoRef.current
     const samePlayback = applied?.trackId === adapterTrack.id && applied.version === version

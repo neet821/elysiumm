@@ -54,18 +54,28 @@ class CatalogTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(await catalog.episodes("sina:5"), result)
             self.assertEqual(send.await_count, 1)
 
+    async def test_sina_uses_primary_then_official_backup_and_recovers(self):
+        for failures in range(3):
+            with patch("httpx.AsyncClient.send", AsyncMock(side_effect=[
+                *[catalog.httpx.ConnectError("reset") for _ in range(failures)], object(),
+            ])) as send, patch.object(catalog.kazumi, "_read_json", AsyncMock(return_value={"list": []})):
+                self.assertEqual(await catalog._fetch("sina", {"wd": "示例"}), [])
+                self.assertEqual([c.args[0].url.host for c in send.await_args_list],
+                                 ["api.xinlangapi.me", "api.xinlangapi.com", "api.xinlangapi.me"][:failures + 1])
+                self.assertTrue(all(c.args[0].url.params["wd"] == "示例" for c in send.await_args_list))
+
     async def test_catalog_retries_connection_reset_with_verified_hostname(self):
         with patch.object(catalog, "resolve_public_dns_with_fallback",
                           AsyncMock(return_value={"185.34.144.65"})) as resolve, patch(
                 "httpx.AsyncClient.send", AsyncMock(side_effect=[
                     catalog.httpx.ConnectTimeout("timeout"), catalog.httpx.ConnectError("reset"), object(),
                 ])) as send, patch.object(catalog.kazumi, "_read_json", AsyncMock(return_value={"list": []})):
-            self.assertEqual(await catalog._fetch("sina", {"wd": "示例"}), [])
+            self.assertEqual(await catalog._fetch("modu", {"wd": "示例"}), [])
             resolve.assert_awaited_once()
             request = send.await_args.args[0]
             self.assertEqual(request.url.scheme, "https")
-            self.assertEqual(request.headers["Host"], "api.xinlangapi.com")
-            self.assertEqual(request.extensions["sni_hostname"], "api.xinlangapi.com")
+            self.assertEqual(request.headers["Host"], "caiji.moduapi.cc")
+            self.assertEqual(request.extensions["sni_hostname"], "caiji.moduapi.cc")
 
     async def test_search_playlist_reused_for_selected_catalog_id(self):
         rows = [{"id": "sina:2", "episodes": [{"url": ALT, "title": "02"}]}]

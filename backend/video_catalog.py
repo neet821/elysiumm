@@ -12,7 +12,7 @@ from external_media_security import resolve_public_dns_with_fallback
 
 PROVIDERS = {
     "modu": ("魔都", "https://caiji.moduapi.cc/api.php/provide/vod/", "play.modujx10.com"),
-    "sina": ("新浪", "https://api.xinlangapi.com/xinlangapi.php/provide/vod/", "play.xluuss.com"),
+    "sina": ("新浪", "https://api.xinlangapi.me/xinlangapi.php/provide/vod/", "play.xluuss.com"),
 }
 _cache = OrderedDict()
 _pending = {}
@@ -37,29 +37,54 @@ async def _cached(key, load):
     return await asyncio.shield(_pending[key])
 
 
+async def _catalog_json(client, endpoint, params):
+    req = client.build_request("GET", endpoint, params={"ac": "detail", **params})
+    response = await client.send(req, stream=True)
+    data = await kazumi._read_json(response)
+    if not isinstance(data, dict) or not isinstance(data.get("list"), list):
+        raise kazumi.KazumiSourceError("片源返回的数据格式有误")
+    return data
+
+
+async def _sina_json(client, endpoint, params):
+    # The publisher lists .me as primary and .com as backup. Bound each
+    # attempt so a broken resolver cannot consume the entire shared deadline.
+    backup = "https://api.xinlangapi.com/xinlangapi.php/provide/vod/"
+    for url, seconds in ((endpoint, 3), (backup, 1.5)):
+        try:
+            async with asyncio.timeout(seconds):
+                return await _catalog_json(client, url, params)
+        except (TimeoutError, httpx.HTTPError, ValueError, kazumi.KazumiSourceError):
+            continue
+    return await _catalog_json(client, endpoint, params)
+
+
 async def _fetch(provider, params):
     _, endpoint, _ = PROVIDERS[provider]
     async with httpx.AsyncClient(timeout=httpx.Timeout(5, connect=2), follow_redirects=False) as client:
-        req = client.build_request("GET", endpoint, params={"ac": "detail", **params})
-        try:
-            response = await client.send(req, stream=True)
-        except (httpx.ConnectTimeout, httpx.ConnectError):
-            # A stale local resolver can leave a catalog unreachable. Keep TLS verification.
-            host = req.url.host
-            addresses = await _cached(("dns", host), lambda: resolve_public_dns_with_fallback(
-                host, endpoints=("https://doh.pub/dns-query", *config.EXTERNAL_MEDIA_DOH_URLS)))
-            # A connection reset can be transient even with one catalog address.
-            for address in (sorted(addresses) * 4)[:4]:
-                try:
-                    candidate = client.build_request("GET", req.url.copy_with(host=address),
-                        headers={"Host": host}, extensions={"sni_hostname": host})
-                    response = await client.send(candidate, stream=True)
-                    break
-                except (httpx.ConnectTimeout, httpx.ConnectError):
-                    continue
-            else:
-                raise
-        data = await kazumi._read_json(response)
+        if provider == "sina":
+            data = await _sina_json(client, endpoint, params)
+        else:
+            req = client.build_request("GET", endpoint, params={"ac": "detail", **params})
+            try:
+                response = await client.send(req, stream=True)
+            except (httpx.ConnectTimeout, httpx.ConnectError):
+                # A stale local resolver can leave a catalog unreachable. Keep TLS verification.
+                host = req.url.host
+                addresses = await _cached(("dns", host), lambda: resolve_public_dns_with_fallback(
+                    host, endpoints=("https://doh.pub/dns-query", *config.EXTERNAL_MEDIA_DOH_URLS)))
+                # A connection reset can be transient even with one catalog address.
+                for address in (sorted(addresses) * 4)[:4]:
+                    try:
+                        candidate = client.build_request("GET", req.url.copy_with(host=address),
+                            headers={"Host": host}, extensions={"sni_hostname": host})
+                        response = await client.send(candidate, stream=True)
+                        break
+                    except (httpx.ConnectTimeout, httpx.ConnectError):
+                        continue
+                else:
+                    raise
+            data = await kazumi._read_json(response)
     if not isinstance(data, dict) or not isinstance(data.get("list"), list):
         raise kazumi.KazumiSourceError("片源返回的数据格式有误")
     result = []

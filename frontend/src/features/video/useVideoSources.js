@@ -35,6 +35,7 @@ export function useVideoSources(roomId, item, video, latest) {
     let originalLoaded = false
     let lastPosition = video.currentTime
     let frozenSince = 0
+    let lastProgress = 0
     let waits = []
     const update = () => {
       const choices = rankedSources(results, reference, rejected)
@@ -89,8 +90,10 @@ export function useVideoSources(roomId, item, video, latest) {
       waits = [...waits.filter(t => now - t < 30000), now]
       if (waits.length >= 3) controller.fail()
     }
+    const progress = () => { lastProgress = Date.now() }
     const playing = () => { pendingFailure = false; frozenSince = 0 }
     video.addEventListener('loadedmetadata', metadata)
+    video.addEventListener('progress', progress)
     video.addEventListener('waiting', waiting)
     video.addEventListener('playing', playing)
     const timer = setInterval(() => {
@@ -99,10 +102,15 @@ export function useVideoSources(roomId, item, video, latest) {
         frozenSince = 0
       } else {
         frozenSince ||= Date.now()
-        if (Date.now() - frozenSince >= 7000 && !pendingFailure) controller.fail()
+        // Allow a healthy seek to fill its buffer, but stop waiting on a dead
+        // route once another verified cut can take over. Never chase progress forever.
+        const now = Date.now()
+        const hasBackup = rankedSources(results, reference, rejected).some(r => r.url !== active)
+        const grace = now - lastProgress < 1500 ? 5500 : video.seeking ? 3250 : 2500
+        if (!pendingFailure && hasBackup && now - frozenSince >= grace) controller.fail()
       }
       lastPosition = video.currentTime
-    }, 1000)
+    }, 250)
 
     async function measure() {
       update()
@@ -112,6 +120,7 @@ export function useVideoSources(roomId, item, video, latest) {
       if (!candidates.some(r => r.url === url)) candidates.unshift({ name: '原线路', url })
       originalName = candidates.find(r => r.url === url)?.name || '原线路'
       const queue = [...candidates]
+      const retries = []
       const probe = async () => {
         while (!signal.aborted && queue.length) {
           const row = queue.shift()
@@ -122,11 +131,17 @@ export function useVideoSources(roomId, item, video, latest) {
             results.push({ ...row, ...sample })
             update()
           } catch {
-            // A broken or CORS-blocked candidate cannot displace the current source.
+            // Retry transient failures only after all first samples have had a turn.
+            if (row.url !== active && !signal.aborted) retries.push(row)
           }
         }
       }
-      await Promise.all([probe(), probe()])
+      await Promise.all([probe(), probe(), probe()])
+      if (!signal.aborted && retries.length &&
+          !rankedSources(results, reference, rejected).some(r => r.url !== active)) {
+        queue.push(...retries.slice(0, 2))
+        await Promise.all([probe(), probe()])
+      }
     }
     measure().catch(() => {}).finally(() => {
       probing = false
@@ -137,6 +152,7 @@ export function useVideoSources(roomId, item, video, latest) {
       control.current = null
       clearInterval(timer)
       video.removeEventListener('loadedmetadata', metadata)
+      video.removeEventListener('progress', progress)
       video.removeEventListener('waiting', waiting)
       video.removeEventListener('playing', playing)
     }
