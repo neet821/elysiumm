@@ -832,6 +832,9 @@
   max-width: 460px;
   width: min(100%, 460px);
 }
+.legacy-old-home--flat .article-card-info > h2 + .article-card-preview {
+  padding-top: 1rem;
+}
 .legacy-old-home--flat .article-card-preview > p {
   margin: 0;
   max-width: none;
