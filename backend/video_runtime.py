@@ -56,12 +56,14 @@ class RoomSourceChoice(BaseModel):
 
 
 class ExternalVideoCreate(BaseModel):
+    append_to_queue: bool = True
     title: str = Field(min_length=1, max_length=255)
     source_url: str = Field(min_length=8, max_length=2000)
-    catalog_id: str | None = Field(default=None, pattern=r"^(?:modu|sina):[0-9]{1,16}$")
+    catalog_id: str | None = Field(default=None, pattern=r"^(?:(?:modu|sina):)?[0-9]{1,16}$")
 
 
 class LocalVideoCreate(BaseModel):
+    append_to_queue: bool = True
     title: str = Field(min_length=1, max_length=255)
     filename: str = Field(min_length=1, max_length=255)
     file_size: int = Field(gt=0, le=10 * 1024 * 1024 * 1024)

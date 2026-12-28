@@ -227,17 +227,18 @@ describe('video room page', () => {
 
   it('uses the Kazumi result and selected episode as the shared room video', async () => {
     renderRoom()
-    fireEvent.click(await screen.findByRole('button', { name: 'Kazumi' }))
+    fireEvent.click(await screen.findByRole('button', { name: '网络搜索' }))
     fireEvent.change(screen.getByRole('textbox', { name: '番剧名称' }), { target: { value: '测试番剧' } })
     fireEvent.click(screen.getByRole('button', { name: '搜索' }))
     fireEvent.change(await screen.findByRole('combobox', { name: '搜索结果' }), { target: { value: '42' } })
     fireEvent.change(await screen.findByRole('combobox', { name: '播放线路' }), { target: { value: '1' } })
     fireEvent.change(screen.getByRole('combobox', { name: '剧集' }), { target: { value: '1' } })
-    fireEvent.click(screen.getByRole('button', { name: '替换当前视频' }))
+    fireEvent.click(screen.getByRole('button', { name: '加入队列' }))
 
     expect(mocks.api.get).toHaveBeenCalledWith(expect.stringMatching(/\/sources\/kazumi\/search$/), { params: { q: '测试番剧' } })
     expect(mocks.api.get).toHaveBeenCalledWith(expect.stringMatching(/\/sources\/kazumi\/episodes$/), { params: { source_id: '42' } })
     await waitFor(() => expect(mocks.api.post).toHaveBeenCalledWith(expect.stringMatching(/\/items\/url$/), {
+      append_to_queue: true, catalog_id: '42',
       source_url: 'https://media.example/chs-2.mp4',
       title: '测试番剧 · 第 2 集',
     }))
@@ -266,7 +267,7 @@ describe('video room page', () => {
     fireEvent.change(screen.getByLabelText('视频网址'), {
       target: { value: 'https://media.example/host.mp4' },
     })
-    expect(screen.getByRole('button', { name: '替换当前视频' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: '加入队列' })).toBeEnabled()
   })
 
   it('hides source controls from members when the room is host-only', async () => {
@@ -310,11 +311,19 @@ describe('video room page', () => {
     expect(screen.getByRole('button', { name: '本地同步' })).toBeInTheDocument()
   })
 
-  it('renders one current-video panel instead of a playlist', async () => {
+  it('shows queue origins and confirms removal without selecting the item', async () => {
     renderRoom()
 
-    expect(await screen.findByText('当前视频')).toBeInTheDocument()
-    expect(screen.queryByText('Next film')).not.toBeInTheDocument()
+    const queue = await screen.findByRole('region', { name: '视频队列' })
+    expect(queue).toHaveTextContent('Next film')
+    expect(queue).toHaveTextContent('上传视频')
+    expect(queue).toHaveTextContent('网络地址')
+    fireEvent.click(screen.getByRole('button', { name: '移除 Next film' }))
+    expect(mocks.api.delete).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: '确认移除' }))
+    await waitFor(() => expect(mocks.api.delete).toHaveBeenCalledWith(
+      expect.stringMatching(/rooms\/9\/items\/8$/), { params: { expected_version: 5 } },
+    ))
     expect(screen.queryByRole('button', { name: /上移|下移|播放下一项/ })).not.toBeInTheDocument()
   })
 
@@ -702,6 +711,7 @@ describe('video room page', () => {
     })
 
     fireEvent.change(input, { target: { files: [file] } })
+    fireEvent.click(screen.getByRole('button', { name: '加入队列' }))
     await waitFor(() => expect(screen.getByLabelText('视频上传进度')).toBeInTheDocument())
     act(() => uploadConfig.onUploadProgress({ loaded: 50, total: 100 }))
 
@@ -724,6 +734,7 @@ describe('video room page', () => {
       target: { files: [new File(['video'], 'movie.mp4', { type: 'video/mp4' })] },
     })
 
+    fireEvent.click(screen.getByRole('button', { name: '加入队列' }))
     expect(await screen.findByText('视频太大')).toHaveAttribute('role', 'status')
     expect(screen.queryByLabelText('视频上传进度')).not.toBeInTheDocument()
   })
@@ -765,6 +776,7 @@ describe('video room page', () => {
     await screen.findByRole('heading', { name: 'Video room' })
     fireEvent.click(screen.getByRole('button', { name: '本地同步' }))
     fireEvent.change(screen.getByLabelText('登记本地视频'), { target: { files: [file] } })
+    fireEvent.click(screen.getByRole('button', { name: '加入队列' }))
     await waitFor(() => expect(mocks.socket.emit).toHaveBeenCalledWith('video_local_ready', {
       fingerprint,
       item_id: 20,
@@ -856,13 +868,14 @@ describe('video room page', () => {
     fireEvent.change(screen.getByLabelText('视频网址'), {
       target: { value: 'https://media.example/new.mp4' },
     })
-    fireEvent.click(screen.getByRole('button', { name: '替换当前视频' }))
+    fireEvent.click(screen.getByRole('button', { name: '加入队列' }))
 
     await waitFor(() => expect(mocks.api.post).toHaveBeenCalledWith(
       expect.stringMatching(/\/api\/video\/rooms\/9\/items\/url$/),
       {
+        append_to_queue: true,
         source_url: 'https://media.example/new.mp4',
-        title: 'https://media.example/new.mp4',
+        title: 'new.mp4',
       },
     ))
     view.unmount()

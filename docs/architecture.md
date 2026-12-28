@@ -62,7 +62,7 @@ FastAPI/Pydantic 先校验输入，认证在每次受保护请求解析活动用
 
 ## 数据库与发布边界
 
-Alembic 历史是线性 `0001`–`0028`，包括 Books、直播、传输、公开 token、用户播放列表、断点上传预约和房主指定片源。普通服务启动不自动迁移；发布事务读取生产 `alembic_version`，只有存在 pending descendants 才先备份再执行 `alembic upgrade heads`。详见 [迁移指南](./migrations.md) 和 [数据格式](./data-formats.md)。
+Alembic 历史是线性 `0001`–`0029`，包括 Books、直播、传输、公开 token、用户播放列表、断点上传预约、房主指定片源和视频队列来源。普通服务启动不自动迁移；发布事务读取生产 `alembic_version`，只有存在 pending descendants 才先备份再执行 `alembic upgrade heads`。详见 [迁移指南](./migrations.md) 和 [数据格式](./data-formats.md)。
 
 裸机生产使用 `/srv/services/elysium`、Nginx、systemd、MariaDB 和单 worker。前后端分别放在不可变 release 中，只切换 `frontend-current`/`backend-current`；上传、私有文件、同步、传输和备份在 `shared/`；事务在 `releases/deployment-history/`。不可变 baseline 放在 `/srv/backups/elysium/baseline/`，不能依赖旧 release 或兼容链接。
 

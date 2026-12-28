@@ -161,12 +161,13 @@ class VideoRoutesTest(unittest.TestCase):
         )
         return {"Authorization": f"Bearer {token}"}
 
-    def create_external(self, title, url=None):
+    def create_external(self, title, url=None, *, append=True):
         response = self.client.post(
             f"/api/video/rooms/{self.room.id}/items/url",
             headers=self.headers(self.host),
             json={
                 "title": title,
+                "append_to_queue": append,
                 "source_url": url or f"https://media.example/{title}.mp4",
             },
         )
@@ -289,6 +290,45 @@ class VideoRoutesTest(unittest.TestCase):
         self.assertEqual(detail.json()["session"]["current_item_id"], item.id)
         self.assertEqual(detail.json()["snapshot"]["media_id"], item.id)
 
+    def test_mixed_queue_keeps_playback_and_deletes_only_requested_item(self):
+        root = f"/api/video/rooms/{self.room.id}"
+        host = self.headers(self.host)
+        first = self.client.post(root + "/items/url", headers=host, json={
+            "title": "直链", "source_url": "https://media.example/a.mp4", "append_to_queue": True,
+        }).json()["item"]
+        self.emitted.clear()
+        video_runtime.video_buffer_states[self.room.id] = {self.host.id: True}
+        search = self.client.post(root + "/items/url", headers=host, json={
+            "title": "搜索", "source_url": "https://media.example/b.mp4",
+            "catalog_id": "42",
+        }).json()["item"]
+        upload = self.client.post(root + "/items/upload", headers=host,
+            files={"file": ("movie.mp4", b"video", "video/mp4")},
+        ).json()["item"]
+        local = self.client.post(root + "/items/local", headers=host, json={
+            "title": "本地", "filename": "film.mp4", "file_size": 100,
+            "fingerprint": "ab" * 32,
+        }).json()["item"]
+        items = [first, search, upload, local]
+        self.assertEqual([item["from_search"] for item in items], [False, True, False, False])
+        self.assertEqual([e["event"] for e in self.emitted], ["video_session_updated"] * 3)
+        self.assertIn(self.room.id, video_runtime.video_buffer_states)
+        video_runtime.video_buffer_states.clear()
+        view = self.client.get(root, headers=self.headers(self.member)).json()
+        self.assertEqual([v["id"] for v in view["session"]["playlist"]], [v["id"] for v in items])
+        self.assertEqual(view["session"]["current_item_id"], first["id"])
+        self.assertEqual(view["snapshot"]["version"], 0)
+        remove = root + f"/items/{upload['id']}?expected_version=0"
+        self.assertEqual(self.client.delete(remove, headers=self.headers(self.member)).status_code, 403)
+        after = self.client.delete(remove, headers=host).json()
+        self.assertEqual(after["snapshot"]["version"], 0)
+        self.assertEqual(after["session"]["current_item_id"], first["id"])
+        self.assertFalse(list(self.video_root.iterdir()))
+        after = self.client.delete(root + f"/items/{first['id']}?expected_version=0", headers=host).json()
+        self.assertEqual(after["session"]["current_item_id"], search["id"])
+        self.assertEqual(after["snapshot"]["state"], "paused")
+        self.assertEqual([i["position"] for i in after["session"]["playlist"]], [0, 1])
+
     def test_url_replacement_keeps_one_current_item_and_updates_metadata(self):
         forbidden = self.client.post(
             f"/api/video/rooms/{self.room.id}/items/url",
@@ -311,7 +351,7 @@ class VideoRoutesTest(unittest.TestCase):
                 self.assertIn(response.status_code, (400, 422))
 
         first = self.create_external("first")
-        second = self.create_external("second")
+        second = self.create_external("second", append=False)
         self.assertNotEqual(first["id"], second["id"])
         detail = self.client.get(
             f"/api/video/rooms/{self.room.id}",
@@ -450,9 +490,9 @@ class VideoRoutesTest(unittest.TestCase):
         path = f"/api/video/rooms/{self.room.id}"
         member = self.client.get(path, headers=self.headers(self.member))
         self.assertEqual(member.status_code, 200, member.text)
-        current = member.json()["session"]["playlist"][0]
-        self.assertEqual(current["id"], item["id"])
-        self.assertEqual(current["playback_url"], playlist)
+        queued = member.json()["session"]["playlist"]
+        self.assertEqual([entry["id"] for entry in queued], [lookalike["id"], item["id"]])
+        self.assertEqual(queued[1]["playback_url"], playlist)
         self.assertEqual(self.client.get(path, headers=self.headers(self.attacker)).status_code, 403)
 
     def test_video_upload_is_streamed_bounded_and_member_authorized(self):
@@ -670,8 +710,8 @@ class VideoRoutesTest(unittest.TestCase):
 
     def test_replacing_current_video_removes_previous_items(self):
         first = self.create_external("one")
-        second = self.create_external("two")
-        third = self.create_external("three")
+        second = self.create_external("two", append=False)
+        third = self.create_external("three", append=False)
         session = video_service.ensure_video_session(self.db, self.room)
         self.db.refresh(session)
         self.assertEqual(third["id"], session.current_item_id)
