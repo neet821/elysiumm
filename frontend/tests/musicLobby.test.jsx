@@ -57,9 +57,9 @@ describe('music room lobby', () => {
   it('uses the same lobby shell as the video-room page', async () => {
     renderLobby()
 
-    expect(await screen.findByText('同步听歌室管理')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: '听歌房' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '创建听歌房' })).toBeInTheDocument()
-    expect(await screen.findByText('所有活跃房间 (1)')).toBeInTheDocument()
+    expect(await screen.findByText('全部房间 (1)')).toBeInTheDocument()
     expect(screen.queryByText('音乐大厅')).not.toBeInTheDocument()
   })
 

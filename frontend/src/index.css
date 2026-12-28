@@ -5723,7 +5723,6 @@ body:has(.app-shell--home)::before {
 }
 .service-shell .auth-page button[type="submit"],
 .service-shell .room-lobby .room-action,
-.service-shell .video-sidebar button[aria-pressed="true"],
 .service-shell .video-controls button:first-child {
   background: var(--ink-blue);
   border-color: var(--ink-blue);
@@ -5745,9 +5744,6 @@ body:has(.app-shell--home)::before {
   .service-shell .video-controls button:first-child:enabled:hover {
     background: #305a83;
   }
-  .service-shell .video-sidebar button[aria-pressed="false"]:hover {
-    background: var(--ink-wash);
-  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .service-shell :is(.auth-page, .video-sidebar, .room-lobby, .video-controls) button {
@@ -5756,4 +5752,62 @@ body:has(.app-shell--home)::before {
   .service-shell :is(.auth-page, .video-sidebar, .room-lobby, .video-controls) button:enabled:active {
     scale: .98;
   }
+}
+
+.service-shell .room-entry .room-action {
+  background: transparent;
+  color: var(--ink-blue);
+  border-color: var(--ink-rule);
+}
+.service-shell .room-entry .room-action:enabled:is(:hover, :focus-visible) {
+  color: white;
+  background: var(--ink-blue);
+}
+.source-modes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-bottom: 1px solid var(--ink-rule);
+}
+.service-shell .video-sidebar .source-modes button {
+  display: grid;
+  place-items: center;
+  gap: .3rem;
+  position: relative;
+  border: 0;
+  padding: .5rem .125rem;
+  font-size: .75rem;
+  color: #536477;
+}
+.service-shell .video-sidebar .source-modes button[aria-pressed="true"] {
+  color: var(--ink-blue);
+  font-weight: 600;
+  background: var(--ink-wash);
+}
+.source-modes button::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: currentColor;
+  transform: scaleX(0);
+}
+.source-modes button[aria-pressed="true"]::after { transform: scaleX(1); }
+.service-shell .video-sidebar .episode-list button {
+  border: 0;
+  border-bottom: 1px solid var(--ink-rule);
+}
+.service-shell .video-sidebar .episode-list button[aria-current] {
+  background: var(--ink-wash);
+  color: var(--ink-blue);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .source-modes button::after { transition: transform 160ms var(--ease-standard); }
+  .source-modes + :is(label, div) { animation: source-in 160ms var(--ease-standard); }
+  .room-lobby .room-action svg { transition: translate 160ms var(--ease-standard); }
+  @media (hover: hover) and (pointer: fine) {
+    .room-entry .room-action:hover svg { translate: 2px -2px; }
+  }
+}
+@keyframes source-in {
+  from { opacity: .6; translate: 0 3px; }
 }

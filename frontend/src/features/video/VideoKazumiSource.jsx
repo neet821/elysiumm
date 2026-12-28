@@ -55,7 +55,6 @@ export default function VideoKazumiSource({ roomId, busy, addUrl }) {
 
   return (
     <div className="grid min-w-0 grid-cols-1 gap-2 text-sm">
-      <span className="text-xs text-slate-500 dark:text-slate-400">giriGiriLove · 魔都 · 新浪</span>
       <form onSubmit={search} className="flex gap-2">
         <input disabled={pending} className={fieldClass} aria-label="番剧名称" placeholder="输入番剧名" value={keyword} maxLength={100}
           onChange={(event) => setKeyword(event.target.value)} />
