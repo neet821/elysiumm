@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { videoSourceLabel } from './videoRoomShared.js'
 import { isDirectMp4 } from './directVideoBuffer.js'
 import { Maximize, Pause, Play, Volume2 } from 'lucide-react'
 
@@ -207,7 +208,7 @@ export default function VideoStage({ roomState }) {
       {currentItem && (
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
           <strong className="min-w-0 [overflow-wrap:anywhere] text-slate-800 dark:text-slate-100">{currentItem.title}</strong>
-          <span>{currentItem.source_type === 'upload' ? '服务器上传' : currentItem.source_type === 'legacy_local' ? '本地同步' : '网络地址'}</span>
+          <span>{videoSourceLabel(currentItem)}</span>
           {currentItem.resolution && <span>{currentItem.resolution.width} × {currentItem.resolution.height}</span>}
           {sourceStatus && (
             <span data-testid="local-video-source">

@@ -12,7 +12,7 @@ const page = read('src/pages/MineradioPage.jsx')
 
 assert.match(roomList, /const payload = \{ room_name: roomName \}/, '创建观影房必须只提交房间名称')
 assert.doesNotMatch(roomList.match(/const handleCreateRoom[\s\S]*?const handleJoinRoom/)?.[0] || '', /video_source|control_mode|password/, '创建表单不得提交房内设置')
-for (const label of ['网络地址', 'Kazumi', '上传视频', '本地同步']) assert.match(sidebar, new RegExp(label))
+for (const label of ['网络地址', '网络搜索', '上传视频', '本地同步']) assert.match(sidebar, new RegExp(label))
 assert.match(sidebar, /MP4、WebM、MOV、Ogg 和 HLS/)
 assert.match(shell, /const showHeader = !isTransferDomain && !isAuthPage[\s\S]*!isAdminRoute/)
 assert.match(shell, /const showFooter = !isTransferDomain && !isToolbox[\s\S]*!isAdminRoute/)

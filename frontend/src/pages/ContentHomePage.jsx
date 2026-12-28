@@ -128,7 +128,7 @@ function LegacyArticleCard({ item }) {
 
 function LegacyEssayCard({ item, markdown, html }) {
   const [expanded, setExpanded] = useState(false)
-  const bodyId = `essay-body-${item.slug.replace(/[^a-zA-Z0-9_-]/g, '-')}`
+  const bodyId = `essay-body-${encodeURIComponent(item.slug)}`
   const source = markdown || html || item.excerpt || ''
   const collapsible = contentTextLength(source) > ESSAY_COLLAPSE_THRESHOLD
   return (
@@ -144,7 +144,8 @@ function LegacyEssayCard({ item, markdown, html }) {
           aria-label={expanded ? '收起随笔' : '展开随笔'}
           onClick={() => setExpanded((value) => !value)}
         >
-          <span className="essay-toggle-icon" aria-hidden="true">⌄</span>
+          <ChevronDown className="essay-toggle-icon" size={14} aria-hidden="true" />
+          {expanded ? '收起' : '展开'}
         </button>
       )}
       <time className="card-time">{formatDate(item.createdAt || item.date || item.updatedAt)}</time>

@@ -30,6 +30,16 @@ function detailMessage(error, fallback) {
   return error?.message || fallback
 }
 
+function titleFromUrl(value) {
+  try {
+    const url = new URL(value)
+    const name = url.pathname.split('/').pop()
+    return (decodeURIComponent(name).trim() || url.hostname).slice(0, 255)
+  } catch {
+    return '网络视频'
+  }
+}
+
 export function useVideoRoom({ navigate, roomId, user }) {
   const numericRoomId = Number(roomId)
   const [loading, setLoading] = useState(true)
@@ -479,6 +489,20 @@ export function useVideoRoom({ navigate, roomId, user }) {
     user?.id,
   ])
 
+  useEffect(() => {
+    const ids = new Set(session.playlist.map(item => String(item.id)))
+    for (const [id, local] of Object.entries(localFilesRef.current)) {
+      if (ids.has(id)) continue
+      URL.revokeObjectURL(local.url)
+      delete localFilesRef.current[id]
+      setLocalUrls(previous => {
+        const next = { ...previous }
+        delete next[id]
+        return next
+      })
+    }
+  }, [session.playlist])
+
   useEffect(() => () => {
     Object.values(localFilesRef.current).forEach(({ url }) => URL.revokeObjectURL(url))
   }, [])
@@ -838,20 +862,21 @@ export function useVideoRoom({ navigate, roomId, user }) {
     ), '切换房间片源失败')
   }, [isHost, roomItem, numericRoomId, runMutation])
 
-  const addUrl = useCallback((sourceUrl, title = sourceUrl, catalogId) => runMutation(
+  const addUrl = useCallback((sourceUrl, title = titleFromUrl(sourceUrl), catalogId) => runMutation(
     () => apiClient.post(API_ENDPOINTS.VIDEO_URL_ITEM(numericRoomId), {
       source_url: sourceUrl,
+      append_to_queue: true,
       ...(catalogId ? { catalog_id: catalogId } : {}),
       title,
     }),
     '视频网址添加失败',
   ), [numericRoomId, runMutation])
 
-  const uploadVideo = useCallback((file, appendToQueue = false) => {
+  const uploadVideo = useCallback((file) => {
     const form = new FormData()
     form.append('file', file)
     form.append('title', file.name)
-    form.append('append_to_queue', appendToQueue ? 'true' : 'false')
+    form.append('append_to_queue', 'true')
     setUploadProgress({ active: true, loaded: 0, percent: 0, total: file.size })
     return runMutation(
       () => apiClient.post(API_ENDPOINTS.VIDEO_UPLOAD(numericRoomId), form, {
@@ -873,6 +898,7 @@ export function useVideoRoom({ navigate, roomId, user }) {
     try {
       const fingerprint = await fingerprintLocalVideo(file)
       const response = await apiClient.post(API_ENDPOINTS.VIDEO_LOCAL_ITEM(numericRoomId), {
+        append_to_queue: true,
         file_size: file.size,
         filename: file.name,
         fingerprint,
@@ -883,9 +909,8 @@ export function useVideoRoom({ navigate, roomId, user }) {
       if (localFilesRef.current[item.id]?.url) URL.revokeObjectURL(localFilesRef.current[item.id].url)
       localFilesRef.current[item.id] = { file, fingerprint, url }
       setLocalUrls((previous) => ({ ...previous, [item.id]: url }))
-      announceLocalReady(item)
       await refreshVideoDetail({ quiet: true })
-      setNotice('本地视频已登记，文件内容没有上传')
+      setNotice('')
       return item
     } catch (error) {
       setNotice(detailMessage(error, '本地视频登记失败'))
@@ -893,7 +918,7 @@ export function useVideoRoom({ navigate, roomId, user }) {
     } finally {
       setBusy(false)
     }
-  }, [announceLocalReady, numericRoomId, refreshVideoDetail])
+  }, [numericRoomId, refreshVideoDetail])
 
   const chooseLocalVideo = useCallback(async (item, file) => {
     setBusy(true)
@@ -925,13 +950,18 @@ export function useVideoRoom({ navigate, roomId, user }) {
     return response
   }), [numericRoomId, runMutation])
 
-  const selectItem = useCallback((itemId, autoplay = false) => runMutation(
-    () => apiClient.post(API_ENDPOINTS.VIDEO_SELECT(numericRoomId, itemId), {
-      autoplay,
-      expected_version: latestSnapshotRef.current?.snapshot?.version || 0,
-    }),
-    '视频切换失败',
-  ), [numericRoomId, runMutation])
+  const selectItem = useCallback((itemId, autoplay = false) => {
+    // The user explicitly requested playback from the queue. The browser
+    // still has final say and can reject play() after the server round trip.
+    if (autoplay) playbackUnlockedRef.current = true
+    return runMutation(
+      () => apiClient.post(API_ENDPOINTS.VIDEO_SELECT(numericRoomId, itemId), {
+        autoplay,
+        expected_version: latestSnapshotRef.current?.snapshot?.version || 0,
+      }),
+      '视频切换失败',
+    )
+  }, [numericRoomId, runMutation])
 
   const deleteItem = useCallback((itemId) => runMutation(
     () => apiClient.delete(API_ENDPOINTS.VIDEO_ITEM(numericRoomId, itemId), {

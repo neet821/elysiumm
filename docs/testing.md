@@ -33,7 +33,7 @@ scripts/release-gate.sh
 
 ## 聚焦测试
 
-后端使用 unittest；迁移测试必须验证空库/旧库升级、降级兼容和模型与 Alembic head 一致。当前数据库 head 为 0028_video_room_source。
+后端使用 unittest；迁移测试必须验证空库/旧库升级、降级兼容和模型与 Alembic head 一致。当前数据库 head 为 0029_video_queue_origin。
 
 ~~~bash
 # 发布脚本和配置的快速回归

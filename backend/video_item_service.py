@@ -6,8 +6,6 @@ import math
 import re
 from urllib.parse import urlsplit
 
-from sqlalchemy import func
-
 from kazumi_source import direct_playback_url
 import models
 from video_subtitle_service import _subtitle_payload
@@ -57,6 +55,8 @@ def create_playlist_item(
     height=None,
     availability="available",
     owned_file=False,
+    from_search=None,
+    commit=True,
 ) -> models.VideoPlaylistItem:
     ensure_video_session(db, room)
     if source_type not in VIDEO_SOURCE_TYPES:
@@ -95,8 +95,11 @@ def create_playlist_item(
             raise ValueError(f"视频{label}无效")
 
     last_position = (
-        db.query(func.max(models.VideoPlaylistItem.position))
+        db.query(models.VideoPlaylistItem.position)
         .filter(models.VideoPlaylistItem.room_id == room.id)
+        .order_by(models.VideoPlaylistItem.position.desc())
+        .limit(1)
+        .with_for_update()
         .scalar()
     )
     item = models.VideoPlaylistItem(
@@ -104,6 +107,7 @@ def create_playlist_item(
         position=0 if last_position is None else int(last_position) + 1,
         source_type=source_type,
         source_url=source_url,
+        from_search=from_search,
         storage_path=storage_path,
         original_filename=original_filename,
         title=title.strip(),
@@ -118,6 +122,9 @@ def create_playlist_item(
         created_by=created_by,
     )
     db.add(item)
+    if not commit:
+        db.flush()
+        return item
     db.commit()
     db.refresh(item)
     return item
@@ -187,6 +194,9 @@ def _item_payload(item, *, prefer_kazumi_direct=False) -> dict:
         "room_id": item.room_id,
         "position": item.position,
         "source_type": item.source_type,
+        "from_search": item.source_type == "external" and (
+            item.from_search if item.from_search is not None else bool(direct_playback_url(item.source_url))
+        ),
         "locked_source_name": item.locked_source_name,
         "title": item.title,
         "original_filename": item.original_filename,

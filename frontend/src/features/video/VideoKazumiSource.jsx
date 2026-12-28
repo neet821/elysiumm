@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { AddToQueue } from './VideoQueue.jsx'
 import { API_ENDPOINTS } from '../../config.js'
 import apiClient from '../../utils/request.js'
 import { formatVideoRoomError } from './videoRoomShared.js'
@@ -86,10 +87,10 @@ export default function VideoKazumiSource({ roomId, busy, addUrl }) {
               {road.episodes.map((item, index) => <option key={index} value={index}>{item.title}</option>)}
             </select>
           </div>
-          <button type="button" className={buttonClass} disabled={disabled || !episode}
-            onClick={() => addUrl(episode.url, `${show.title} · ${episode.title}`.slice(0, 255), show.id.includes(':') ? show.id : undefined)}>替换当前视频</button>
         </>
       )}
+      <AddToQueue disabled={disabled || !episode}
+        onClick={() => addUrl(episode.url, `${show.title} · ${episode.title}`.slice(0, 255), show.id)} />
     </div>
   )
 }

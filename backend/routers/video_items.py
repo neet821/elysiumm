@@ -120,6 +120,30 @@ def _remove_paths(paths):
             )
 
 
+def _add_item(db, room, append_to_queue, **values):
+    if not append_to_queue:
+        return video_service.replace_current_video_item(
+            db, room, expected_version=int(room.playback_version or 0), **values
+        )
+    # Serialize position allocation and first selection. A queue-only update
+    # must not clear buffering/local readiness or reset the playback clock.
+    session = video_service.ensure_video_session(db, room)
+    db.refresh(room, with_for_update=True)
+    db.refresh(session, with_for_update=True)
+    item = video_service.create_playlist_item(db, room, commit=False, **values)
+    if session.current_item_id is not None:
+        _touch_room(room)
+        db.commit()
+        return item, None, []
+    if room.playback_version:
+        snapshot = video_service.select_item(
+            db, room, item, expected_version=room.playback_version, autoplay=False
+        )
+    else:
+        snapshot = video_service.initialize_current_item_if_empty(db, room)
+    return item, snapshot, []
+
+
 @router.post("/rooms/{room_id}/items/url", status_code=201)
 async def add_external_video(
     room_id: int,
@@ -129,7 +153,7 @@ async def add_external_video(
 ):
     room = runtime._video_room(db, room_id, current_user, controller=True)
     try:
-        if payload.catalog_id:
+        if payload.catalog_id and ":" in payload.catalog_id:
             # Only an exact entry returned by a fixed catalog can use browser-only delivery.
             try:
                 roads = await video_catalog.episodes(payload.catalog_id)
@@ -140,16 +164,15 @@ async def add_external_video(
             probe = ExternalVideoProbe(payload.source_url, "application/vnd.apple.mpegurl", "hls")
         else:
             probe = await inspect_external_video(payload.source_url)
-        item, snapshot, paths = video_service.replace_current_video_item(
-            db,
-            room,
+        item, snapshot, paths = _add_item(
+            db, room, payload.append_to_queue,
+            from_search=bool(payload.catalog_id),
             created_by=current_user.id,
             source_type="external",
             title=payload.title,
             source_url=probe.resolved_url,
             content_type="application/vnd.apple.mpegurl" if probe.playback_kind == "hls" else probe.content_type,
             file_size=probe.file_size,
-            expected_version=int(room.playback_version or 0),
         )
     except (ExternalMediaError, ValueError) as exc:
         runtime._raise_domain_error(exc)
@@ -164,7 +187,7 @@ async def upload_video_item(
     room_id: int,
     file: UploadFile = File(...),
     title: str | None = Form(default=None),
-    append_to_queue: bool = Form(default=False),
+    append_to_queue: bool = Form(default=True),
     current_user=Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -201,19 +224,7 @@ async def upload_video_item(
             "file_size": size,
             "owned_file": True,
         }
-        if (
-            append_to_queue
-            and video_service.ensure_video_session(db, room).current_item_id
-        ):
-            item, snapshot, paths = (
-                video_service.create_playlist_item(db, room, **kwargs),
-                video_service.current_video_snapshot(db, room),
-                [],
-            )
-        else:
-            item, snapshot, paths = video_service.replace_current_video_item(
-                db, room, expected_version=int(room.playback_version or 0), **kwargs
-            )
+        item, snapshot, paths = _add_item(db, room, append_to_queue, **kwargs)
     except Exception:
         if destination.exists():
             destination.unlink()
@@ -232,9 +243,8 @@ async def add_local_video(
     db: Session = Depends(get_db),
 ):
     room = runtime._video_room(db, room_id, current_user, controller=True)
-    item, snapshot, paths = video_service.replace_current_video_item(
-        db,
-        room,
+    item, snapshot, paths = _add_item(
+        db, room, payload.append_to_queue,
         created_by=current_user.id,
         source_type="legacy_local",
         title=payload.title,
@@ -242,7 +252,6 @@ async def add_local_video(
         file_size=payload.file_size,
         local_fingerprint=payload.fingerprint,
         owned_file=False,
-        expected_version=int(room.playback_version or 0),
     )
     _remove_paths(paths)
     await runtime.broadcast_video_state(db, room, snapshot=snapshot)
