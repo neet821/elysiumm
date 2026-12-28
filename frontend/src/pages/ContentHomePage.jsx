@@ -436,7 +436,8 @@ export function ArticleFlowHome() {
               <X size={19} aria-hidden="true" />
             </button>
           )}
-          <section className={`sidebar-section sidebar-section--records sidebar-section--records-scroll${recordsHaveOverflow ? ' sidebar-section--has-overflow' : ''}`}>
+          <section aria-labelledby="home-records-title" className={`sidebar-section sidebar-section--records sidebar-section--records-scroll${recordsHaveOverflow ? ' sidebar-section--has-overflow' : ''}`}>
+            <h2 id="home-records-title" className="sidebar-caption">记录</h2>
             <div className="sidebar-scroll-viewport sidebar-scroll-viewport--independent sidebar-scroll-viewport--records">
               {records.length > 0
                 ? records.map((item) => <RecordCard key={item.slug} item={item} />)
@@ -444,7 +445,8 @@ export function ArticleFlowHome() {
             </div>
             {recordsHaveOverflow && <span className="sidebar-scroll-cue" aria-hidden="true" />}
           </section>
-          <section className={`sidebar-section sidebar-section--essays${essaysHaveOverflow ? ' sidebar-section--has-overflow' : ''}`}>
+          <section aria-labelledby="home-essays-title" className={`sidebar-section sidebar-section--essays${essaysHaveOverflow ? ' sidebar-section--has-overflow' : ''}`}>
+            <h2 id="home-essays-title" className="sidebar-caption">随笔</h2>
             <div className="sidebar-scroll-viewport sidebar-scroll-viewport--independent sidebar-scroll-viewport--essays">
               {essays.length > 0
                 ? essays.map((item) => <LegacyEssayCard key={item.slug} item={item} markdown={fullEssayBySlug[item.slug]?.markdown} html={fullEssayBySlug[item.slug]?.html} />)

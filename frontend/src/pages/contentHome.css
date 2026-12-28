@@ -801,8 +801,8 @@
     padding-left: 1rem;
   }
   .legacy-old-home--flat .home-sidebar > .sidebar-section + .sidebar-section {
-    border-top: 0;
-    padding-top: 1.25rem;
+    border-top: 1px solid #e8edf2;
+    padding-top: 1rem;
   }
   .legacy-old-home--flat .article-card--featured h2 {
     font-size: clamp(1.9rem, 4vw, 3.6rem);
@@ -1186,7 +1186,7 @@
     padding-bottom: 1rem;
   }
   .legacy-old-home--flat .home-sidebar.home-sidebar--drawer-open > .sidebar-section--essays {
-    border-top: 2px solid var(--border-subtle);
+    border-top: 2px solid #e8edf2;
     padding-top: .9rem;
   }
   .legacy-old-home--flat .home-sidebar.home-sidebar--drawer-open > .sidebar-section--has-overflow {
@@ -1244,10 +1244,23 @@
   }
 }
 
+.legacy-old-home--flat .home-sidebar .sidebar-caption {
+  color: #647486;
+  flex: none;
+  font: 500 .8125rem/1.5 var(--font-interface);
+  letter-spacing: .14em;
+  margin: 0 0 .4rem;
+}
+.legacy-old-home--flat .home-sidebar .essay-card--compact:first-child {
+  border-top: 0;
+  padding-top: .45rem;
+}
+
 /* Desktop keeps the rail in document flow while each rail section scrolls independently. */
 @media (min-width: 801px) {
   .legacy-old-home--flat .home-sidebar {
     align-self: stretch;
+    border-left: 1px solid #e8edf2;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;

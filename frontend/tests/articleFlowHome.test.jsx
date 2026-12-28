@@ -407,7 +407,10 @@ describe('ArticleFlowHome', () => {
     await waitFor(() => expect(screen.getByRole('heading', { name: '文章一' })).toBeInTheDocument())
     expect(container.querySelector('.section-heading')).toBeNull()
     expect(screen.queryByText('文章')).not.toBeInTheDocument()
-    expect(screen.queryByText('随笔')).not.toBeInTheDocument()
+    for (const name of ['记录', '随笔']) {
+      const section = screen.getByRole('region', { name })
+      expect(within(section).getByRole('heading', { name })).toHaveClass('sidebar-caption')
+    }
     expect(screen.queryByText('最近记录')).not.toBeInTheDocument()
     expect(screen.queryByText('照片')).not.toBeInTheDocument()
     expect(container.querySelectorAll('.home-main .article-card')).toHaveLength(3)
