@@ -38,6 +38,22 @@ class CatalogTests(unittest.IsolatedAsyncioTestCase):
             with patch.object(catalog, "_search", AsyncMock(return_value=results)):
                 self.assertEqual(await catalog.alternatives("示例 · 01", ORIGINAL), [])
 
+    async def test_single_feature_matches_in_both_directions_but_not_a_series(self):
+        episodes = [{"title": "第1集", "url": ALT}]
+        async def search(provider, keyword):
+            if provider == "giri":
+                return [{"id": "1", "title": keyword}]
+            if provider == "sina":
+                return [{"id": "sina:2", "title": keyword, "episodes": episodes}]
+            return []
+        roads = [{"name": "简体", "episodes": [{"title": "1080P", "url": ORIGINAL}]}]
+        with patch.object(catalog, "_search", search), patch.object(catalog, "episodes", AsyncMock(return_value=roads)):
+            for label, source in [("1080P", ORIGINAL), ("第1集", ALT)]:
+                rows = await catalog.alternatives("电影 · " + label, source)
+                self.assertEqual([row["url"] for row in rows], [ORIGINAL, ALT])
+            episodes.append({"title": "第2集", "url": ALT+"?2"})
+            self.assertEqual([r["url"] for r in await catalog.alternatives("电影 · 1080P", ORIGINAL)], [ORIGINAL])
+
     async def test_untrusted_hosts_and_catalog_data_are_not_returned(self):
         for url in (ALT.replace(".com/", ".com.invalid/"), ALT.replace("https:", "http:"),
                     ALT.replace(".com/", ".com:8080/"), ALT.replace("play.", "user@play.")):

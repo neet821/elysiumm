@@ -52,6 +52,7 @@ class VideoPlaylistItem(Base):
     position = Column(Integer, default=0, server_default="0", nullable=False)
     source_type = Column(String(20), nullable=False)
     source_url = Column(Text, nullable=True)
+    locked_source_name = Column(String(160), nullable=True)
     storage_path = Column(Text, nullable=True)
     original_filename = Column(String(255), nullable=True)
     title = Column(String(255), nullable=False)

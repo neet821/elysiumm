@@ -401,6 +401,42 @@ class VideoRoutesTest(unittest.TestCase):
             self.assertEqual(self.client.get(path, headers=self.headers(self.member)).status_code, 200)
             lookup.assert_awaited_once_with("示例 · 01", url)
 
+    def test_host_selects_room_source_and_unlocks_without_replacing_the_item(self):
+        self.room.control_mode = "all_members"
+        self.db.commit()
+        url = "https://akua.girigirilove.com/anime/01.m3u8"
+        alt = "https://play.modujx10.com/play/test.m3u8"
+        item = self.create_external("示例 · 1080P", url)
+        root = f"/api/video/rooms/{self.room.id}"
+        path = root + f"/items/{item['id']}/sources"
+        self.db.refresh(self.room)
+        self.room.current_time = 42
+        self.db.commit()
+        version = self.room.playback_version
+        data = {"expected_version": version, "source_url": alt, "restart": True}
+        options = [{"name": "魔都", "url": alt, "label": "第1集"}, {"name": "原版", "url": url, "label": "1080P"}]
+        with patch.object(video_items.video_catalog, "alternatives", return_value=options) as lookup:
+            def put(**changes):
+                return self.client.put(path, headers=self.headers(self.host), json={**data, **changes})
+            self.assertEqual(self.client.put(path, headers=self.headers(self.member), json=data).status_code, 403)
+            lookup.assert_not_called()
+            self.assertEqual(put(source_url=alt+"?unverified").status_code, 400)
+            self.assertEqual(put(expected_version=version+2).status_code, 409)
+            result = put(source_url=url)
+            self.assertEqual(result.status_code, 200, result.text)
+            self.assertEqual(result.json()["snapshot"]["position"], 42)
+            self.assertEqual(put().status_code, 409)
+            result = put(expected_version=version+1).json()
+            self.assertEqual(result["snapshot"]["position"], 0)
+            self.assertEqual(result["snapshot"]["state"], "paused")
+            self.assertEqual(result["session"]["current_item_id"], item["id"])
+            entry = self.client.get(root, headers=self.headers(self.member)).json()["session"]["playlist"][0]
+            self.assertEqual(entry["locked_source_name"], "魔都")
+            self.assertEqual(entry["playback_url"], alt)
+            self.assertEqual(entry["title"], "示例 · 第1集")
+            result = put(source_url=None, expected_version=version+2).json()
+            self.assertIsNone(result["session"]["playlist"][0]["locked_source_name"])
+
     def test_kazumi_cdn_items_are_played_directly_by_room_members(self):
         playlist = "https://akua.girigirilove.com/anime/01.m3u8"
         lookalike = self.create_external(

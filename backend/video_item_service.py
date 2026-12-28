@@ -187,6 +187,7 @@ def _item_payload(item, *, prefer_kazumi_direct=False) -> dict:
         "room_id": item.room_id,
         "position": item.position,
         "source_type": item.source_type,
+        "locked_source_name": item.locked_source_name,
         "title": item.title,
         "original_filename": item.original_filename,
         "content_type": item.content_type,

@@ -213,7 +213,7 @@ export default function VideoStage({ roomState }) {
             <span data-testid="local-video-source">
               {sourceStatus.name}
               {sourceStatus.selected && ` · ${sourceStatus.selected.mbps.toFixed(1)} Mbps`}
-              {sourceStatus.probing ? ' · 测速中' : sourceStatus.backups > 0
+              {sourceStatus.locked ? ' · 房主指定' : sourceStatus.probing ? ' · 测速中' : sourceStatus.backups > 0
                 ? ` · ${sourceStatus.backups} 条备用线路` : ' · 暂无匹配的备用线路'}
             </span>
           )}

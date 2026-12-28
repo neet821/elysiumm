@@ -206,6 +206,7 @@ class AlembicMigrationsTest(unittest.TestCase):
                 column["name"] for column in inspector.get_columns("video_playlist_items")
             }
             self.assertIn("local_fingerprint", video_columns)
+            self.assertIn("locked_source_name", video_columns)
             room_column_types = {
                 column["name"]: column["type"]
                 for column in inspector.get_columns("sync_rooms")
@@ -301,7 +302,7 @@ class AlembicMigrationsTest(unittest.TestCase):
                 )
                 self.assertEqual(
                     connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one(),
-                    "0027_tus_upload_reservations",
+                    "0028_video_room_source",
                 )
             self.assertIn("user_playlists", inspect(engine).get_table_names())
             engine.dispose()
@@ -320,7 +321,7 @@ class AlembicMigrationsTest(unittest.TestCase):
             }
             engine.dispose()
 
-            self.run_alembic(database_url, "upgrade", "head")
+            self.run_alembic(database_url, "upgrade", "0027_tus_upload_reservations")
 
             engine = create_engine(database_url)
             after_inspector = inspect(engine)

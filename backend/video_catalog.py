@@ -157,6 +157,10 @@ def _key(value):
     return "".join(value.casefold().split())
 
 
+def _feature(label):
+    return bool(re.fullmatch(r"(?:480p|720p|1080p|2160p|4k|正片|全集|高清|HD|BD)", label.strip(), re.I))
+
+
 async def _matching(provider, title, number):
     rows = [row for row in await _search(provider, title) if _key(row["title"]) == _key(title)]
     if len(rows) != 1:
@@ -166,16 +170,20 @@ async def _matching(provider, title, number):
         {"name": PROVIDERS[provider][0], "episodes": row["episodes"]}]
     result = []
     for road in roads[:6]:
-        matches = [e for e in road["episodes"] if _number(e["title"]) == number]
+        entries = road["episodes"]
+        matches = [e for e in entries if _number(e["title"]) == number]
+        if number == 1 and len(entries) == 1 and _feature(entries[0]["title"]):
+            matches = entries
         if len(matches) == 1 and kazumi.direct_playback_url(matches[0]["url"]):
             name = ("giriGiriLove · " if provider == "giri" else "") + road["name"]
-            result.append({"url": matches[0]["url"], "name": name, "year": row.get("year")})
+            result.append({"url": matches[0]["url"], "name": name, "year": row.get("year"),
+                           "label": matches[0]["title"], "single": len(entries) == 1})
     return result
 
 
 async def alternatives(item_title, url):
     title, sep, label = item_title.rpartition(" · ")
-    number = _number(label)
+    number = 1 if _feature(label) else _number(label)
     if not sep or not title or len(title) > 100 or not number or not kazumi.direct_playback_url(url):
         return []
     groups = await asyncio.gather(*(_matching(p, title, number) for p in ("giri", *PROVIDERS)),
@@ -184,5 +192,11 @@ async def alternatives(item_title, url):
     # A user-supplied title alone cannot authorize pairing unrelated URLs.
     if url not in found:
         return []
-    year = found[url]["year"]
-    return [r for r in found.values() if not year or not r["year"] or r["year"] == year]
+    original = found[url]
+    if _feature(label) and (not original["single"] or original["label"].casefold() != label.casefold()):
+        return []
+    year = original["year"]
+    return [r for r in found.values()
+            if (not year or not r["year"] or r["year"] == year)
+            and (not (_feature(original["label"]) or _feature(r["label"])) or
+                 (original["single"] and r["single"]))]

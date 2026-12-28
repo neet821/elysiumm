@@ -11,7 +11,7 @@
 
 ## 2. 数据、迁移和恢复
 
-- [ ] 数据库迁移从当前状态可达 0027_tus_upload_reservations，且 head、模型和迁移无漂移；不把 0025 当当前 head。
+- [ ] 数据库迁移从当前状态可达 0028_video_room_source，且 head、模型和迁移无漂移；不把 0025 当当前 head。
 - [ ] 发布前完成与目标环境匹配的备份、摘要校验和恢复目标记录；生产恢复须有批准窗口。
 - [ ] 外置基线位于 /srv/backups/elysium/baseline/<baseline-id>/，是自包含、可校验且不回指旧 checkout 的副本。
 - [ ] 临时 SQLite 恢复演练覆盖迁移、marker、备份、修改、恢复、完整性和清理；生产/预发布演练另外记录隔离、健康、认证和 Socket.IO 结果。

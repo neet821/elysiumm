@@ -11,11 +11,12 @@ export function rankedSources(results, duration, rejected) {
 
 // Keep selection private to this player. The server item, version and selected
 // subtitles stay canonical even if two members use different delivery URLs.
-export function useVideoSources(roomId, item, video, latest) {
+export function useVideoSources(roomId, item, video, latest, isHost = false) {
   const id = item?.id
   const url = item?.source_type === 'external' && isCatalogUrl(item.playback_url)
     ? item.playback_url : null
-  const key = url ? JSON.stringify([roomId, id, url]) : null
+  const locked = item?.locked_source_name || null
+  const key = url ? JSON.stringify([roomId, id, url, locked, isHost]) : null
   const [view, setView] = useState(null)
   const control = useRef(null)
   const duration = Number(item?.duration_seconds) || 0
@@ -23,11 +24,16 @@ export function useVideoSources(roomId, item, video, latest) {
 
   useEffect(() => {
     if (!key || !video) return undefined
+    if (locked && !isHost) {
+      setView({ key, active: url, name: locked, locked, probing: false, backups: 0 })
+      return undefined
+    }
     const abort = new AbortController()
     const { signal } = abort
     const rejected = new Set()
     let active = url
-    let originalName = '原线路'
+    let originalName = locked || '原线路'
+    let catalog = []
     let reference = 0
     const results = []
     let probing = true
@@ -48,7 +54,7 @@ export function useVideoSources(roomId, item, video, latest) {
       const paused = latest.current?.snapshot.state === 'paused'
       // Prefer the fastest measured equivalent before play, never interrupt
       // healthy playback just because another link was slightly faster.
-      if (best && best.url !== active && (pendingFailure ||
+      if (!locked && best && best.url !== active && (pendingFailure ||
         (!probing && paused && !rejected.size && best.score && (!current || best.score > current.score * 1.5)))) {
         if (pendingFailure) rejected.add(active)
         active = best.url
@@ -57,13 +63,18 @@ export function useVideoSources(roomId, item, video, latest) {
         waits = []
       }
       const selected = results.find(r => r.url === active)
-      const name = selected?.name || originalName
-      if (!signal.aborted) setView({ key, active, selected, name, probing,
+      const name = locked || selected?.name || originalName
+      const options = catalog.map(row => {
+        const sample = results.find(r => r.url === row.url)
+        const compatible = reference > 0 && Math.abs(sample?.duration - reference) <= 0.75
+        return { ...row, duration: sample?.duration, restart: row.url !== url && !compatible }
+      })
+      if (!signal.aborted) setView({ key, active, selected, name, probing, locked, options, canonical: url,
         backups: choices.filter(r => r.url !== active && !rejected.has(r.url)).length })
     }
     const controller = {
       fail() {
-        if (signal.aborted) return false
+        if (locked || signal.aborted) return false
         const previous = active
         if (pendingFailure) return false
         pendingFailure = true
@@ -116,7 +127,9 @@ export function useVideoSources(roomId, item, video, latest) {
       update()
       const { data } = await apiClient.get(API_ENDPOINTS.VIDEO_ROOM(roomId) + '/items/' + id + '/sources', { signal })
       if (signal.aborted || !Array.isArray(data)) return
-      const candidates = data.filter(r => isCatalogUrl(r.url)).slice(0, 6)
+      catalog = data.filter(r => isCatalogUrl(r.url))
+      const candidates = catalog.slice(0, 6)
+      update()
       if (!candidates.some(r => r.url === url)) candidates.unshift({ name: '原线路', url })
       originalName = candidates.find(r => r.url === url)?.name || '原线路'
       const queue = [...candidates]
@@ -156,7 +169,7 @@ export function useVideoSources(roomId, item, video, latest) {
       video.removeEventListener('waiting', waiting)
       video.removeEventListener('playing', playing)
     }
-  }, [key, roomId, id, url, video, latest])
+  }, [key, roomId, id, url, video, latest, locked, isHost])
 
   useEffect(() => { control.current?.duration(duration) }, [duration, key, video])
   const status = key && view?.key === key ? view : null

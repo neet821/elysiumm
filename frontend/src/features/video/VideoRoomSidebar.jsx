@@ -12,6 +12,45 @@ function formatBytes(value) {
 }
 
 
+function RoomSourcePicker({ status, busy, choose }) {
+  const current = status.locked ? status.canonical : ''
+  const [value, setValue] = useState(current)
+  const options = status.options || []
+  if (!options.length && !status.locked) return null
+  const choice = options.find(row => row.url === value)
+  const restart = choice?.restart && !status.probing
+  const measuring = choice?.restart && status.probing
+  return (
+    <div className="mb-3 grid min-w-0 gap-2 text-xs">
+      <label className="grid min-w-0 gap-1">
+        房间片源
+        <select aria-label="房间片源" className="w-full min-w-0 rounded-lg border border-slate-300 bg-transparent px-2 py-2 dark:border-slate-600"
+          value={value} disabled={busy} onChange={event => setValue(event.target.value)}>
+          <option value="">自动（每人独立测速）</option>
+          {current && !options.some(row => row.url === current) && <option value={current}>{status.locked}</option>}
+          {options.map(row => <option key={row.url} value={row.url}>
+            {row.name}{row.duration ? ' · ' + Math.floor(row.duration / 60) + '分' + Math.floor(row.duration % 60) + '秒' : ''}
+          </option>)}
+        </select>
+      </label>
+      {value !== current && (
+        <>
+          <p className="leading-5 text-slate-500 dark:text-slate-400">
+            {!value ? '每个人可按自己的网速自动换源。' : measuring ? '正在核对视频时长…'
+              : restart ? '时长不一致或无法核实。切换后全房会暂停，进度归零。'
+                : '全房将使用这条线路，保留播放进度，停止自动换源。'}
+          </p>
+          <button type="button" className="rounded-lg border px-2 py-2 disabled:opacity-40"
+            disabled={busy || Boolean(measuring) || Boolean(value && !choice)}
+            onClick={() => choose(choice)}>
+            {!value ? '恢复自动选源' : restart ? '确认切换并从头开始' : '全房切换片源'}
+          </button>
+        </>
+      )}
+    </div>
+  )
+}
+
 export default function VideoRoomSidebar({ roomState }) {
   const {
     addUrl,
@@ -57,6 +96,10 @@ export default function VideoRoomSidebar({ roomState }) {
     <aside className="grid min-w-0 grid-cols-1 gap-4 xl:grid-rows-[auto_auto_1fr]">
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
         <h2 className="mb-3 flex items-center gap-2 font-semibold"><Film size={18} />当前视频</h2>
+        {isHost && roomState.sourceStatus && (
+          <RoomSourcePicker key={roomState.sourceStatus.key} status={roomState.sourceStatus}
+            busy={busy} choose={roomState.chooseRoomSource} />
+        )}
         {canControl && (
           <div className="mb-4 grid grid-cols-1 gap-2">
             <div className="grid grid-cols-2 gap-1 sm:grid-cols-4" aria-label="视频来源方式">
