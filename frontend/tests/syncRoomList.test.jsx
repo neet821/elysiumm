@@ -134,10 +134,10 @@ describe('同步房间列表', () => {
     })
 
     expect(screen.queryByRole('heading', { name: '听歌房不应出现在这里' })).not.toBeInTheDocument()
-    expect(screen.getByText('所有活跃房间 (2)')).toBeInTheDocument()
+    expect(screen.getByText('全部房间 (2)')).toBeInTheDocument()
   })
 
-  it('让删除按钮位于右上角装饰层之上', async () => {
+  it('自己的房间只出现一次，并保留删除按钮', async () => {
     mocks.api.get.mockResolvedValue({
       data: [
         {
@@ -166,6 +166,7 @@ describe('同步房间列表', () => {
       await Promise.resolve()
     })
 
+    expect(screen.getByText('我的房间')).toBeInTheDocument()
     expect(screen.getByTitle('删除房间')).toHaveClass('relative', 'z-10')
   })
 
@@ -248,7 +249,7 @@ describe('同步房间列表', () => {
       await Promise.resolve()
     })
 
-    expect(screen.getByText('未锁定 · 空房间会自动删除')).toBeInTheDocument()
+    expect(screen.getByText('空房 10 分钟后自动关闭')).toBeInTheDocument()
   })
 
   it('管理员可以在普通房间列表删除其他人的房间', async () => {

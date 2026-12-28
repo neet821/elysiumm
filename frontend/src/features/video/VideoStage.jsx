@@ -101,7 +101,7 @@ export default function VideoStage({ roomState }) {
           />
         ) : (
           <div className="flex h-full items-center justify-center px-6 text-center text-sm text-slate-400">
-            {currentItem?.source_type === 'legacy_local' ? '请先选择房间要求的本地视频，文件不会上传。' : '当前还没有视频，请先选择一个视频来源。'}
+            {currentItem?.source_type === 'legacy_local' ? '请先选择房间要求的本地视频，文件不会上传。' : canControl ? '选择片源开始播放' : '等房主选片'}
           </div>
         )}
         {bufferingCount > 0 && (

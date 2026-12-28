@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Film, Link2, Settings, Upload } from 'lucide-react'
+import { Film, Link2, Monitor, Search, Settings, Upload } from 'lucide-react'
 import VideoKazumiSource from './VideoKazumiSource.jsx'
 
 
@@ -102,9 +102,11 @@ export default function VideoRoomSidebar({ roomState }) {
         )}
         {canControl && (
           <div className="mb-4 grid grid-cols-1 gap-2">
-            <div className="grid grid-cols-2 gap-1 sm:grid-cols-4" aria-label="视频来源方式">
-              {[["url", "网络地址"], ["kazumi", "Kazumi"], ["upload", "上传视频"], ["local", "本地同步"]].map(([value, label]) => (
-                <button key={value} aria-pressed={sourceMode === value} type="button" className={`border px-2 py-2 text-xs ${sourceMode === value ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/30 dark:text-sky-200' : 'border-slate-200 dark:border-slate-700'}`} onClick={() => setSourceMode(value)}>{label}</button>
+            <div className="source-modes" role="group" aria-label="视频来源方式">
+              {[["url", "网络地址", Link2], ["kazumi", "Kazumi", Search], ["upload", "上传视频", Upload], ["local", "本地同步", Monitor]].map(([value, label, Icon]) => (
+                <button key={value} aria-pressed={sourceMode === value} type="button" onClick={() => setSourceMode(value)}>
+                  <Icon size={16} aria-hidden="true" />{label}
+                </button>
               ))}
             </div>
             {sourceMode === 'kazumi' && <VideoKazumiSource
@@ -114,7 +116,6 @@ export default function VideoRoomSidebar({ roomState }) {
               addUrl={addUrl}
             />}
             {sourceMode === 'url' && <label className="text-xs text-slate-600 dark:text-slate-300">
-              视频网址
               <input
                 aria-label="视频网址"
                 value={url}
@@ -153,18 +154,19 @@ export default function VideoRoomSidebar({ roomState }) {
                 {uploadQueue.map((item, index) => <div className="flex justify-between gap-2" key={`${item.name}-${index}`}><span className="truncate">{index + 1}. {item.name}</span><span className="shrink-0 text-slate-500">{item.state}</span></div>)}
               </div>
             )}
-            {session.playlist.length > 0 && (
-              <div className="grid max-h-60 grid-cols-1 gap-1 overflow-y-auto rounded-lg border border-slate-200 p-2 text-xs dark:border-slate-700" aria-label="视频选集">
+            {session.playlist.some(item => item.id !== session.current_item_id) && (
+              <div className="episode-list grid max-h-60 grid-cols-1 overflow-y-auto text-xs" aria-label="视频选集">
                 {session.playlist.map((item, index) => (
                   <button
                     type="button"
                     key={item.id}
+                    aria-current={item.id === session.current_item_id ? "true" : undefined}
                     onClick={() => selectItem(item.id, true)}
                     disabled={busy || item.id === session.current_item_id}
                     className={`flex items-center justify-between gap-2 rounded px-2 py-2 text-left ${item.id === session.current_item_id ? 'bg-sky-100 text-sky-800 dark:bg-sky-950/50 dark:text-sky-200' : 'hover:bg-slate-100 dark:hover:bg-slate-800'}`}
                   >
                     <span className="truncate">第 {index + 1} 集 · {item.title}</span>
-                    <span className="shrink-0">{item.id === session.current_item_id ? '播放中' : '播放'}</span>
+                    <span className="shrink-0">{item.id === session.current_item_id ? '当前' : '播放'}</span>
                   </button>
                 ))}
               </div>
@@ -193,7 +195,7 @@ export default function VideoRoomSidebar({ roomState }) {
               <Film size={16} /> 登记本地视频
               <input className="sr-only" type="file" accept="video/*,.mkv,.m4v,.mov,.ogv" disabled={busy} onChange={(event) => event.target.files?.[0] && addLocalVideo(event.target.files[0])} />
             </label>}
-            {sourceMode === 'local' && <p className="text-[11px] leading-5 text-slate-500">只登记文件指纹，文件内容不会上传。其他成员需要各自选择同一个文件。</p>}
+            {sourceMode === 'local' && <p className="text-[11px] leading-5 text-slate-500">每个人都要选择同一份视频。只上传文件指纹，视频留在本机。</p>}
           </div>
         )}
         {currentItem?.source_type === 'legacy_local' && !currentItem.playback_url && (
@@ -202,19 +204,17 @@ export default function VideoRoomSidebar({ roomState }) {
             <input className="sr-only" type="file" accept="video/*,.mkv,.m4v,.mov,.ogv" disabled={busy} onChange={(event) => event.target.files?.[0] && chooseLocalVideo(currentItem, event.target.files[0])} />
           </label>
         )}
-        {currentItem ? (
-          <div className="rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm dark:border-sky-900 dark:bg-sky-950/30">
+        {currentItem && (
+          <div className="border-t border-slate-200 pt-3 text-sm">
             <p className="truncate font-medium text-slate-800 dark:text-slate-100">{currentItem.title}</p>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
               {currentItem.source_type === 'legacy_local' ? '本地同步播放' : currentItem.source_type === 'upload' ? '服务器上传视频' : currentItem.playback_kind === 'hls' ? 'HLS 流媒体' : '网络视频'}
             </p>
           </div>
-        ) : (
-          <p className="rounded-xl border border-dashed border-slate-300 px-3 py-4 text-sm text-slate-500 dark:border-slate-700">还没有当前视频，请先选择一个视频来源。</p>
         )}
         {canControl && currentItem && (
           <div className="mt-4 border-t border-slate-200 pt-3 dark:border-slate-700">
-            <p className="mb-2 text-xs font-medium">为当前视频添加字幕</p>
+            <p className="mb-2 text-xs font-medium">添加字幕</p>
             <div className="grid grid-cols-2 gap-2">
               <input aria-label="字幕名称" value={subtitleLabel} onChange={(event) => setSubtitleLabel(event.target.value)} className="rounded-lg border border-slate-300 bg-transparent px-2 py-1 text-xs dark:border-slate-600" />
               <input aria-label="字幕语言" value={subtitleLanguage} onChange={(event) => setSubtitleLanguage(event.target.value)} className="rounded-lg border border-slate-300 bg-transparent px-2 py-1 text-xs dark:border-slate-600" />
