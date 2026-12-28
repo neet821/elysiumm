@@ -106,11 +106,17 @@ function RecordTypeIcon({ type }) {
 }
 
 function LegacyArticleCard({ item }) {
+  const cover = coverUrl(item)
+  const [failedCover, setFailedCover] = useState('')
   return (
     <article className="article-card article-card--featured">
       <div className="article-card-info">
         <h2><Link to={articleHref(item)}>{item.title}</Link></h2>
-        {item.cover && <div className="article-card-cover article-card-cover--centered article-card-cover--compact"><img src={coverUrl(item)} alt={item.title} loading="lazy" /></div>}
+        {cover && cover !== failedCover && (
+          <div className="article-card-cover article-card-cover--centered article-card-cover--compact">
+            <img src={cover} alt={item.title} loading="lazy" onError={() => setFailedCover(cover)} />
+          </div>
+        )}
         <div className="article-card-preview">
           {item.excerpt && <MarkdownContent markdown={item.excerpt} className="article-card-preview-body" />}
           <time className="article-card-preview-time">{formatWritingDate(item.createdAt || item.date || item.updatedAt)}</time>

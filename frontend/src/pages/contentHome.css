@@ -546,8 +546,9 @@
     width: clamp(3.5rem, 7vw, 5.5rem);
   }
   .home-nav--global .home-nav__identity-icon {
-    border: 1px solid #bbb;
-    border-radius: 0;
+    box-sizing: content-box;
+    color: var(--ink-blue);
+    background: var(--ink-wash);
     padding: .75rem;
   }
   .home-nav--global .home-nav__identity-name {
@@ -597,14 +598,14 @@
   }
   .home-nav--global .home-nav__action:hover,
   .home-nav--global .home-nav__action:focus-visible {
-    background: #f0f0f0;
-    border-color: #bbb;
+    background: var(--ink-wash);
+    border-color: transparent;
   }
   .home-nav--global .home-nav__action--active,
   .home-nav--global .home-nav__action--active:hover,
   .home-nav--global .home-nav__action--active:focus-visible {
-    background: #111;
-    border-color: #111;
+    background: var(--ink-blue);
+    border-color: var(--ink-blue);
     color: #fff;
   }
   .home-nav--global .home-nav__action--live-active,
@@ -671,13 +672,17 @@
   font-family: var(--home-body-font);
 }
 .legacy-old-home--flat .article-card-info h2 a {
-  color: #1a1a1a;
+  color: #18232f;
   text-decoration: none;
-  transition: color 160ms ease;
+  background: linear-gradient(currentColor, currentColor) left bottom / 0 2px no-repeat;
+  padding-bottom: .08em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 .legacy-old-home--flat .article-card-info h2 a:hover,
 .legacy-old-home--flat .article-card-info h2 a:focus-visible {
-  color: #007acc;
+  color: var(--ink-blue);
+  background-size: 100% 2px;
   text-decoration: none;
 }
 .legacy-old-home--flat .essay-body a {
@@ -699,8 +704,9 @@
 }
 .legacy-old-home--flat .home-sidebar .essay-card--compact {
   background: #fff;
-  border: 1px solid #d1d1d1;
-  box-shadow: 0 3px 0 rgba(26, 26, 26, .08);
+  border: 0;
+  border-top: 1px solid var(--ink-rule);
+  box-shadow: none;
   padding: .85rem .8rem 1rem;
 }
 .legacy-old-home--flat .home-sidebar .essay-card--compact + .essay-card--compact { margin-top: .75rem; }
@@ -832,9 +838,10 @@
   width: 100%;
 }
 .legacy-old-home--flat .article-card-preview-time {
-  color: var(--text-muted);
+  color: #566a80;
   display: block;
-  font-size: 11px;
+  font-size: .8125rem;
+  font-variant-numeric: tabular-nums;
   margin-top: .45rem;
   text-align: right;
 }
@@ -915,10 +922,10 @@
 .legacy-old-home--flat .home-pagination a,
 .legacy-old-home--flat .home-pagination span {
   align-items: center;
-  border: 1px solid #bbb;
+  border: 1px solid transparent;
   color: #111;
   display: inline-flex;
-  font-size: .78rem;
+  font-size: .84rem;
   justify-content: center;
   min-height: 2.2rem;
   min-width: 2.2rem;
@@ -928,7 +935,7 @@
 .legacy-old-home--flat .home-pagination a:hover,
 .legacy-old-home--flat .home-pagination a:focus-visible,
 .legacy-old-home--flat .home-pagination a[aria-current='page'] {
-  background: #111;
+  background: var(--ink-blue);
   color: #fff;
 }
 .legacy-old-home--flat .home-pagination .home-pagination__disabled {
@@ -1420,9 +1427,8 @@
 .legacy-old-home:not(.legacy-old-home--flat) .back-link {
   align-items: center;
   background: #fff;
-  border: 2px solid #252a30;
-  box-shadow: 0 1px 0 rgb(0 0 0 / 8%);
-  color: #111;
+  border: 1px solid var(--ink-rule);
+  color: var(--ink-blue);
   display: inline-flex;
   font-size: 1.75rem;
   height: 3.25rem;
@@ -1435,8 +1441,8 @@
 }
 .legacy-old-home:not(.legacy-old-home--flat) .back-link:hover,
 .legacy-old-home:not(.legacy-old-home--flat) .back-link:focus-visible {
-  background: #111;
-  border-color: #111;
+  background: var(--ink-blue);
+  border-color: var(--ink-blue);
   color: #fff;
   text-decoration: none;
 }
@@ -1451,8 +1457,9 @@
 
 /* Keep the article area visually together so the wide canvas does not read as empty. */
 .legacy-old-home--flat .articles-section {
-  background: #fafbfc;
-  border: 1px solid #e4e7eb;
+  background: #fff;
+  border: 1px solid transparent;
+  border-top: 2px solid var(--ink-blue);
   box-sizing: border-box;
   max-width: none;
   padding: 0 clamp(1rem, 3vw, 2.5rem) 2rem;
@@ -1462,8 +1469,6 @@
   max-width: 1080px;
 }
 .legacy-old-home--flat .articles-section__end-cap {
-  background: #f5f6f7;
-  border-block: 1px solid #e1e4e8;
   height: 1.1rem;
   margin: 2.5rem calc(-1 * clamp(1rem, 3vw, 2.5rem)) -2rem;
 }
@@ -1771,4 +1776,58 @@
   display: block;
   max-width: 100%;
   overflow-x: auto;
+}
+
+.app-shell__main > .state[aria-busy="true"] {
+  color: var(--ink-blue);
+  padding: clamp(2rem, 6vw, 5rem) 4vw;
+  font-size: .9rem;
+}
+.app-shell__main > .state[aria-busy="true"]::before {
+  content: "";
+  display: block;
+  width: 3rem;
+  height: 2px;
+  background: currentColor;
+  margin-bottom: .8rem;
+  transform-origin: left;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .app-shell__main > .state[aria-busy="true"]::before {
+    animation: reading-line 900ms ease-in-out infinite alternate;
+  }
+  .legacy-old-home--flat .article-card-info h2 a {
+    transition: background-size 220ms var(--ease-standard), color 160ms ease;
+  }
+  .legacy-old-home--flat .home-pagination a {
+    transition: color 140ms ease, background-color 140ms ease;
+  }
+  .legacy-old-home .reader-header,
+  .legacy-old-home--flat .articles-section {
+    animation: writing-in 220ms var(--ease-standard);
+  }
+  @media (max-width: 1100px) {
+    .legacy-old-home--flat .home-sidebar--drawer-open {
+      animation: sidebar-in 190ms var(--ease-standard);
+    }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .home-nav--global .home-nav__action svg,
+    .legacy-old-home .back-link {
+      transition: translate 170ms var(--ease-standard), background-color 160ms ease, color 160ms ease;
+    }
+    .home-nav--global .home-nav__action:not(.home-nav__action--active):hover svg { translate: 2px 0; }
+    .legacy-old-home .back-link:hover { translate: -3px 0; }
+  }
+}
+@keyframes reading-line {
+  from { transform: scaleX(.25); opacity: .5; }
+  to { transform: scaleX(1); opacity: 1; }
+}
+@keyframes writing-in {
+  from { opacity: .55; translate: 0 4px; }
+}
+@keyframes sidebar-in {
+  from { opacity: .6; translate: -12px 0; }
 }

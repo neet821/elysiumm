@@ -1,5 +1,5 @@
 import fs from 'node:fs'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -167,6 +167,9 @@ describe('ArticleFlowHome', () => {
     expect(container.querySelector('.legacy-old-home')).toHaveClass('legacy-old-home--flat')
     expect(container.querySelector('.article-card')).toHaveClass('article-card--featured')
     expect(container.querySelector('.article-card-cover')).toHaveClass('article-card-cover--centered', 'article-card-cover--compact')
+    fireEvent.error(container.querySelector('.article-card-cover img'))
+    expect(container.querySelector('.article-card-cover')).toBeNull()
+    expect(screen.getByRole('link', { name: '大标题文章' })).toBeInTheDocument()
     expect(container.querySelector('.article-card-preview')).toHaveTextContent('文章预览')
     expect(container.querySelector('.article-card-preview-time')).toHaveTextContent('August 24, 2026')
     expect(container.querySelector('.articles-section__end-cap')).toHaveAttribute('aria-hidden', 'true')

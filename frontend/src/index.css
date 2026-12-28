@@ -4412,6 +4412,9 @@ body:has(.app-shell--home)::before {
 
 /* Plain service presentation: the 3D room keeps its own visual system. */
 :root {
+  --ink-blue: #203e61;
+  --ink-wash: #eef3f8;
+  --ink-rule: #d8dfe7;
   --surface-page: #fff;
   --surface-card: #fff;
   --surface-card-muted: #f7f7f7;
@@ -5704,5 +5707,53 @@ body:has(.app-shell--home)::before {
   .video-controls > div {
     grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto;
     grid-template-areas: "play seek seek seek full" "volume volume speed subs subs";
+  }
+}
+
+/* Keep form and playback feedback local to the public pages. */
+.service-shell .auth-page > :is(section, div) {
+  border-color: var(--ink-rule);
+  border-top: 2px solid var(--ink-blue);
+}
+.service-shell .auth-page button[type="button"] {
+  background: transparent;
+  border: 0;
+  color: var(--ink-blue);
+  padding: .4rem;
+}
+.service-shell .auth-page button[type="submit"],
+.service-shell .room-lobby .room-action,
+.service-shell .video-sidebar button[aria-pressed="true"],
+.service-shell .video-controls button:first-child {
+  background: var(--ink-blue);
+  border-color: var(--ink-blue);
+  color: white;
+}
+.service-shell :is(.auth-page, .video-sidebar, .room-lobby, .video-controls) :is(input:not([type="range"]), select, textarea) {
+  border-color: #a9b5c2 !important;
+}
+.service-shell :is(.auth-page, .video-sidebar, .room-lobby, .video-controls) :is(input, select, button, textarea):focus-visible {
+  outline: 2px solid #396c9c;
+  outline-offset: 2px;
+}
+.video-controls input[type="range"] { accent-color: var(--ink-blue); }
+.video-controls .video-seek { font-variant-numeric: tabular-nums; }
+
+@media (hover: hover) and (pointer: fine) {
+  .service-shell .auth-page button[type="submit"]:enabled:hover,
+  .service-shell .room-lobby .room-action:enabled:hover,
+  .service-shell .video-controls button:first-child:enabled:hover {
+    background: #305a83;
+  }
+  .service-shell .video-sidebar button[aria-pressed="false"]:hover {
+    background: var(--ink-wash);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .service-shell :is(.auth-page, .video-sidebar, .room-lobby, .video-controls) button {
+    transition: background-color 150ms ease, color 150ms ease, scale 110ms var(--ease-standard) !important;
+  }
+  .service-shell :is(.auth-page, .video-sidebar, .room-lobby, .video-controls) button:enabled:active {
+    scale: .98;
   }
 }
