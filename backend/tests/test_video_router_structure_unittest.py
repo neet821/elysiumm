@@ -16,6 +16,7 @@ from routers import video as video_router  # noqa: E402
 
 
 EXPECTED_ROUTES = {
+    ("PUT", "/api/video/rooms/{room_id}/items/{item_id}/sources", 200),
     ("GET", "/api/video/rooms/{room_id}/items/{item_id}/sources", 200),
     ("GET", "/api/video/rooms/{room_id}", 200),
     ("GET", "/api/video/rooms/{room_id}/snapshot", 200),
@@ -38,6 +39,7 @@ EXPECTED_ROUTES = {
 }
 
 EXPECTED_ENDPOINT_MODULES = {
+    "set_video_source": "routers.video_items",
     "get_video_sources": "routers.video_items",
     "get_video_room": "routers.video_rooms",
     "get_video_snapshot": "routers.video_rooms",

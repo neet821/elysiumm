@@ -1,5 +1,6 @@
 from pathlib import Path
 import uuid
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from sqlalchemy.orm import Session
@@ -9,6 +10,7 @@ import video_catalog
 import room_core
 import video_runtime as runtime
 import video_service
+from video_service_common import _project_legacy_video_fields, _touch_room
 from database import get_db
 from dependencies import get_current_user
 from external_media import ExternalMediaError, ExternalVideoProbe, probe_external_video
@@ -54,6 +56,57 @@ async def get_video_sources(
     if not item or item.source_type != "external":
         raise HTTPException(404, "视频不存在")
     return await video_catalog.alternatives(item.title, item.source_url)
+
+
+@router.put("/rooms/{room_id}/items/{item_id}/sources")
+async def set_video_source(
+    room_id: int, item_id: int, payload: runtime.RoomSourceChoice,
+    current_user=Depends(get_current_user), db: Session = Depends(get_db),
+):
+    room, item = runtime._controller_item(db, room_id, item_id, current_user)
+    if room.host_user_id != current_user.id:
+        raise HTTPException(403, "只有房主能指定房间片源")
+    original = item.source_url
+    if item.source_type != "external" or not kazumi_source.direct_playback_url(original):
+        raise HTTPException(400, "当前视频不支持选择片源")
+    selected = None
+    if payload.source_url is not None:
+        # Do not accept an arbitrary URL, label or provider from the client.
+        options = await video_catalog.alternatives(item.title, original)
+        selected = next((opt for opt in options if opt["url"] == payload.source_url), None)
+        if not selected:
+            raise HTTPException(400, "未找到这条线路，请刷新后重试")
+
+    # Recheck the host, current item and version after the catalog round trip.
+    db.refresh(room, with_for_update=True)
+    if room.host_user_id != current_user.id or room.is_deleted:
+        raise HTTPException(403, "房主已变更，请刷新房间")
+    session = db.get(runtime.models.VideoSession, room_id, populate_existing=True, with_for_update=True)
+    if not session or session.current_item_id != item_id or room.playback_version != payload.expected_version:
+        raise HTTPException(409, "房间已更新，请重新选择片源")
+    db.refresh(item, with_for_update=True)
+    if item.source_url != original or item.availability != "available":
+        raise HTTPException(409, "当前视频已变更，请刷新房间")
+    item.locked_source_name = selected["name"] if selected else None
+    if selected and selected["url"] != original:
+        item.source_url = selected["url"]
+        item.title = item.title.rpartition(" · ")[0] + " · " + selected["label"]
+        item.content_type = ("application/vnd.apple.mpegurl"
+                             if urlsplit(item.source_url).path.lower().endswith(".m3u8") else "video/mp4")
+        item.file_size = item.width = item.height = None
+        if payload.restart:
+            item.duration_seconds = None
+            session.selected_subtitle_id = None
+            room.current_time = 0
+            room.is_playing = False
+            room.playback_started_at_server_ms = 0
+        _project_legacy_video_fields(room, item)
+    room.playback_version += 1
+    _touch_room(room)
+    db.commit()
+    snapshot = video_service.current_video_snapshot(db, room)
+    await runtime.broadcast_video_state(db, room, snapshot=snapshot)
+    return runtime._snapshot_result(db, room, current_user, snapshot)
 
 
 def _remove_paths(paths):

@@ -111,8 +111,9 @@ export function useVideoRoom({ navigate, roomId, user }) {
     if (!item || item.source_type !== 'legacy_local') return item
     return { ...item, playback_url: localUrls[item.id] || null }
   }, [localUrls, session])
+  const isHost = Boolean(room && user && sameUserId(room.host_user_id, user.id))
   const { localItem: currentItem, status: sourceStatus, fail: tryAlternative, switched } =
-    useVideoSources(numericRoomId, roomItem, videoElement, latestSnapshotRef)
+    useVideoSources(numericRoomId, roomItem, videoElement, latestSnapshotRef, isHost)
   const directMp4 = isDirectMp4(currentItem)
   useEffect(() => {
     if (!videoElement || !directMp4) return undefined
@@ -132,7 +133,6 @@ export function useVideoRoom({ navigate, roomId, user }) {
     })
   }, [videoElement, directMp4, currentItem?.id, runPlaybackCorrection, tryAlternative])
 
-  const isHost = Boolean(room && user && sameUserId(room.host_user_id, user.id))
   const canControl = Boolean(room && user && (
     room.control_mode === 'all_members' || isHost || user.role === 'admin'
   ))
@@ -829,6 +829,15 @@ export function useVideoRoom({ navigate, roomId, user }) {
     }
   }, [refreshVideoDetail])
 
+  const chooseRoomSource = useCallback((choice) => {
+    const snapshot = latestSnapshotRef.current?.snapshot
+    if (!isHost || !roomItem || snapshot?.media_id !== roomItem.id) return
+    return runMutation(() => apiClient.put(
+      API_ENDPOINTS.VIDEO_ROOM(numericRoomId) + '/items/' + roomItem.id + '/sources',
+      { expected_version: snapshot.version, source_url: choice?.url ?? null, restart: Boolean(choice?.restart) },
+    ), '切换房间片源失败')
+  }, [isHost, roomItem, numericRoomId, runMutation])
+
   const addUrl = useCallback((sourceUrl, title = sourceUrl, catalogId) => runMutation(
     () => apiClient.post(API_ENDPOINTS.VIDEO_URL_ITEM(numericRoomId), {
       source_url: sourceUrl,
@@ -1039,6 +1048,7 @@ export function useVideoRoom({ navigate, roomId, user }) {
     uploadSubtitle,
     uploadVideo,
     chooseLocalVideo,
+    chooseRoomSource,
     updateRoomSettings,
     userId: user?.id,
   }

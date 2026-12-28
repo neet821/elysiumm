@@ -80,6 +80,29 @@ describe('per-client video sources', () => {
     }
   })
 
+  it('offers different cuts to the host only as restarts and never auto-switches a pinned route', async () => {
+    const video = document.createElement('video')
+    get.mockResolvedValue({ data: rows.map(({ url }) => ({ url })) })
+    probe.mockImplementation(async url => rows.find(row => row.url === url))
+    const locked = { ...item, locked_source_name: '房主线路' }
+    const { result, rerender, unmount } = renderHook(({ media, host }) => useVideoSources(3, media, video, room, host),
+      { initialProps: { media: locked, host: false } })
+    expect(result.current.status.name).toBe('房主线路')
+    expect(get).not.toHaveBeenCalled()
+    rerender({ media: locked, host: true })
+    await waitFor(() => expect(result.current.status?.probing).toBe(false))
+    expect(result.current.status.options.map(row => row.restart)).toEqual([false, false, true])
+    act(() => { expect(result.current.fail()).toBe(false) })
+    expect(result.current.localItem.playback_url).toBe(original)
+    rerender({ media: item, host: true })
+    await waitFor(() => expect(result.current.status?.backups).toBe(1))
+    act(() => { expect(result.current.fail()).toBe(true) })
+    expect(result.current.localItem.playback_url).toBe(backup)
+    rerender({ media: locked, host: false })
+    expect(result.current.localItem.playback_url).toBe(original)
+    unmount()
+  })
+
   it('cancels stale probes on a media change and leaves uploaded items alone', async () => {
     const { result, rerender, unmount } = setup()
     await waitFor(() => expect(probe).toHaveBeenCalled())

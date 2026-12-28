@@ -49,6 +49,12 @@ SUBTITLE_TYPES = {
 optional_bearer = OAuth2PasswordBearer(tokenUrl="/api/auth/login", auto_error=False)
 
 
+class RoomSourceChoice(BaseModel):
+    expected_version: int = Field(ge=0)
+    source_url: str | None = Field(max_length=2000)
+    restart: bool = False
+
+
 class ExternalVideoCreate(BaseModel):
     title: str = Field(min_length=1, max_length=255)
     source_url: str = Field(min_length=8, max_length=2000)
