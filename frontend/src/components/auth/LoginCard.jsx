@@ -6,11 +6,11 @@ import { useAuth } from '../../contexts/AuthContext.jsx'
 
 export default function LoginCard({
   buttonText = '登录',
-  heading = '欢迎回来',
+  heading = '登录',
   isDark = false,
   onSuccess,
   styles = {},
-  subtitle = '登录账户',
+  subtitle,
 }) {
   const { login } = useAuth()
   const [identifier, setIdentifier] = useState('')
@@ -44,7 +44,7 @@ export default function LoginCard({
     >
       <header className="mb-7 text-center">
         <h1 id="login-card-title" className={`text-3xl font-semibold ${styles.text || 'text-[var(--text-primary)]'}`}>{heading}</h1>
-        <p className={`mt-2 text-sm ${styles.textMuted || 'text-[var(--text-muted)]'}`}>{subtitle}</p>
+        {subtitle && <p className={`mt-2 text-sm ${styles.textMuted || 'text-[var(--text-muted)]'}`}>{subtitle}</p>}
       </header>
 
       {error && (
@@ -110,7 +110,7 @@ export default function LoginCard({
 
       <p className={`mt-6 text-center text-sm ${styles.textMuted || 'text-[var(--text-muted)]'}`}>
         还没有账号？{' '}
-        <Link className="font-semibold text-[var(--accent-blue)] hover:underline" to="/register">立即注册</Link>
+        <Link className="font-semibold text-[var(--accent-blue)] hover:underline" to="/register">注册</Link>
       </p>
     </section>
   )

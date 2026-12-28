@@ -93,7 +93,7 @@ export default function VideoRoomSidebar({ roomState }) {
   }
 
   return (
-    <aside className="grid min-w-0 grid-cols-1 gap-4 xl:grid-rows-[auto_auto_1fr]">
+    <aside className="video-sidebar grid min-w-0 grid-cols-1 gap-4 xl:grid-rows-[auto_auto_1fr]">
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
         <h2 className="mb-3 flex items-center gap-2 font-semibold"><Film size={18} />当前视频</h2>
         {isHost && roomState.sourceStatus && (
@@ -104,7 +104,7 @@ export default function VideoRoomSidebar({ roomState }) {
           <div className="mb-4 grid grid-cols-1 gap-2">
             <div className="grid grid-cols-2 gap-1 sm:grid-cols-4" aria-label="视频来源方式">
               {[["url", "网络地址"], ["kazumi", "Kazumi"], ["upload", "上传视频"], ["local", "本地同步"]].map(([value, label]) => (
-                <button key={value} type="button" className={`border px-2 py-2 text-xs ${sourceMode === value ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/30 dark:text-sky-200' : 'border-slate-200 dark:border-slate-700'}`} onClick={() => setSourceMode(value)}>{label}</button>
+                <button key={value} aria-pressed={sourceMode === value} type="button" className={`border px-2 py-2 text-xs ${sourceMode === value ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/30 dark:text-sky-200' : 'border-slate-200 dark:border-slate-700'}`} onClick={() => setSourceMode(value)}>{label}</button>
               ))}
             </div>
             {sourceMode === 'kazumi' && <VideoKazumiSource

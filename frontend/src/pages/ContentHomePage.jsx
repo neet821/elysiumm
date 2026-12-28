@@ -106,11 +106,17 @@ function RecordTypeIcon({ type }) {
 }
 
 function LegacyArticleCard({ item }) {
+  const cover = coverUrl(item)
+  const [failedCover, setFailedCover] = useState('')
   return (
     <article className="article-card article-card--featured">
       <div className="article-card-info">
         <h2><Link to={articleHref(item)}>{item.title}</Link></h2>
-        {item.cover && <div className="article-card-cover article-card-cover--centered article-card-cover--compact"><img src={coverUrl(item)} alt={item.title} loading="lazy" /></div>}
+        {cover && cover !== failedCover && (
+          <div className="article-card-cover article-card-cover--centered article-card-cover--compact">
+            <img src={cover} alt={item.title} loading="lazy" onError={() => setFailedCover(cover)} />
+          </div>
+        )}
         <div className="article-card-preview">
           {item.excerpt && <MarkdownContent markdown={item.excerpt} className="article-card-preview-body" />}
           <time className="article-card-preview-time">{formatWritingDate(item.createdAt || item.date || item.updatedAt)}</time>
@@ -430,7 +436,8 @@ export function ArticleFlowHome() {
               <X size={19} aria-hidden="true" />
             </button>
           )}
-          <section className={`sidebar-section sidebar-section--records sidebar-section--records-scroll${recordsHaveOverflow ? ' sidebar-section--has-overflow' : ''}`}>
+          <section aria-labelledby="home-records-title" className={`sidebar-section sidebar-section--records sidebar-section--records-scroll${recordsHaveOverflow ? ' sidebar-section--has-overflow' : ''}`}>
+            <h2 id="home-records-title" className="sidebar-caption">记录</h2>
             <div className="sidebar-scroll-viewport sidebar-scroll-viewport--independent sidebar-scroll-viewport--records">
               {records.length > 0
                 ? records.map((item) => <RecordCard key={item.slug} item={item} />)
@@ -438,7 +445,8 @@ export function ArticleFlowHome() {
             </div>
             {recordsHaveOverflow && <span className="sidebar-scroll-cue" aria-hidden="true" />}
           </section>
-          <section className={`sidebar-section sidebar-section--essays${essaysHaveOverflow ? ' sidebar-section--has-overflow' : ''}`}>
+          <section aria-labelledby="home-essays-title" className={`sidebar-section sidebar-section--essays${essaysHaveOverflow ? ' sidebar-section--has-overflow' : ''}`}>
+            <h2 id="home-essays-title" className="sidebar-caption">随笔</h2>
             <div className="sidebar-scroll-viewport sidebar-scroll-viewport--independent sidebar-scroll-viewport--essays">
               {essays.length > 0
                 ? essays.map((item) => <LegacyEssayCard key={item.slug} item={item} markdown={fullEssayBySlug[item.slug]?.markdown} html={fullEssayBySlug[item.slug]?.html} />)

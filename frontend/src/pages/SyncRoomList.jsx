@@ -286,7 +286,7 @@ const SyncRoomList = ({ styles = THEME.light, isDark = false, roomMode = "video"
 
       <button
         onClick={() => handleJoinRoom(room.id)}
-        className={`w-full py-2 rounded-lg text-white text-sm font-medium transition-colors ${
+        className={`room-action w-full py-2 rounded-lg text-white text-sm font-medium transition-colors ${
           isDark
             ? "bg-orange-600 hover:bg-orange-500"
             : "bg-[#189BCC] hover:bg-[#1589b5]"
@@ -322,7 +322,7 @@ const SyncRoomList = ({ styles = THEME.light, isDark = false, roomMode = "video"
             </div>
             <button
               onClick={() => setShowCreateModal(true)}
-              className={`w-full sm:w-auto flex items-center justify-center gap-2 text-white px-4 py-2 rounded-lg text-sm transition-colors ${
+              className={`room-action w-full sm:w-auto flex items-center justify-center gap-2 text-white px-4 py-2 rounded-lg text-sm transition-colors ${
                 isDark
                   ? "bg-orange-600 hover:bg-orange-500"
                   : "bg-[#189BCC] hover:bg-[#1589b5]"
