@@ -17,6 +17,7 @@ export class CdpClient {
     this.errors = []
     this.requests = []
     this.failedResponses = []
+    this.webSocketFrames = []
   }
 
   async connect() {
@@ -42,6 +43,12 @@ export class CdpClient {
       }
       if (message.method === 'Network.responseReceived' && message.params.response.status >= 400) {
         this.failedResponses.push({ status: message.params.response.status, url: message.params.response.url })
+      }
+      if (message.method === 'Network.webSocketFrameSent' || message.method === 'Network.webSocketFrameReceived') {
+        this.webSocketFrames.push({
+          direction: message.method === 'Network.webSocketFrameSent' ? 'sent' : 'received',
+          payload: message.params.response?.payloadData || '',
+        })
       }
     })
     await new Promise((resolve, reject) => {
@@ -93,6 +100,7 @@ export class CdpClient {
     this.errors.length = 0
     this.requests.length = 0
     this.failedResponses.length = 0
+    this.webSocketFrames.length = 0
     await this.send('Page.navigate', { url })
     await this.waitFor("document.readyState === 'complete' && Boolean(document.querySelector('#root > *'))", 20000)
   }

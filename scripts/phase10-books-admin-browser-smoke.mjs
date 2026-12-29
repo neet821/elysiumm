@@ -681,8 +681,8 @@ async function main() {
 
     // Visit every canonical administrator area that belongs to the website.
     const sections = [
-      ['/admin', '首页设置'],
-      ['/admin/homepage', '首页设置'],
+      ['/admin', '侧栏电台'],
+      ['/admin/radio', '侧栏电台'],
       ['/admin/users', '用户'],
       ['/admin/files', '文件'],
       ['/admin/music', '共享曲库'],
@@ -690,7 +690,7 @@ async function main() {
     ]
     for (const [pathname, heading] of sections) {
       await admin.navigate(`${appBase}${pathname}`)
-      const canonicalPathname = pathname === '/admin' ? '/admin/homepage' : pathname
+      const canonicalPathname = pathname === '/admin' ? '/admin/radio' : pathname
       const pageReady = pathname === '/admin/files'
         ? "Boolean(document.querySelector('.admin-files-page'))"
         : `Array.from(document.querySelectorAll('h1, h2')).some((element) => element.textContent.includes(${JSON.stringify(heading)}))`
@@ -703,7 +703,7 @@ async function main() {
 
     // Legacy aliases resolve only to the current canonical route table.
     const redirects = [
-      ['/admin', '/admin/homepage'],
+      ['/admin', '/admin/radio'],
       ['/music', '/rooms/music'],
       ['/tools/sync-room', '/rooms/watch'],
     ]
@@ -720,7 +720,7 @@ async function main() {
     // Mobile menu responds to keyboard activation and the two densest pages do not overflow.
     await admin.setViewport(390, 844, true)
     await admin.navigate(`${appBase}/admin`)
-    await admin.waitFor("document.querySelector('h1')?.textContent === '首页设置'")
+    await admin.waitFor("document.querySelector('.radio-admin h2')?.textContent === '侧栏电台'")
     await admin.evaluate("document.querySelector('[aria-label=\"打开管理导航\"]').focus()")
     await admin.send('Input.dispatchKeyEvent', { key: ' ', code: 'Space', type: 'keyDown' })
     await admin.send('Input.dispatchKeyEvent', { key: ' ', code: 'Space', type: 'keyUp' })

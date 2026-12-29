@@ -35,6 +35,7 @@
     function loadDesktopRuntime() {
       appendBootCss('css/index.css?v=20260827-desktop-runtime-1')
       return appendBootScript('vendor/three.r128.min.js')
+        .then(function () { return appendBootScript('js/webgl-fallback.js?v=20261229-webgl-fallback-1') })
         .then(function () { return appendBootScript('vendor/music-tempo.min.js') })
         .then(function () { return appendBootScript('vendor/gsap.min.js') })
         .then(function () { return appendBootScript('js/preload-mode.js') })

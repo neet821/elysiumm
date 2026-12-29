@@ -421,7 +421,11 @@
       }).observe(fxPanel, { attributes: true, attributeFilter: ['class'] });
     }
     document.addEventListener('keydown', function (event) { if (event.key === 'Escape') closeRoomPanel(); });
-    if (typeof window.setSearchMode === 'function') window.setSearchMode('netease');
+    if (typeof window.setSearchMode === 'function') {
+      try { window.setSearchMode('netease'); } catch (error) {
+        console.warn('[Mineradio room] search mode initialization failed', error);
+      }
+    }
     renderRoomUi();
   }
 
@@ -565,11 +569,11 @@
     var queueAction = current ? '<div class="br-queue-action"><button class="br-btn ghost ' + (skipVoted ? 'active' : '') + '" data-action="vote-skip" ' + (skipVoted ? 'disabled' : '') + '>' + skipLabel + '</button></div>' : '';
     var syncStatus = String(roomState.syncStatus || 'connecting');
     var syncLabels = { connecting: '正在连接…', syncing: '正在同步…', synced: '已同步', reconnecting: '连接中断', error: '同步失败' };
-    var roomMeta = '<div class="br-room-meta" data-sync-status="' + esc(syncStatus) + '"><i class="br-dot"></i><span>' + esc(syncLabels[syncStatus] || syncStatus) + '</span><button class="br-btn ghost" data-action="copy" data-room-id="' + Number(room.id) + '" type="button">复制分享链接</button></div>';
+    var roomMeta = '<div class="br-room-meta" data-sync-status="' + esc(syncStatus) + '"><i class="br-dot"></i><span>' + esc(syncLabels[syncStatus] || syncStatus) + '</span><button class="br-btn ghost" data-action="resync" type="button">重新同步</button><button class="br-btn ghost" data-action="copy" data-room-id="' + Number(room.id) + '" type="button">复制分享链接</button></div>';
     var historyItems = (roomState.history || []).filter(function (item) { return item && item.event_type === 'track_changed' && item.summary; });
     var historyRows = historyItems.slice(0, 12).map(function (item) { var summary = item.summary || {}; return '<button class="br-row br-history-row" data-action="readd-history" data-history-id="' + Number(item.id) + '" type="button" aria-label="重新加入《' + esc(summary.title || '未命名歌曲') + '》"><span class="br-row-main"><strong>' + esc(summary.title || '未命名歌曲') + '</strong><small>' + esc(summary.artist || '') + ' · 点击重新加入歌单</small></span><small>' + esc(item.created_at || '') + '</small></button>'; }).join('');
     var historySection = '<details class="br-history-fold"><summary>历史听歌记录<span>' + historyItems.length + ' 条</span></summary><div class="br-card br-list">' + (historyRows || '<div class="br-empty">还没有播放记录</div>') + '</div></details>';
-    var core = roomMeta + '<div class="br-section"><div class="br-section-head">当前正在播放<span>' + playbackStatus + '</span></div><div class="br-card br-now">' + cover + '<div><strong>' + esc(current ? current.title : '等待第一首歌') + '</strong><small>' + esc(current ? current.artist : '使用搜索点歌') + '</small>' + currentReason + '</div></div></div><div class="br-section"><div class="br-section-head"><b>歌单</b><span>' + waiting.length + ' 首待播</span></div>' + queueAction + '<div class="br-list">' + queueRows + '</div></div><div class="br-section"><div class="br-section-head">在线成员与聊天<span>' + members.filter(function (m) { return m.is_online; }).length + ' 人在线</span></div><div class="br-card br-member-chat"><div class="br-list">' + memberRows + '</div><div class="br-chat">' + chatRows + '</div><form class="br-chat-form" data-form="chat"><input class="br-input" name="message" maxlength="500" placeholder="说点什么…"><button class="br-btn" type="submit">发送</button></form></div></div>';
+    var core = roomMeta + '<div class="br-section"><div class="br-section-head">当前正在播放<span>' + playbackStatus + '</span></div><div class="br-card br-now">' + cover + '<div><strong>' + esc(current ? current.title : '等待第一首歌') + '</strong><small>' + esc(current ? current.artist : '使用搜索点歌') + '</small>' + currentReason + '</div></div></div><div class="br-section"><div class="br-section-head"><b>歌单</b><span>' + waiting.length + ' 首待播</span></div>' + queueAction + '<div class="br-list">' + queueRows + '</div></div><div class="br-section"><div class="br-section-head">在线成员与聊天<span>' + members.filter(function (m) { return m.is_online; }).length + ' 人在线</span></div><div class="br-card br-member-chat"><div class="br-list">' + memberRows + '</div><div class="br-chat">' + chatRows + '</div><form class="br-chat-form" data-form="chat"><input class="br-input" name="message" maxlength="500" placeholder="说点什么…" aria-label="聊天消息"><button class="br-btn" type="submit">发送</button></form></div></div>';
     var adminSection = (isHost || isAdmin) ? '<details class="br-host-fold"><summary>' + (isAdmin && !isHost ? '管理员功能' : '房主管理') + '</summary><div class="br-host-fold-body">' + (current ? '<button class="br-btn primary" data-action="force-skip">立即切歌</button>' : '<div class="br-empty">当前没有正在播放的歌曲</div>') + '<label class="br-section-head" style="margin:0">切歌门槛<select class="br-input" data-setting="music_skip_vote_percent"><option value="30" ' + (threshold === 30 ? 'selected' : '') + '>30%</option><option value="50" ' + (threshold === 50 ? 'selected' : '') + '>50%</option><option value="70" ' + (threshold === 70 ? 'selected' : '') + '>70%</option></select></label></div></details>' : '';
     return core + adminSection + historySection;
   }
@@ -651,11 +655,16 @@
     }
   });
 
-  installRoomUi();
-  disablePersonalRoomTracking();
-  resetNativeRoomPlayback();
-  bindNativeRoomControls();
-  if (typeof window.dismissSplash === 'function') window.dismissSplash({ instant: true });
-  window.setInterval(function () { bindAudio(); emitTrackIfChanged(); }, 350);
-  send('ready', { version: '2.1.1-blue-album-native-room' });
+  try {
+    installRoomUi();
+    disablePersonalRoomTracking();
+    resetNativeRoomPlayback();
+    bindNativeRoomControls();
+    if (typeof window.dismissSplash === 'function') window.dismissSplash({ instant: true });
+    window.setInterval(function () { bindAudio(); emitTrackIfChanged(); }, 350);
+    send('ready', { version: '2.1.1-blue-album-native-room' });
+  } catch (error) {
+    console.error('[Mineradio room] initialization failed', error);
+    send('boot-error', { message: error && error.message ? error.message : '播放器初始化失败' });
+  }
 })();
