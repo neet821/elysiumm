@@ -1,3 +1,4 @@
+import { useColorMode } from '../../contexts/useColorMode.js'
 import Header from '../Header.jsx'
 import Footer from '../Footer.jsx'
 import { ToastProvider } from '../ui/index.js'
@@ -11,6 +12,7 @@ import { isTransferHost } from '../../config.js'
 
 function homeNavigationView(pathname) {
   if (pathname === '/') return 'home'
+  if (pathname === '/photos') return 'photos'
   if (pathname === '/rooms/music' || pathname.startsWith('/rooms/music/')) return 'music'
   if (pathname === '/live') return 'live'
   return 'watch'
@@ -18,7 +20,7 @@ function homeNavigationView(pathname) {
 
 export function AppShell({ children }) {
   const location = useLocation()
-  const isHome = location.pathname === '/'
+  const isHome = location.pathname === '/' || location.pathname === '/photos'
   const isToolbox = location.pathname === '/tools'
   const isArticleReader = location.pathname.startsWith('/article/')
   const isAdminRoute = location.pathname === '/admin' || location.pathname.startsWith('/admin/')
@@ -54,7 +56,9 @@ export function AppShell({ children }) {
     }
   }, [homeSidebarOpen, isHome])
 
+  const colorMode = useColorMode()
   const sidebarContext = {
+    ...colorMode,
     isOpen: homeSidebarOpen,
     toggle: () => setHomeSidebarOpen((open) => !open),
     close: () => setHomeSidebarOpen(false),

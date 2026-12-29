@@ -7,7 +7,7 @@ let authState = { isAdmin: true, isAuthenticated: true, loading: false, user: { 
 
 vi.mock('../src/contexts/AuthContext.jsx', () => ({ useAuth: () => authState }))
 vi.mock('../src/components/admin/AdminShell.jsx', () => ({ default: () => <Outlet /> }))
-vi.mock('../src/pages/AdminHomepagePage.jsx', () => ({ default: () => <div>Admin homepage</div> }))
+vi.mock('../src/features/radio/RadioAdmin.jsx', () => ({ default: () => <div>Radio console</div> }))
 vi.mock('../src/pages/AdminFilesPage.jsx', () => ({ default: () => <div>Admin files</div> }))
 vi.mock('../src/pages/AgentConsolePage.jsx', () => ({ default: () => <div>Server status</div> }))
 vi.mock('../src/pages/AdminUsersPage.jsx', () => ({ default: () => <div>Admin users</div> }))
@@ -56,7 +56,7 @@ describe('current route contract', () => {
     for (const path of ['/content/*', '/rooms/music', '/rooms/watch', '/live', '/admin/*']) {
       expect(source).toContain(`path="${path}"`)
     }
-    for (const path of ['homepage', 'users', 'rooms', 'files', 'music', 'services']) {
+    for (const path of ['radio', 'users', 'rooms', 'files', 'music', 'services']) {
       expect(source).toContain(`path="${path}"`)
     }
     expect(source).not.toContain('AdminOverviewPage')
@@ -72,10 +72,10 @@ describe('current route contract', () => {
     await waitFor(() => expect(screen.getAllByTestId('location').at(-1)).toHaveTextContent('/rooms/watch'))
   })
 
-  it('redirects the administrator index to homepage settings', async () => {
+  it('redirects the administrator index to radio', async () => {
     renderAppRoute('/admin')
-    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/admin/homepage'))
-    expect(await screen.findByText('Admin homepage')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/admin/radio'))
+    expect(await screen.findByText('Radio console')).toBeInTheDocument()
   })
 
   it('protects administrator routes for anonymous users and non-administrators', async () => {

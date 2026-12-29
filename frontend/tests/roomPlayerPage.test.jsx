@@ -2,6 +2,8 @@ import { render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
+vi.mock('../src/features/player/ClassicRoom.jsx', () => import('./inProcessRoomPlayer.jsx'))
+
 const mocks = vi.hoisted(() => {
   const handlers = new Map()
   const socket = {

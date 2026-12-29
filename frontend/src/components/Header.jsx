@@ -3,6 +3,7 @@ import { ArrowLeft, LayoutDashboard, Menu, Radio, DoorOpen, UserRound, X } from 
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 
 import { useAuth } from '../contexts/AuthContext.jsx'
+import ThemeToggle from './ThemeToggle.jsx'
 import { Avatar } from './ui/Avatar.jsx'
 import { useHomeSidebar } from '../contexts/HomeSidebarContext.jsx'
 
@@ -57,6 +58,7 @@ export function Header() {
           )}
         </div>
         <nav className={`app-header__actions${isHome ? ' app-header__actions--home' : ''}`} aria-label="主导航">
+          <ThemeToggle />
           {isHome && isAdmin && <Link className="app-header__action app-header__admin-action" to="/admin" aria-label="打开管理员控制台" title="管理员控制台"><LayoutDashboard size={19} /></Link>}
           <Link className="app-header__action" to="/rooms" aria-label="房间" title="房间"><DoorOpen size={19} />{!isHome && <span>房间</span>}</Link>
           <Link className="app-header__action" to="/live" aria-label="直播" title="直播"><Radio size={19} />{!isHome && <span>直播</span>}</Link>

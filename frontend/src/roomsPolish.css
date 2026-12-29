@@ -1,0 +1,331 @@
+:root {
+  --room-width: min(1180px, calc(100% - 2rem));
+  --room-panel: var(--surface-card, #fff);
+  --room-panel-soft: var(--surface-card-muted, #f5f7fa);
+  --room-line: var(--border-subtle, #dce2e9);
+  --room-line-strong: var(--border-strong, #aeb9c7);
+  --room-ink: var(--text-primary, #18232f);
+  --room-muted: var(--text-muted, #687486);
+  --room-accent: var(--ink-blue, #2a5c8d);
+  --room-accent-soft: var(--ink-wash, #e8f0f8);
+}
+
+.service-shell:has(.room-lobby) .room-lobby,
+.service-shell:has(.video-room-layout) > .video-room-layout,
+.service-shell:has(.live-watch-page) .live-watch-page {
+  color: var(--room-ink);
+}
+.service-shell:has(.room-lobby) .room-lobby {
+  min-height: 100dvh;
+  padding-block: clamp(4.5rem, 8vh, 6.5rem) 3rem;
+  background: var(--surface-page, #f7f9fb);
+}
+.room-lobby > .max-w-7xl {
+  width: var(--room-width);
+  max-width: none;
+}
+.room-lobby > .max-w-7xl > div:first-child {
+  border-bottom-color: var(--room-line);
+  margin-bottom: clamp(1.5rem, 4vw, 3rem);
+  padding-bottom: 1rem;
+}
+.room-lobby h1 {
+  font: 600 clamp(1.35rem, 2.6vw, 2rem)/1.2 var(--font-editorial, Georgia, serif);
+  letter-spacing: -.025em;
+}
+.room-lobby h3 {
+  color: var(--room-muted);
+  font: 600 .75rem/1.4 var(--font-interface, sans-serif);
+  letter-spacing: .08em;
+  margin-bottom: .75rem;
+}
+.room-lobby__grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  align-items: start;
+}
+.room-lobby .room-entry {
+  background: var(--room-panel);
+  border: 1px solid var(--room-line);
+  border-radius: .4rem;
+  padding: 1.1rem 1.2rem 1.2rem;
+  transition: border-color 160ms ease-out;
+}
+.room-lobby .room-entry:hover {
+  border-color: var(--room-line-strong);
+}
+.room-lobby .room-entry > div:first-child { margin-bottom: .9rem; }
+.room-lobby .room-entry .room-action {
+  background: var(--room-accent);
+  border: 1px solid var(--room-accent);
+  border-radius: .3rem;
+  color: var(--text-inverse, #fff);
+  min-height: 2.35rem;
+}
+.room-lobby .room-entry .room-share-button {
+  background: transparent;
+  border: 1px solid var(--room-line);
+  color: var(--room-muted);
+  position: static;
+  width: auto;
+}
+.room-lobby .room-entry .room-share-button:hover { background: var(--room-accent-soft); color: var(--room-accent); }
+.room-lobby .room-entry input,
+.room-lobby form input {
+  background: var(--room-panel);
+  border-color: var(--room-line-strong);
+  color: var(--room-ink);
+}
+.room-lobby .room-entry :is(button, a, input):focus-visible,
+.video-room-layout :is(button, a, input, select):focus-visible,
+.music-room-native :is(button, input, select):focus-visible,
+.live-watch-page :is(button, a, input):focus-visible {
+  outline: 2px solid var(--room-accent);
+  outline-offset: 3px;
+}
+
+/* Video room. The stage carries the page, the side panel remains a readable rail. */
+.service-shell:has(.video-room-layout) .video-room-layout {
+  box-sizing: border-box;
+  max-width: none;
+  width: var(--room-width);
+  padding-block: clamp(4.5rem, 8vh, 6rem) 2rem;
+}
+.video-room-layout > [role="toolbar"] {
+  background: var(--room-panel);
+  border-color: var(--room-line);
+  border-radius: .5rem;
+}
+.video-room-layout > [role="toolbar"] .rounded-full {
+  background: var(--room-panel-soft);
+  color: var(--room-muted);
+}
+.video-room-layout .video-stage,
+.video-room-layout .video-sidebar,
+.video-room-layout .video-room-community {
+  border: 1px solid var(--room-line);
+  border-radius: .5rem;
+  background: var(--room-panel);
+}
+.video-room-layout .video-sidebar { overflow: hidden; }
+.video-room-layout .video-room-community { padding: 1rem; }
+
+/* Music room retains its dark listening-room identity, but its lower panels
+   share the same rhythm and readable focus treatment as the other services. */
+.music-room-immersive,
+.music-room-shell__stage { background: #0d1218; }
+/* Live page uses the same centred measure and a restrained empty state. */
+.service-shell:has(.live-watch-page) .live-watch-page {
+  min-height: 100dvh;
+  padding-block: clamp(4.5rem, 8vh, 6rem) 2rem;
+}
+.live-watch-page > :is(.live-player, .live-message-board, .live-watch-page__status) {
+  width: var(--room-width);
+}
+.live-watch-page__status,
+.live-state {
+  background: var(--room-panel);
+  border: 1px solid var(--room-line);
+  border-radius: .5rem;
+}
+.live-watch-page__empty-prompt { color: var(--room-muted); }
+
+@media (max-width: 800px) {
+  .service-shell:has(.room-lobby) .room-lobby,
+  .service-shell:has(.video-room-layout) .video-room-layout,
+  .service-shell:has(.live-watch-page) .live-watch-page {
+    padding-block: 4.5rem 1.25rem;
+  }
+  .room-lobby > .max-w-7xl,
+  .service-shell:has(.video-room-layout) .video-room-layout { width: min(100% - 1.5rem, 42rem); }
+  .room-lobby .room-entry { padding: .9rem 1rem 1rem; }
+  .video-room-layout > [role="toolbar"] { border-radius: .4rem; padding: .7rem .8rem; }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .room-lobby .room-entry { transition: none; }
+}
+
+.music-room-immersive .mineradio-room-embed {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background: #080a0d;
+}
+.mineradio-room-embed > iframe { display: block; border: 0; width: 100%; height: 100%; }
+.mineradio-room-embed > p { position: absolute; inset: 45% 0 auto; text-align: center; color: #cdd5de; pointer-events: none; }
+.app-shell:has(.mineradio-room-embed) .route-back-button { display: none; }
+
+.room-start-error { display:grid; place-content:center; gap:1rem; min-height:70dvh; color:#eee; text-align:center }
+.room-start-error button { padding:.6rem 1rem; border:1px solid #647482 }
+.broadcast-content, .admin-live.broadcast-admin {
+  width:min(100% - 3rem, 80rem);
+  margin-inline:auto;
+  min-width:0;
+}
+.live-watch-page.broadcast {
+  align-content:start;
+  padding-inline:0;
+  grid-template-columns:minmax(0,1fr);
+}
+.broadcast-heading {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:1rem;
+}
+.broadcast-heading h1 {
+  font:650 clamp(1.4rem,2.3vw,2rem)/1.3 var(--font-interface);
+  letter-spacing:-.025em;
+  overflow-wrap:anywhere;
+  margin:0;
+}
+.broadcast-heading :is(button,a) {
+  display:inline-grid;
+  place-items:center;
+  color:var(--room-muted);
+  min-width:2.6rem;
+  min-height:2.6rem;
+  white-space:nowrap;
+  font-size:.85rem;
+}
+.broadcast-heading :is(button,a):hover { color:var(--room-accent) }
+.broadcast-stage {
+  margin-top:1.25rem;
+  display:grid;
+  align-items:start;
+  grid-template-columns:minmax(0,1fr);
+  gap:clamp(1.25rem,2.4vw,2.5rem);
+}
+.broadcast-standby {
+  display:grid;
+  place-content:center;
+  gap:1rem;
+  aspect-ratio:16/9;
+  width:100%;
+  background:color-mix(in srgb, var(--ink-blue) 5%, var(--surface-page));
+  color:var(--text-muted);
+  font-size:.85rem;
+  letter-spacing:.12em;
+}
+.standby-signal { display:flex; align-items:center; justify-content:center; gap:5px }
+.standby-signal i { width:2px; height:7px; background:currentColor }
+.standby-signal i:nth-child(even) { height:15px }
+.standby-signal i:nth-child(3) { height:24px }
+@media (prefers-reduced-motion:no-preference) {
+  .standby-signal { animation:standby-pulse 4s ease-in-out infinite alternate }
+  @keyframes standby-pulse { to { opacity:.4 } }
+}
+.broadcast-stage > .broadcast-standby, .broadcast-stage > .live-player { max-width:calc(126dvh); margin-inline:auto; width:100% }
+.broadcast-stage:not(.with-chat) { justify-items:center }
+.broadcast-content:has(.broadcast-stage:not(.with-chat)) { max-width:126dvh }
+.broadcast-stage .live-player, .broadcast-admin .admin-live__preview { box-shadow:none; border:0; min-height:0 }
+.broadcast-stage .live-player__controls, .broadcast-admin .live-player__controls {
+  inset:auto 0 0;
+  border:0;
+  background:rgb(12 21 30 / 85%);
+}
+.broadcast-stage .live-player__controls label, .broadcast-admin .live-player__controls label { min-width:0 }
+:is(.broadcast,.broadcast-admin) .live-message-board {
+  background:transparent;
+  color:var(--room-ink);
+  padding:0;
+  margin:0;
+  border:0;
+  min-width:0;
+  align-content:start;
+}
+:is(.broadcast,.broadcast-admin) .live-message-board :is(input,textarea),
+.broadcast-admin :is(.admin-live__field,.admin-live__credentials) :is(input,select) {
+  background:var(--room-panel);
+  color:var(--room-ink);
+  border:1px solid var(--room-line);
+  min-width:0;
+  width:100%;
+  padding:.65rem .75rem;
+}
+:is(.broadcast,.broadcast-admin) .live-message-board :is(li,p,time) { color:var(--room-muted); border-color:var(--room-line) }
+:is(.broadcast,.broadcast-admin) .live-message-board li :is(strong,p) { color:var(--room-ink); overflow-wrap:anywhere }
+.broadcast .live-message-board button { background:var(--room-accent); color:var(--text-inverse); border:0 }
+.admin-live.broadcast-admin {
+  grid-template-columns:minmax(0,1fr);
+  background:var(--surface-page);
+  color:var(--room-ink);
+  padding:clamp(4rem,8vh,6rem) 0 3rem;
+  gap:1.35rem 3vw;
+  align-content:start;
+  align-items:start;
+}
+.broadcast-admin :is(.broadcast-heading,.admin-live__error) { grid-column:1/-1 }
+.broadcast-admin .admin-live__grid { grid-template-columns:minmax(0,1fr); gap:1.6rem }
+.broadcast-admin .admin-live__card {
+  background:transparent;
+  border:0;
+  padding:0;
+  min-width:0;
+  align-content:start;
+}
+.broadcast-admin .admin-live__title-editor { display:block }
+.broadcast-admin :is(.admin-live__field,.admin-live__credentials,form,.admin-live__grid,.admin-live__below-preview) { min-width:0 }
+.broadcast-admin .admin-live__card--settings form { grid-template-columns:repeat(2,minmax(0,1fr)) }
+.broadcast-admin .admin-live__card--settings form > :not(:nth-child(2),:nth-child(3)) { grid-column:1/-1 }
+.broadcast-admin .ui-button__label { display:inline-flex; align-items:center; gap:.35rem }
+.broadcast-admin .admin-live__below-preview { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:1.5rem }
+.broadcast-admin .admin-live__secondary-trigger,.broadcast-admin .admin-live__audience-tabs button {
+  background:var(--room-panel-soft);
+  border-color:var(--room-line);
+  color:var(--room-ink);
+}
+.broadcast-admin .admin-live__audience-tabs button[aria-selected=true] { background:var(--room-accent); color:var(--text-inverse) }
+.broadcast-admin .admin-live__sessions-card summary { cursor:pointer; display:flex; align-items:center; gap:.6rem; font-size:.93rem }
+.broadcast-admin .admin-live__sessions-card summary::after { content:'+'; margin-left:auto }
+.broadcast-admin .admin-live__sessions-card[open] summary::after { content:'−' }
+@media(min-width:1150px) {
+  .broadcast-stage.with-chat { grid-template-columns:minmax(0,1fr) clamp(16rem,21vw,21rem) }
+  .admin-live.broadcast-admin { grid-template-columns:minmax(0,1fr) clamp(20rem,28vw,25rem); grid-template-rows:auto auto 1fr }
+  .broadcast-admin .admin-live__grid { grid-column:2; grid-row:span 2 }
+  .broadcast-admin .admin-live__below-preview { grid-column:1 }
+}
+@media(max-width:700px) {
+  .broadcast-content,.admin-live.broadcast-admin { width:calc(100% - 2rem) }
+  .broadcast-admin .admin-live__below-preview { grid-template-columns:minmax(0,1fr) }
+  .broadcast-admin .admin-live__card--settings form { grid-template-columns:minmax(0,1fr) }
+  .broadcast-stage { margin-top:.7rem }
+}
+.service-shell :is(.broadcast,.broadcast-admin) .live-player__controls button {
+  background:transparent;
+  color:#fff;
+  border:0;
+  padding:.4rem;
+  min-height:2rem;
+}
+.service-shell :is(.broadcast,.broadcast-admin) .live-player__controls button:hover { background:#344355 }
+.service-shell .broadcast .broadcast-heading button {
+  border:0; background:transparent; color:var(--room-muted);
+}
+.service-shell .broadcast .broadcast-heading button:hover { color:var(--room-accent) }
+.service-shell .broadcast-admin .admin-live__field > span { color:var(--room-muted); font-weight:500 }
+.broadcast-admin .admin-live__check { min-height:2rem }
+.broadcast-admin .admin-live__credentials { padding-top:1rem }
+.service-shell .broadcast-admin .admin-live__credentials .ui-button {
+  background:transparent;
+  border-color:var(--room-line);
+  color:var(--room-muted);
+  font-size:.8rem;
+}
+.service-shell .broadcast-admin .admin-live__credentials .ui-button--danger:hover { color:var(--accent-danger); border-color:currentColor }
+.service-shell .broadcast-admin form > .ui-button--primary,
+.service-shell .broadcast .live-message-board button {
+  background:var(--room-accent);
+  border-color:var(--room-accent);
+  color:var(--text-inverse);
+}
+.service-shell .broadcast-admin .admin-live__audience-card .admin-live__secondary-trigger {
+  border:0; background:var(--room-panel-soft); color:var(--room-muted);
+}
+.broadcast-admin .admin-live__sessions-card { padding-top:1rem; border-top:1px solid var(--room-line) }
+.broadcast-admin .admin-live__card .ui-input { max-width:100% }
+.broadcast-admin .admin-live__card--settings form > * { min-width:0 }
+@media(max-width:700px) {
+  :is(.broadcast,.broadcast-admin) .live-player__controls { gap:.4rem; padding:.2rem .5rem }
+}

@@ -39,7 +39,7 @@ export default function MusicProvidersAdminPage() {
   return (
     <section className="admin-dashboard">
       <header className="admin-dashboard__intro">
-        <div><p>管理员空间</p><h1>共享曲库</h1><p>网易云和 QQ 音乐使用服务器共享账号。凭据由 root 管理的受保护配置文件维护，页面不会显示或删除 Cookie。</p></div>
+        <div><h1>共享曲库</h1><p>共享账号由服务器管理，登录信息需在服务器上更新。</p></div>
         <Button variant="secondary" onClick={loadStatus}><RefreshCw size={16} aria-hidden="true" /> 刷新</Button>
       </header>
       {error && <p className="admin-homepage__message admin-homepage__message--error" role="alert">{error}</p>}
@@ -51,8 +51,7 @@ export default function MusicProvidersAdminPage() {
             <Card as="article" className="admin-dashboard__card" key={id}>
               <p>{label}</p>
               <h2><Tag tone={state === 'ready' ? 'success' : state === 'error' ? 'danger' : 'neutral'}>{statusLabel[state] || state}</Tag></h2>
-              <span>播放权限会按每首歌实时检查；最近检查：{item.checked_at ? new Date(item.checked_at).toLocaleString('zh-CN') : '暂无'}</span>
-              <p className="admin-dashboard__muted">凭据轮换由运维流程执行</p>
+              <span>上次检查 {item.checked_at ? new Date(item.checked_at).toLocaleString('zh-CN') : '暂无'}</span>
             </Card>
           )
         })}

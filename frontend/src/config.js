@@ -112,7 +112,6 @@ export const API_ENDPOINTS = {
   BOOKMARK_BACKUP_RESTORE: (id) => `${API_BASE_URL}/api/bookmarks/backups/${id}/restore`,
 
   // 首页与管理首页
-  ADMIN_HOMEPAGE: `${API_BASE_URL}/api/admin/homepage`,
 }
 
 export { API_BASE_URL, WS_BASE_URL }

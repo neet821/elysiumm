@@ -4,7 +4,7 @@ import { io } from 'socket.io-client'
 
 import { API_ENDPOINTS, WS_BASE_URL } from '../config'
 import { useAuth } from '../contexts/AuthContext'
-import MusicRoomPlayer from '../features/music/MusicRoomPlayer.jsx'
+import ClassicRoom from '../features/player/ClassicRoom.jsx'
 import {
   cancelRoomSync,
   createRoomSyncState,
@@ -20,6 +20,7 @@ const currentQueueTrack = (queue) => queue.find((item) => item.status === 'playi
 const REMOTE_MEDIA_EVENT_GRACE_MS = 300
 
 export default function MineradioPage() {
+  const [failedRoom, setFailedRoom] = useState(null)
   const { roomId } = useParams()
   const navigate = useNavigate()
   const { user } = useAuth()
@@ -32,7 +33,7 @@ export default function MineradioPage() {
   const selectingRef = useRef(false)
   const remoteSyncRef = useRef(0)
   const remoteSyncUntilRef = useRef(0)
-  const [playerReady, setPlayerReady] = useState(false)
+  const [playerAdapter, setPlayerAdapter] = useState(null)
   const [rooms, setRooms] = useState([])
   const [room, setRoom] = useState(null)
   const [queue, setQueue] = useState([])
@@ -101,7 +102,7 @@ export default function MineradioPage() {
       cancelRoomSync(playerAdapterRef.current, syncStateRef.current)
     }
     playerAdapterRef.current = adapter
-    setPlayerReady(Boolean(adapter))
+    setPlayerAdapter(adapter)
   }, [])
 
   useEffect(() => {
@@ -208,8 +209,8 @@ export default function MineradioPage() {
   }, [playerTrack, resolvedCurrent, snapshotRecord])
 
   useEffect(() => {
-    if (playerReady && resolvedCurrent && snapshotRecord) syncPlayer(snapshotRecord)
-  }, [playerReady, resolvedCurrent, snapshotRecord, syncPlayer])
+    if (playerAdapter && resolvedCurrent && snapshotRecord) syncPlayer(snapshotRecord)
+  }, [playerAdapter, resolvedCurrent, snapshotRecord, syncPlayer])
 
   const requestSnapshot = useCallback(() => {
     const socket = socketRef.current
@@ -425,6 +426,20 @@ export default function MineradioPage() {
     navigate(`/rooms/music/${targetRoomId}`)
   }
 
+  const voteForTrack = async (itemId) => {
+    try {
+      const response = await apiClient.post(API_ENDPOINTS.MUSIC_PROPOSAL_VOTE(roomId, itemId))
+      setQueue(response.data.queue || [])
+      loadHistory({ quiet: true })
+      const item = (response.data.queue || []).find((entry) => entry.id === itemId)
+      setNotice(response.data.approved
+        ? `《${item?.title || '候选歌曲'}》投票通过`
+        : `投票成功，当前 ${response.data.votes}/${response.data.required} 票`)
+    } catch (error) {
+      setNotice(error.response?.data?.detail || '投票失败')
+    }
+  }
+
   const likeTrack = async (itemId) => {
     try {
       const response = await apiClient.post(API_ENDPOINTS.MUSIC_QUEUE_LIKE(roomId, itemId))
@@ -520,6 +535,7 @@ export default function MineradioPage() {
     else if (action === 'back') await leaveRoom()
     else if (action === 'enter') await enterRoom(payload.roomId)
     else if (action === 'leave') await leaveRoom()
+    else if (action === 'vote') await voteForTrack(payload.itemId)
     else if (action === 'like') await likeTrack(payload.itemId)
     else if (action === 'vote-skip') await voteSkip()
     else if (action === 'force-skip' && (isHost || isAdmin)) await playNext()
@@ -561,15 +577,22 @@ export default function MineradioPage() {
     <div className="music-room-immersive" data-room-id={roomId}>
         <h1 className="sr-only">听歌房</h1>
         <section className="music-room-shell__stage" aria-label="房间播放器">
-          <MusicRoomPlayer
+          {failedRoom === roomId ? (
+            <div className="room-start-error" role="alert">
+              <p>播放器加载失败</p>
+              <button type="button" onClick={() => setFailedRoom(null)}>重新加载</button>
+              <button type="button" onClick={leaveRoom}>退出房间</button>
+            </div>
+          ) : <ClassicRoom
+            key={roomId}
+            onUnavailable={() => setFailedRoom(roomId)}
             onAdapterReady={handleAdapterReady}
             onEvent={handlePlayerEvent}
             onRoomAction={handleRoomAction}
-            playerTrack={playerTrack}
             roomId={roomId}
             roomState={mineradioRoomState}
             track={resolvedCurrent}
-          />
+          />}
         </section>
 
     </div>

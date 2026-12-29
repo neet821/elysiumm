@@ -36,7 +36,8 @@ describe('root-managed shared music provider status', () => {
 
     render(<MusicProvidersAdminPage />)
     await act(async () => {})
-    expect(screen.getAllByText(/凭据轮换由运维流程执行/)).toHaveLength(2)
+    expect(screen.getByText(/共享账号由服务器管理/)).toBeInTheDocument()
+    expect(screen.getAllByText(/上次检查/)).toHaveLength(2)
     expect(screen.queryByRole('button', { name: /重新登录/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /退出/ })).not.toBeInTheDocument()
     expect(apiClient.get).toHaveBeenCalledWith(API_ENDPOINTS.MUSIC_PROVIDER_STATUS)

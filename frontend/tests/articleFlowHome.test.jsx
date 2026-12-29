@@ -45,14 +45,15 @@ describe('ArticleFlowHome', () => {
   it('gives the homepage a wider but bounded desktop canvas', () => {
     const css = fs.readFileSync('src/pages/contentHome.css', 'utf8')
     expect(css).toMatch(/@media \(min-width: 1400px\)[\s\S]*?\.legacy-old-home--flat\s*\{[\s\S]*?max-width:\s*1560px;/s)
-    expect(css).toMatch(/@media \(min-width: 1400px\)[\s\S]*?\.legacy-old-home--flat \.home-layout\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\) minmax\(280px, 340px\);/s)
+    expect(css).toMatch(/\.legacy-old-home--flat \.home-layout,\s*\.app-shell--home \.app-footer__inner\s*\{[^}]*column-gap: var\(--home-column-gap\);[^}]*grid-template-columns: minmax\(0, 1fr\) minmax\(230px, var\(--feed-width, 280px\)\);/s)
+    expect(css).toContain('--feed-width: calc(280px + var(--home-gutter) - var(--feed-edge))')
   })
 
-  it('keeps the reader comfortable on mobile and gives the article stream a structural base', () => {
+  it('keeps the reader comfortable on mobile and avoids a redundant divider after pagination', () => {
     const css = fs.readFileSync('src/pages/contentHome.css', 'utf8')
     expect(css).toMatch(/\.legacy-old-home:not\(\.legacy-old-home--flat\) \.reader-body\s*\{[\s\S]*?max-width:\s*none;/s)
     expect(css).toMatch(/@media \(max-width:\s*600px\)[\s\S]*?\.legacy-old-home:not\(\.legacy-old-home--flat\)\s*\{[\s\S]*?width:\s*min\(calc\(100% - 0\.5rem\), 960px\);/s)
-    expect(css).toMatch(/\.legacy-old-home--flat \.articles-section__end-cap\s*\{[\s\S]*?background:\s*#f5f6f7;[\s\S]*?border-block:\s*1px solid #e1e4e8;/s)
+    expect(css).not.toContain('articles-section__end-cap')
     expect(css).not.toContain('articles-section__end-mask')
   })
 
@@ -128,7 +129,7 @@ describe('ArticleFlowHome', () => {
     expect(container.querySelector('.home-sidebar .essay-card h2')).toHaveTextContent('方便面定律')
   })
 
-  it('places photos after the article stream and before the sidebar in document order', async () => {
+  it('opens photos separately and returns to the same article stream', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue({
       ok: true,
       json: async () => ({ articles: [
@@ -147,8 +148,17 @@ describe('ArticleFlowHome', () => {
     expect([...layout.children]).toEqual([
       container.querySelector('.home-main'),
       container.querySelector('.home-sidebar'),
-      container.querySelector('.photo-strip--bottom'),
     ])
+    const nav = screen.getByRole('navigation', { name: '首页导航' })
+    expect(screen.queryByRole('img', { name: '照片一' })).toBeNull()
+    await userEvent.click(within(nav).getByRole('link', { name: '照片' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(within(nav).getByRole('link', { name: '照片' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('img', { name: '照片一' })).toBeVisible()
+    expect(layout).not.toBeVisible()
+    await userEvent.click(within(nav).getByRole('link', { name: '首页' }))
+    expect(layout).toBeVisible()
+    expect(container.querySelector('.home-layout')).toBe(layout)
   })
 
   it('uses the flat priority treatment for articles, essays, and records', async () => {
@@ -167,12 +177,16 @@ describe('ArticleFlowHome', () => {
     expect(container.querySelector('.legacy-old-home')).toHaveClass('legacy-old-home--flat')
     expect(container.querySelector('.article-card')).toHaveClass('article-card--featured')
     expect(container.querySelector('.article-card-cover')).toHaveClass('article-card-cover--centered', 'article-card-cover--compact')
+    const enlarge = screen.getByRole('button', { name: '放大配图：大标题文章' })
+    expect(enlarge).toBeDisabled()
+    fireEvent.load(enlarge.querySelector('img'))
+    expect(enlarge).toBeEnabled()
     fireEvent.error(container.querySelector('.article-card-cover img'))
     expect(container.querySelector('.article-card-cover')).toBeNull()
     expect(screen.getByRole('link', { name: '大标题文章' })).toBeInTheDocument()
     expect(container.querySelector('.article-card-preview')).toHaveTextContent('文章预览')
     expect(container.querySelector('.article-card-preview-time')).toHaveTextContent('August 24, 2026')
-    expect(container.querySelector('.articles-section__end-cap')).toHaveAttribute('aria-hidden', 'true')
+    expect(container.querySelector('.articles-section__end-cap')).toBeNull()
     expect(container.querySelector('.article-card > .card-time')).toBeNull()
     expect(container.querySelector('.essay-card')).toHaveClass('essay-card--compact')
     expect(container.querySelector('.essay-card > .card-time')).toHaveTextContent('2026/08/23')
@@ -183,7 +197,7 @@ describe('ArticleFlowHome', () => {
     expect(container.querySelector('.record-added-time')).toHaveTextContent('添加时间：2026/08/22')
     expect(container.querySelector('.record-card > .card-time')).toBeNull()
     const sidebarSections = [...container.querySelectorAll('.home-sidebar > .sidebar-section')]
-    expect(sidebarSections[0]).toHaveClass('sidebar-section--records', 'sidebar-section--records-scroll')
+    expect(sidebarSections[0]).toHaveClass('sidebar-section--records')
     expect(sidebarSections[1]).toHaveClass('sidebar-section--essays')
     expect(screen.getByLabelText('电影类型')).toBeInTheDocument()
   })
@@ -408,19 +422,20 @@ describe('ArticleFlowHome', () => {
     expect(container.querySelector('.section-heading')).toBeNull()
     expect(screen.queryByText('文章')).not.toBeInTheDocument()
     for (const name of ['记录', '随笔']) {
-      const section = screen.getByRole('region', { name })
-      expect(within(section).getByRole('heading', { name })).toHaveClass('sidebar-caption')
+      await userEvent.click(screen.getByRole('tab', { name }))
+      expect(screen.getByRole('tabpanel', { name })).toBeVisible()
+      expect(screen.getAllByRole('tabpanel')).toHaveLength(1)
     }
     expect(screen.queryByText('最近记录')).not.toBeInTheDocument()
-    expect(screen.queryByText('照片')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '照片' })).toHaveAttribute('href', '/photos')
     expect(container.querySelectorAll('.home-main .article-card')).toHaveLength(3)
     expect(screen.getByRole('navigation', { name: '文章分页' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: '2' })).toHaveAttribute('href', '/?page=2')
     expect(screen.getByRole('link', { name: '下一页' })).toHaveAttribute('href', '/?page=2')
     expect(container.querySelector('.home-layout')).toContainElement(container.querySelector('.home-sidebar'))
-    expect(container.querySelector('.home-layout')).toContainElement(container.querySelector('.photo-strip--bottom'))
+    expect(container.querySelector('.home-layout .photo-card')).toBeNull()
     expect([...container.querySelector('.home-layout').children].map((node) => node.className)).toEqual([
-      'home-main', 'home-sidebar', 'photo-strip photo-strip--bottom',
+      'home-main', 'home-sidebar',
     ])
   })
 
@@ -454,10 +469,10 @@ describe('ArticleFlowHome', () => {
     await userEvent.click(closeButton)
     expect(close).toHaveBeenCalledTimes(1)
     expect(container.querySelector('.home-layout')).toContainElement(drawer)
-    expect(container.querySelector('.photo-strip--bottom')).toBeInTheDocument()
+    expect(container.querySelector('.photo-page')).toBeNull()
   })
 
-  it('keeps mobile overflow cues while desktop hides them', async () => {
+  it('switches the drawer feed with arrow keys without losing scroll position', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue({
       ok: true,
       json: async () => ({ articles: [
@@ -477,10 +492,17 @@ describe('ArticleFlowHome', () => {
     )
 
     const drawer = await screen.findByRole('dialog', { name: '侧栏内容' })
-    expect(drawer.querySelector('.sidebar-section--records')).toHaveClass('sidebar-section--has-overflow')
-    expect(drawer.querySelector('.sidebar-section--essays')).toHaveClass('sidebar-section--has-overflow')
-    expect(drawer.querySelectorAll('.sidebar-section--records .record-card')).toHaveLength(3)
-    expect(drawer.querySelectorAll('.sidebar-scroll-cue')).toHaveLength(2)
+    const records = within(drawer).getByRole('tab', { name: '记录', selected: true })
+    const viewport = drawer.querySelector('.sidebar-scroll-viewport--records')
+    viewport.scrollTop = 110
+    records.focus()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(within(drawer).getByRole('tab', { name: '随笔', selected: true })).toHaveFocus()
+    expect(within(drawer).getByRole('tabpanel')).toHaveTextContent('随笔一')
+    await userEvent.keyboard('{Home}')
+    expect(records).toHaveFocus()
+    expect(within(drawer).getByRole('tabpanel')).toHaveTextContent('更早记录')
+    expect(viewport.scrollTop).toBe(110)
   })
 
   it('gives records and essays matching independent scroll regions', async () => {
@@ -512,23 +534,9 @@ describe('ArticleFlowHome', () => {
     expect(css).toMatch(/\.legacy-old-home--flat \.home-sidebar\s*\{[^}]*margin-top:\s*2rem;/s)
     expect(css).toMatch(/\.legacy-old-home--flat \.home-sidebar\.home-sidebar--drawer-open\s*\{[^}]*margin-top:\s*0;/s)
     expect(css).toMatch(/\.legacy-old-home--flat \.home-sidebar\.home-sidebar--drawer-open\s*\{[^}]*display:\s*flex;[^}]*overflow:\s*hidden;/s)
-    expect(css).toMatch(/\.legacy-old-home--flat \.home-sidebar\.home-sidebar--drawer-open\s*> \.sidebar-section--essays\s*\{[^}]*min-height:\s*0;[^}]*overflow:\s*hidden;/s)
-    expect(css).toMatch(/\.legacy-old-home--flat \.home-sidebar\.home-sidebar--drawer-open \.sidebar-scroll-viewport--records\s*\{[^}]*max-block-size:\s*calc\(var\(--record-row-height\)\s*\*\s*2\);[^}]*overflow-y:\s*auto;/s)
-    expect(css).toMatch(/\.legacy-old-home--flat \.home-sidebar\.home-sidebar--drawer-open \.sidebar-scroll-viewport\s*\{[^}]*overflow-y:\s*auto;/s)
-    expect(css).toMatch(/\.legacy-old-home--flat \.home-sidebar\.home-sidebar--drawer-open \.sidebar-scroll-viewport--essays\s*\{[^}]*flex:\s*1 1 auto;[^}]*overflow-y:\s*auto;/s)
-    expect(css).toMatch(/\.legacy-old-home--flat \.home-sidebar\.home-sidebar--drawer-open\s*> \.sidebar-section--essays\s*\{[^}]*border-top:\s*2px\s+solid/si)
-    const baseHomeCss = css.slice(
-      css.indexOf('.legacy-old-home--flat .home-sidebar-backdrop'),
-      css.indexOf('/* The mobile drawer'),
-    )
-    expect(baseHomeCss).toMatch(/\.sidebar-scroll-cue\s*\{\s*display:\s*none;\s*\}/s)
-    expect(baseHomeCss).toMatch(/\.home-sidebar \.essay-card:last-child\s*\{[^}]*border-bottom:\s*1px\s+solid\s+#ddd;/s)
-    expect(css).toMatch(/@media \(max-width:\s*800px\)[\s\S]*?\.home-sidebar\.home-sidebar--drawer-open \.sidebar-scroll-cue\s*\{[^}]*display:\s*flex;/s)
-    expect(css).toMatch(/@media \(min-width:\s*801px\)[\s\S]*?\.legacy-old-home--flat \.home-sidebar\s*\{[^}]*align-self:\s*stretch;[^}]*overflow:\s*hidden;/s)
-    expect(css).not.toMatch(/@media \(min-width:\s*801px\)[\s\S]*?\.legacy-old-home--flat \.home-sidebar\s*\{[^}]*position:\s*sticky;/s)
+    expect(css).toMatch(/\.home-sidebar > \.sidebar-section\[hidden\]\s*\{\s*display: none;/)
+    expect(css).toMatch(/\.home-sidebar \.sidebar-scroll-viewport\s*\{[^}]*overflow-y:\s*auto;/)
     expect(css).toMatch(/@media \(min-width:\s*801px\)[\s\S]*?\.home-nav__sidebar-toggle\s*\{[^}]*display:\s*none(?:\s*!important)?;/s)
-    expect(css).toMatch(/@media \(min-width:\s*801px\)[\s\S]*?\.sidebar-scroll-viewport--records\s*\{[^}]*max-block-size:\s*calc\(var\(--record-row-height\)\s*\*\s*2\);[^}]*overflow-y:\s*auto;/s)
-    expect(css).toMatch(/@media \(min-width:\s*801px\)[\s\S]*?\.sidebar-scroll-viewport--essays\s*\{[^}]*flex:\s*1 1 auto;[^}]*overflow-y:\s*auto;/s)
     expect(indexCss).not.toMatch(/\.home-header-portal/)
     expect(css).not.toMatch(/\.home-sidebar__drawer-header/)
     expect(css).toMatch(/\.article-card--featured h2\s*\{[^}]*overflow-wrap:\s*anywhere;/s)
@@ -582,7 +590,7 @@ describe('ArticleFlowHome', () => {
     const navigation = await screen.findByRole('navigation', { name: '首页导航' })
     expect(screen.getByTestId('home-identity')).toHaveTextContent('neet821')
     expect(within(navigation).getByRole('link', { name: '首页' })).toHaveAttribute('href', '/')
-    expect(within(navigation.querySelector('.home-nav__leading-actions')).getByRole('link', { name: '打开管理员控制台' })).toHaveAttribute('href', '/admin/homepage')
+    expect(within(navigation.querySelector('.home-nav__leading-actions')).getByRole('link', { name: '打开管理员控制台' })).toHaveAttribute('href', '/admin/radio')
     expect(within(navigation.querySelector('.home-nav__trailing-actions')).getByRole('link', { name: '观影房' })).toHaveAttribute('href', '/rooms/watch')
     expect(screen.queryByText('账户')).not.toBeInTheDocument()
     expect(screen.queryByTestId('wide-home-view')).not.toBeInTheDocument()

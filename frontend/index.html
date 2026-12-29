@@ -6,6 +6,16 @@
     <meta name="theme-color" content="#ffffff" />
     <meta name="description" content="个人网站" />
     <link rel="icon" href="/brand/elysium-mark.svg" />
+    <script>
+      // Apply the saved palette before the first paint.
+      {
+        let mode
+        try { mode = localStorage.getItem('color-mode') } catch {}
+        if (mode === 'dark' || (mode !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.classList.add('dark')
+        }
+      }
+    </script>
     <title>文章</title>
   </head>
 

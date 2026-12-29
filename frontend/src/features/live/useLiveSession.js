@@ -43,7 +43,6 @@ export default function useLiveSession() {
     let waitingTimer
 
     const connect = async () => {
-      setState('loading')
       try {
         const statusResponse = await apiClient.get(API_ENDPOINTS.LIVE_STATUS, { skipAuthRedirect: true })
         if (cancelled) return
@@ -52,9 +51,7 @@ export default function useLiveSession() {
           setMediaUrl('')
           setLiveSessionId(null)
           setState(statusResponse.data.status === 'ended' ? 'ended' : 'waiting')
-          if (statusResponse.data.status !== 'ended') {
-            waitingTimer = window.setTimeout(connect, 10_000)
-          }
+          waitingTimer = window.setTimeout(connect, 10_000)
           return
         }
 

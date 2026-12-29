@@ -48,6 +48,7 @@ from routers import (
     media,
     music,
     public_sync,
+    radio,
     resource_requests,
     rooms,
     transfers,
@@ -152,6 +153,7 @@ for router in (
     legacy_links.router,
     rooms.router,
     admin_rooms.router,
+    radio.router,
 ):
     app.include_router(router)
 

@@ -1,9 +1,12 @@
-import { Activity, ArrowLeft, Files, Home, Menu, Music2, Users, X } from 'lucide-react'
+import { Activity, ArrowLeft, Files, Menu, Music2, Radio, Users, X } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 
+import ThemeToggle from '../ThemeToggle.jsx'
+import '../../adminPolish.css'
+
 const navigation = [
-  { label: '首页设置', to: '/admin/homepage', icon: Home },
+  { label: '侧栏电台', to: '/admin/radio', icon: Radio },
   { label: '用户', to: '/admin/users', icon: Users },
   { label: '文件', to: '/admin/files', icon: Files },
   { label: '曲库账户', to: '/admin/music', icon: Music2 },
@@ -13,7 +16,6 @@ const navigation = [
 function Navigation({ mobile = false, open = false, onNavigate }) {
   return (
     <nav className={`admin-shell__navigation${mobile ? ' admin-shell__navigation--mobile' : ''}${open ? ' admin-shell__navigation--open' : ''}`} aria-label={mobile ? '移动管理控制台导航' : '管理控制台导航'}>
-      <p className="admin-shell__navigation-label">工作区</p>
       {navigation.map(({ label, to, icon: Icon, end }) => (
         <NavLink
           key={to}
@@ -37,17 +39,20 @@ export default function AdminShell() {
   return (
     <div className="admin-shell">
       <aside className="admin-shell__rail">
-        <NavLink className="admin-shell__brand" to="/admin/homepage">
-          <span className="admin-shell__brand-mark" aria-hidden="true">E</span>
-          <span><strong>管理控制台</strong><small>ADMIN WORKSPACE</small></span>
-        </NavLink>
+        <div className="admin-shell__identity">
+          <NavLink className="admin-shell__brand" to="/admin/radio">
+            <strong>管理控制台</strong>
+          </NavLink>
+          <ThemeToggle />
+        </div>
         <Navigation onNavigate={closeNavigation} />
         <NavLink className="admin-shell__home-link" to="/"><ArrowLeft size={15} aria-hidden="true" />返回首页</NavLink>
       </aside>
 
       <div className="admin-shell__workspace">
         <header className="admin-shell__mobile-header">
-          <div><p>ADMIN WORKSPACE</p><strong>管理控制台</strong></div>
+          <div><strong>管理控制台</strong></div>
+          <div className="admin-shell__mobile-tools"><ThemeToggle />
           <button
             className="admin-shell__menu-toggle"
             type="button"
@@ -56,7 +61,7 @@ export default function AdminShell() {
             onClick={() => setNavigationOpen((open) => !open)}
           >
             {navigationOpen ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
-          </button>
+          </button></div>
         </header>
         <div className={`admin-shell__mobile-navigation${navigationOpen ? ' admin-shell__mobile-navigation--open' : ''}`}>
           <Navigation mobile open={navigationOpen} onNavigate={closeNavigation} />

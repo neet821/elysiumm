@@ -86,7 +86,7 @@ describe('public live page', () => {
     )
   })
 
-  it('shows an empty centered player with a not-started prompt', async () => {
+  it('shows a refreshable standby illustration without idle controls', async () => {
     apiClient.get.mockResolvedValue({
       data: {
         ...liveStatus,
@@ -98,8 +98,8 @@ describe('public live page', () => {
     render(<LivePage />)
 
     expect(await screen.findByText('未开播')).toBeInTheDocument()
-    expect(screen.getByLabelText('直播播放器')).toHaveAttribute('data-media-url', '')
-    expect(screen.getByLabelText('直播播放控件')).toBeInTheDocument()
+    expect(screen.queryByLabelText('直播播放器')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '刷新直播' })).toBeInTheDocument()
     expect(screen.queryByText('等待开播')).not.toBeInTheDocument()
     expect(apiClient.post).not.toHaveBeenCalled()
   })
@@ -114,7 +114,7 @@ describe('public live page', () => {
     expect(document.querySelector('.live-watch-page__back')).not.toBeInTheDocument()
   })
 
-  it('keeps the empty player for a completed broadcast without a state overlay', async () => {
+  it('returns to standby after a completed broadcast', async () => {
     apiClient.get.mockResolvedValue({
       data: {
         ...liveStatus,
@@ -125,7 +125,7 @@ describe('public live page', () => {
     render(<LivePage />)
 
     expect(await screen.findByText('未开播')).toBeInTheDocument()
-    expect(screen.getByLabelText('直播播放器')).toHaveAttribute('data-media-url', '')
+    expect(screen.queryByLabelText('直播播放器')).not.toBeInTheDocument()
     expect(screen.queryByText('直播已结束')).not.toBeInTheDocument()
     expect(apiClient.post).not.toHaveBeenCalled()
   })
@@ -280,7 +280,7 @@ describe('public live page', () => {
   })
 
   it('keeps the live page white and does not add a message-board mask', () => {
-    expect(liveCss).toMatch(/\.live-watch-page\s*\{[^}]*background:\s*#fff/s)
+    expect(liveCss).toMatch(/\.live-watch-page\s*\{[^}]*background:\s*var\(--surface-page\)/s)
     expect(liveCss).toMatch(/@media \(max-width:\s*680px\)[\s\S]*?\.live-watch-page\s*\{[^}]*padding:\s*4\.5rem\s+0\.75rem\s+2rem;/s)
     expect(liveCss).not.toMatch(/\.live-message-board(?:::after|::before)/)
   })

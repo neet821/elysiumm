@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { Film, Headphones, Home, LayoutDashboard, Menu, Radio, UserRound, X } from 'lucide-react'
+import { Link, useLocation } from 'react-router-dom'
+import { Camera, Film, Headphones, Home, LayoutDashboard, Menu, Radio, UserRound, X } from 'lucide-react'
 
 import { useHomeNavigation, useHomeSidebar } from '../../contexts/HomeSidebarContext.jsx'
+import RadioPlayer from '../../features/radio/Radio.jsx'
+import ThemeToggle from '../ThemeToggle.jsx'
 import { Avatar } from '../ui/Avatar.jsx'
 
 function avatarUrl(user) {
@@ -40,6 +42,9 @@ function useHomeLiveStatus() {
 }
 
 export default function HomeNavigation({ label, activeView = 'home', className = '' }) {
+  const location = useLocation()
+  const photosActive = activeView === 'photos'
+  const homeSearch = photosActive ? location.state?.homeSearch || '' : ''
   const { isAdmin, isAuthenticated, user } = useHomeNavigation()
   const { isOpen: homeSidebarOpen, toggle: toggleHomeSidebar } = useHomeSidebar()
   const isLive = useHomeLiveStatus()
@@ -57,7 +62,8 @@ export default function HomeNavigation({ label, activeView = 'home', className =
       </Link>
       <nav className="home-nav__actions" aria-label="首页导航">
         <div className="home-nav__leading-actions">
-          <button
+          <ThemeToggle />
+          {!photosActive && <button
             className="home-nav__action home-nav__sidebar-toggle"
             type="button"
             aria-expanded={homeSidebarOpen}
@@ -67,11 +73,16 @@ export default function HomeNavigation({ label, activeView = 'home', className =
             onClick={toggleHomeSidebar}
           >
             {homeSidebarOpen ? <X size={19} aria-hidden="true" /> : <Menu size={19} aria-hidden="true" />}
-          </button>
-          {isAdmin && <Link className="home-nav__action home-nav__admin-action" to="/admin/homepage" aria-label="打开管理员控制台" title="管理员控制台"><LayoutDashboard size={19} /><span className="home-nav__action-label">管理后台</span></Link>}
+          </button>}
+          {isAdmin && <Link className="home-nav__action home-nav__admin-action" to="/admin/radio" aria-label="打开管理员控制台" title="管理员控制台"><LayoutDashboard size={19} /><span className="home-nav__action-label">管理后台</span></Link>}
         </div>
         <div className="home-nav__trailing-actions">
-          <Link className={`home-nav__action home-nav__action--home${activeView === 'home' ? ' home-nav__action--active' : ''}`} to="/" aria-current={activeView === 'home' ? 'page' : undefined} aria-label="首页" title="首页"><Home size={19} /><span className="home-nav__action-label">首页</span></Link>
+          <Link className={`home-nav__action home-nav__action--home${activeView === 'home' ? ' home-nav__action--active' : ''}`} to={{ pathname: '/', search: homeSearch }} aria-current={activeView === 'home' ? 'page' : undefined} aria-label="首页" title="首页"><Home size={19} /><span className="home-nav__action-label">首页</span></Link>
+          <Link className={`home-nav__action${photosActive ? ' home-nav__action--active' : ''}`}
+            to="/photos" state={photosActive ? location.state : activeView === 'home' ? { homeSearch: location.search } : null}
+            aria-current={photosActive ? 'page' : undefined} aria-label="照片" title="照片">
+            <Camera size={19} aria-hidden="true" /><span className="home-nav__action-label">照片</span>
+          </Link>
           <Link className={`home-nav__action${activeView === 'watch' ? ' home-nav__action--active' : ''}`} to="/rooms/watch" aria-current={activeView === 'watch' ? 'page' : undefined} aria-label="观影房" title="观影房"><Film size={19} /><span className="home-nav__action-label">观影房</span></Link>
           <Link className={`home-nav__action${activeView === 'music' ? ' home-nav__action--active' : ''}`} to="/rooms/music" aria-current={activeView === 'music' ? 'page' : undefined} aria-label="听歌房" title="听歌房"><Headphones size={19} /><span className="home-nav__action-label">听歌房</span></Link>
           <Link className={`home-nav__action${isLive ? ' home-nav__action--live-active' : ''}${activeView === 'live' ? ' home-nav__action--active' : ''}`} to="/live" aria-current={activeView === 'live' ? 'page' : undefined} aria-label="直播" title={isLive ? '正在直播' : '直播'} data-live={isLive ? 'true' : 'false'}><Radio size={19} /><span className="home-nav__action-label">直播</span></Link>
@@ -80,6 +91,7 @@ export default function HomeNavigation({ label, activeView = 'home', className =
           </Link>
         </div>
       </nav>
+      {className.includes('home-nav--global') && <RadioPlayer admin={isAdmin} />}
     </div>
   )
 }

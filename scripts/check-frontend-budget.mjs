@@ -24,6 +24,10 @@ const budgets = {
   totalJavaScriptBytes: 2_000_000,
   largestJavaScriptBytes: 600_000,
   totalCssBytes: 230_000,
+  // The standalone music-room iframe has a separate entry and runtime.
+  mineRadioJavaScriptBytes: 4_900_000,
+  mineRadioLargestJavaScriptBytes: 2_700_000,
+  mineRadioCssBytes: 490_000,
   minimumAsyncJavaScriptChunks: 5,
 }
 
@@ -53,7 +57,12 @@ async function size(relative) {
 
 async function main() {
   const index = await readFile(path.join(DIST, 'index.html'), 'utf8')
-  const files = await filesBelow(DIST)
+  const allFiles = await filesBelow(DIST)
+  const player = allFiles.filter(file => file.startsWith('mineradio/'))
+  const files = allFiles.filter(file => !file.startsWith('mineradio/'))
+  const playerSizes = ext => Promise.all(player.filter(file => file.endsWith(ext)).map(size))
+  const playerJs = await playerSizes('.js')
+  const playerCss = await playerSizes('.css')
   const javascript = files.filter((file) => file.endsWith('.js'))
   const css = files.filter((file) => file.endsWith('.css'))
   const initial = [...assetReferences(index)]
@@ -74,6 +83,9 @@ async function main() {
     largestJavaScriptBytes: Math.max(...jsSizes.map((item) => item.bytes)),
     totalCssBytes: (await Promise.all(css.map(size))).reduce((sum, bytes) => sum + bytes, 0),
     asyncJavaScriptChunks: javascript.length - initial.length,
+    mineRadioJavaScriptBytes: playerJs.reduce((sum, bytes) => sum + bytes, 0),
+    mineRadioLargestJavaScriptBytes: Math.max(0, ...playerJs),
+    mineRadioCssBytes: playerCss.reduce((sum, bytes) => sum + bytes, 0),
     initialFiles: initialMetrics,
     largestJavaScriptFile: jsSizes.toSorted((left, right) => right.bytes - left.bytes)[0]?.file,
   }
@@ -81,7 +93,8 @@ async function main() {
   const failures = []
   for (const key of (
     ['initialJavaScriptBytes', 'initialJavaScriptGzipBytes', 'totalJavaScriptBytes',
-      'largestJavaScriptBytes', 'totalCssBytes']
+      'largestJavaScriptBytes', 'totalCssBytes', 'mineRadioJavaScriptBytes',
+      'mineRadioLargestJavaScriptBytes', 'mineRadioCssBytes']
   )) {
     if (metrics[key] > budgets[key]) failures.push(`${key} ${metrics[key]} exceeds ${budgets[key]}`)
   }

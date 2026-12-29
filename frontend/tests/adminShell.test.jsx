@@ -24,7 +24,7 @@ describe('responsive administrator shell', () => {
 
     const navigation = screen.getByRole('navigation', { name: '管理控制台导航' })
     const expectedLinks = [
-      ['首页设置', '/admin/homepage'],
+      ['侧栏电台', '/admin/radio'],
       ['用户', '/admin/users'],
       ['文件', '/admin/files'],
       ['曲库账户', '/admin/music'],

@@ -2,7 +2,7 @@ import { MemoryRouter } from 'react-router-dom'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 let authState = { isAdmin: false, isAuthenticated: true, user: { id: 7, username: 'Test User', avatar_url: null } }
@@ -84,13 +84,25 @@ describe('Elysium plain service shell', () => {
     unmount()
     authState = { isAdmin: true, isAuthenticated: true, user: { id: 1, username: 'Admin', avatar_url: null } }
     renderShell({ initialPath: '/' })
-    expect(screen.getByRole('link', { name: '打开管理员控制台' })).toHaveAttribute('href', '/admin/homepage')
+    expect(screen.getByRole('link', { name: '打开管理员控制台' })).toHaveAttribute('href', '/admin/radio')
   })
 
-  it('keeps formal pages free of current-page and theme controls', () => {
-    renderShell()
-    expect(screen.queryByRole('button', { name: /切换到/ })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: '打开导航' })).not.toBeInTheDocument()
+  it('remembers the chosen palette across pages', () => {
+    const { unmount } = renderShell()
+    try {
+      fireEvent.click(screen.getByRole('button', { name: '切换到深色模式' }))
+      expect(document.documentElement).toHaveClass('dark')
+      expect(localStorage.getItem('color-mode')).toBe('dark')
+      unmount()
+      document.documentElement.classList.remove('dark')
+      renderShell({ initialPath: '/' })
+      fireEvent.click(screen.getByRole('button', { name: '切换到浅色模式' }))
+      expect(document.documentElement).not.toHaveClass('dark')
+      expect(localStorage.getItem('color-mode')).toBe('light')
+    } finally {
+      localStorage.removeItem('color-mode')
+      document.documentElement.classList.remove('dark')
+    }
   })
 
   it('removes global chrome from the article reader and provides an icon-only home link for rooms', () => {

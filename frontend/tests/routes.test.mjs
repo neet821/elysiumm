@@ -17,8 +17,9 @@ for (const path of ["/content/*", "/rooms/music", "/rooms/watch", "/music", "/li
   assert.match(routesSource, new RegExp(`path="${path.replace('*', '\\*')}"`), `stable public route ${path} should exist`);
 }
 assert.doesNotMatch(routesSource, /AdminBooksPage/, "removed Books editor must not remain in routes");
+assert.doesNotMatch(routesSource, /AdminHomepagePage|path="homepage"/);
 assert.match(routesSource, /path="\/admin\/\*" element=\{withAuth\(<AdminShell \/>, true\)\}/, "the administrator shell must stay behind the administrator route guard");
-for (const path of ["homepage", "users", "rooms", "files", "music", "services"]) {
+for (const path of ["radio", "users", "rooms", "files", "music", "services"]) {
   assert.match(routesSource, new RegExp(`path="${path}"`), `canonical administrator route ${path} should exist`);
 }
 assert.match(routesSource, /path="\/admin\/\*" element=\{withAuth\(<AdminShell \/>, true\)\}/, "administrator shell should own admin routes");

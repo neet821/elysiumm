@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
 const player = readFileSync(new URL('../src/features/music/MusicRoomPlayer.jsx', import.meta.url), 'utf8')
-const css = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8')
+const css = readFileSync(new URL('../src/features/music/native.css', import.meta.url), 'utf8') + readFileSync(new URL('../src/index.css', import.meta.url), 'utf8')
 
 test('native room player has responsive visual, lyric, and queue surfaces', () => {
   for (const token of [

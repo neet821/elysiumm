@@ -1,0 +1,166 @@
+/* Admin workspace polish. Kept outside the general page sheet so the console
+   can share the homepage tokens without changing public pages. */
+.admin-shell {
+  --admin-ink: var(--text-primary);
+  --admin-muted: var(--text-muted);
+  --admin-rule: color-mix(in srgb, var(--border-subtle) 78%, transparent);
+  --admin-wash: color-mix(in srgb, var(--ink-wash) 72%, transparent);
+  --admin-accent: var(--ink-blue);
+  align-items: stretch;
+  background: var(--surface-page);
+  gap: clamp(1.75rem, 4vw, 4.25rem);
+  max-width: 86rem;
+  padding-top: clamp(1.5rem, 4vw, 3.25rem);
+}
+.admin-shell__rail {
+  border-right-color: var(--admin-rule);
+  padding-right: clamp(1rem, 2.5vw, 2rem);
+  position: sticky;
+  top: 1.5rem;
+  height: calc(100dvh - 5rem);
+  overflow-y: auto;
+  min-height: 0;
+}
+.admin-shell__identity {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:.5rem;
+}
+.admin-shell__identity .theme-toggle { width:2.25rem; height:2.25rem; color:var(--admin-muted) }
+.admin-shell__identity .theme-toggle:hover { color:var(--admin-accent) }
+.admin-shell__navigation-label {
+  font-size: .62rem;
+  letter-spacing: .16em;
+  padding-inline: .75rem;
+}
+.admin-shell__link {
+  border-left: 2px solid transparent;
+  color: var(--admin-muted);
+  gap: .7rem;
+  min-height: 2.7rem;
+  padding: .6rem .75rem;
+  transition: color 160ms ease-out, background-color 160ms ease-out, border-color 160ms ease-out;
+}
+.admin-shell__link:hover,
+.admin-shell__link:focus-visible {
+  background: var(--admin-wash);
+  color: var(--admin-ink);
+}
+.admin-shell__link--active {
+  background: var(--admin-wash);
+  border-left-color: var(--admin-accent);
+  color: var(--admin-ink);
+  font-weight: 650;
+}
+.admin-shell__link--active svg { color: var(--admin-accent); }
+.admin-shell__link--active:hover,
+.admin-shell__link--active:focus-visible { color: var(--admin-ink); }
+.admin-shell__home-link {
+  border-top: 1px solid var(--admin-rule);
+  margin-top: auto;
+  padding: 1rem .75rem 0;
+}
+.admin-shell__home-link:hover,
+.admin-shell__home-link:focus-visible { color: var(--admin-accent); }
+.admin-shell__content {
+  max-width: 68rem;
+  padding: .25rem 0 3rem;
+}
+.admin-shell__content > :is(.admin-homepage, .admin-table-page, .admin-files-page, .admin-dashboard, .admin-music-page, .admin-live) {
+  animation: admin-page-in 260ms ease-out both;
+}
+.admin-page-heading,
+.admin-homepage__intro,
+.admin-dashboard__intro {
+  border-bottom: 1px solid var(--admin-rule);
+  padding-bottom: 1rem;
+}
+.admin-page-heading p,
+.admin-homepage__intro p,
+.admin-dashboard__intro p { color: var(--admin-accent); }
+.admin-page-heading h2,
+.admin-homepage__intro h1,
+.admin-dashboard__intro h1 { letter-spacing: -.025em; }
+.admin-search {
+  background: color-mix(in srgb, var(--surface-card) 55%, transparent);
+  border-color: var(--admin-rule);
+  transition: border-color 160ms ease-out, background-color 160ms ease-out;
+}
+.admin-search:focus-within {
+  background: var(--surface-card);
+  border-color: var(--admin-accent);
+}
+.admin-table-wrap,
+.admin-file-card,
+.admin-dashboard__card,
+.admin-homepage__section,
+.admin-live__card {
+  background: color-mix(in srgb, var(--surface-card) 42%, transparent);
+  border-color: var(--admin-rule);
+}
+.admin-table th { background: var(--admin-wash); color: var(--admin-muted); }
+.admin-table tr:last-child td { border-bottom: 0; }
+.admin-shell__content .admin-dashboard__cards {
+  grid-template-columns:repeat(auto-fit,minmax(min(17rem,100%),1fr));
+}
+.admin-shell__content .admin-dashboard__card { transform:none; min-height:auto; padding:1.25rem }
+.admin-shell__content .admin-homepage__section { padding:0; gap:1.6rem; border:0; min-width:0 }
+.admin-shell__content .admin-homepage__form { max-width:42rem }
+.admin-shell__content .admin-homepage__section input[type=range] { accent-color:var(--admin-accent); padding:0 }
+.admin-shell__content .admin-search input { border:0!important }
+.admin-icon-button,
+.admin-file-primary,
+.admin-menu-toggle,
+.admin-transfer-note__actions button { border-color: var(--admin-rule); }
+.admin-icon-button:hover,
+.admin-file-primary:hover { border-color: var(--admin-accent); color: var(--admin-accent); }
+.admin-shell__mobile-header .admin-shell__mobile-tools { align-items: center; display: flex; gap: .45rem; }
+.admin-shell__mobile-tools .theme-toggle {
+  border: 1px solid var(--admin-rule);
+  color: var(--admin-muted);
+  display: inline-grid;
+  height: 2.5rem;
+  place-items: center;
+  width: 2.5rem;
+}
+.admin-shell__mobile-tools .theme-toggle:hover { color: var(--admin-accent); }
+@keyframes admin-page-in { from { opacity: .65; translate: 0 5px; } to { opacity: 1; translate: 0; } }
+@media (max-width: 900px) {
+  .admin-shell { min-height: 100dvh; padding-top: .8rem; }
+  .admin-shell__mobile-header {
+    border-bottom-color: var(--admin-rule);
+    padding-bottom: .8rem;
+  }
+  .admin-shell__menu-toggle { border-color: var(--admin-rule); }
+  .admin-shell__mobile-navigation--open { border-bottom-color: var(--admin-rule); }
+  .admin-shell__mobile-navigation .admin-shell__link { border-left: 0; border-bottom: 1px solid transparent; }
+  .admin-shell__mobile-navigation .admin-shell__link--active { border-bottom-color: var(--admin-accent); }
+  .admin-shell__mobile-navigation .admin-shell__home-link { border-top-color: var(--admin-rule); }
+  .admin-shell__content { padding-top: 1.5rem; }
+}
+@media (max-width: 560px) {
+  .admin-page-heading { align-items: flex-start; flex-direction: column; gap: .45rem; }
+  .admin-page-heading--actions-only { align-items: flex-end; }
+  .admin-homepage__intro h1 { font-size: 1.7rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-shell__content > * { animation: none; }
+  .admin-shell__link,
+  .admin-dashboard__card { transition: none; }
+}
+
+.admin-shell__content :is(.admin-homepage__intro, .admin-dashboard__intro, .admin-page-heading, .admin-legacy-panel) :is(h1,h2:first-child) {
+  font: 650 clamp(1.55rem, 2.4vw, 2rem)/1.3 var(--font-interface);
+  color: var(--admin-ink);
+  letter-spacing: -.025em;
+}
+.admin-shell .admin-homepage__actions {
+  border: 0;
+  padding-inline: 0;
+}
+.admin-shell .ui-button__label {
+  display: inline-flex;
+  gap: .5rem;
+  align-items: center;
+}

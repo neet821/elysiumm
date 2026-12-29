@@ -55,7 +55,7 @@ const AgentConsolePage = ({ styles, isDark }) => {
               <ShieldCheck size={28} className={isDark ? "text-orange-500" : "text-[#189BCC]"} />
               服务器状态
             </h1>
-            <p className={`${styles.textMuted} mt-2`}>只读控制台，不包含 Codex、Codespace 或 GitHub 操作。</p>
+            <p className={`${styles.textMuted} mt-2`}>仅供查看</p>
           </div>
           <button
             onClick={fetchStatus}

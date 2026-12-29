@@ -14,8 +14,8 @@ const LegacyArticlePage = lazy(() => import('./pages/ContentHomePage.jsx').then(
 const AdminShell = lazy(() => import('./components/admin/AdminShell'))
 const AccountPage = lazy(() => import('./pages/AccountPage'))
 const AdminUsersPage = lazy(() => import('./pages/AdminUsersPage'))
-const AdminHomepagePage = lazy(() => import('./pages/AdminHomepagePage'))
 const MusicProvidersAdminPage = lazy(() => import('./pages/MusicProvidersAdminPage'))
+const RadioAdmin = lazy(() => import('./features/radio/RadioAdmin.jsx'))
 const AdminFilesPage = lazy(() => import('./pages/AdminFilesPage'))
 const AgentConsolePage = lazy(() => import('./pages/AgentConsolePage'))
 const SyncRoomList = lazy(() => import('./pages/SyncRoomList'))
@@ -49,6 +49,7 @@ const AppRoutes = () => (
   <RouteSuspense>
     <Routes>
       <Route path="/" element={isTransferHost() ? withAuth(<AdminFilesPage />, true) : <ArticleFlowHome />} />
+      {!isTransferHost() && <Route path="/photos" element={<ArticleFlowHome />} />}
       <Route path="/article/*" element={<LegacyArticlePage />} />
       <Route path="/content/*" element={<ContentHomePage />} />
       <Route path="/login" element={withUserProps(LoginPage)} />
@@ -63,11 +64,11 @@ const AppRoutes = () => (
       <Route path="/:token" element={<TransferTokenRoute />} />
 
       <Route path="/admin/*" element={withAuth(<AdminShell />, true)}>
-        <Route index element={<Navigate replace to="homepage" />} />
-        <Route path="homepage" element={<AdminHomepagePage />} />
+        <Route index element={<Navigate replace to="radio" />} />
         <Route path="users" element={<AdminUsersPage />} />
         <Route path="rooms" element={<SharedRoomListRedirect />} />
         <Route path="files" element={<AdminFilesPage />} />
+        <Route path="radio" element={<RadioAdmin />} />
         <Route path="music" element={<MusicProvidersAdminPage />} />
         <Route path="services" element={withUserProps(AgentConsolePage)} />
       </Route>

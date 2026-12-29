@@ -35,7 +35,7 @@ describe('shared wide navigation shell', () => {
     expect(within(navigation).getByRole('link', { name: '观影房' })).toHaveAttribute('href', '/rooms/watch')
     expect(within(navigation).getByRole('link', { name: '听歌房' })).toHaveAttribute('href', '/rooms/music')
     expect(within(navigation).getByRole('link', { name: '直播' })).toHaveAttribute('href', '/live')
-    expect(within(navigation).getByRole('link', { name: '打开管理员控制台' })).toHaveAttribute('href', '/admin/homepage')
+    expect(within(navigation).getByRole('link', { name: '打开管理员控制台' })).toHaveAttribute('href', '/admin/radio')
     expect(screen.getByTestId('home-identity')).toHaveTextContent('neet821')
   })
 
@@ -67,8 +67,8 @@ describe('shared wide navigation shell', () => {
 
   it('keeps ordinary wide-rail text neutral while preserving the live accent', () => {
     const css = fs.readFileSync(path.join(frontendRoot, 'src', 'pages', 'contentHome.css'), 'utf8')
-    expect(css).toMatch(/@media \(min-width:\s*1101px\)[\s\S]*?\.home-nav--global \.home-nav__identity[\s\S]*?color:\s*#111\s*!important;/s)
-    expect(css).toMatch(/@media \(min-width:\s*1101px\)[\s\S]*?\.home-nav--global \.home-nav__action:not\(\.home-nav__action--live-active\)[\s\S]*?color:\s*#111\s*!important;/s)
-    expect(css).toMatch(/\.home-nav--global \.home-nav__action--active:not\(\.home-nav__action--live-active\)[\s\S]*?color:\s*#fff\s*!important;/s)
+    expect(css).toMatch(/@media \(min-width:\s*1101px\)[\s\S]*?\.home-nav--global \.home-nav__identity[\s\S]*?color:\s*var\(--text-primary\)\s*!important;/s)
+    expect(css).toMatch(/@media \(min-width:\s*1101px\)[\s\S]*?\.home-nav--global \.home-nav__action:not\(\.home-nav__action--live-active\)[\s\S]*?color:\s*var\(--text-primary\)\s*!important;/s)
+    expect(css).toMatch(/\.home-nav--global \.home-nav__action--active:not\(\.home-nav__action--live-active\)[\s\S]*?color:\s*var\(--text-inverse\)\s*!important;/s)
   })
 })

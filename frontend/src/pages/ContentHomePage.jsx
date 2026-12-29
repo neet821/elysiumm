@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
-import { BookOpen, ChevronDown, Clapperboard, Disc3, Gamepad2, X } from 'lucide-react'
+import { BookOpen, ChevronDown, Library, NotebookPen, Clapperboard, Disc3, Gamepad2, X } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
@@ -105,6 +105,40 @@ function RecordTypeIcon({ type }) {
   )
 }
 
+function ArticleCover({ src, title, onError }) {
+  const dialog = useRef(null)
+  const [ready, setReady] = useState(false)
+
+  function enlarge(event) {
+    const from = event.currentTarget.getBoundingClientRect()
+    const modal = dialog.current
+    const image = event.currentTarget.querySelector('img')
+    if (!image.naturalWidth) return
+    modal.querySelector('img').src = image.currentSrc
+    modal.showModal()
+    if (!modal.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const to = modal.getBoundingClientRect()
+    const dx = from.x + from.width / 2 - to.x - to.width / 2
+    const dy = from.y + from.height / 2 - to.y - to.height / 2
+    modal.animate([
+      { transform: `translate(${dx}px, ${dy}px) scale(${from.width / to.width})` },
+      { transform: 'none' },
+    ], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' })
+  }
+  return (
+    <>
+      <button type="button" className="article-card-cover article-card-cover--centered article-card-cover--compact"
+        aria-label={`放大配图：${title}`} disabled={!ready} onClick={enlarge}>
+        <img src={src} alt={title} loading="lazy" onLoad={() => setReady(true)} onError={onError} />
+      </button>
+      <dialog className="cover-lightbox" ref={dialog} aria-label={title} onClick={() => dialog.current.close()}>
+        <img alt={title} />
+        <button type="button" aria-label="关闭配图"><X size={20} /></button>
+      </dialog>
+    </>
+  )
+}
+
 function LegacyArticleCard({ item }) {
   const cover = coverUrl(item)
   const [failedCover, setFailedCover] = useState('')
@@ -113,9 +147,7 @@ function LegacyArticleCard({ item }) {
       <div className="article-card-info">
         <h2><Link to={articleHref(item)}>{item.title}</Link></h2>
         {cover && cover !== failedCover && (
-          <div className="article-card-cover article-card-cover--centered article-card-cover--compact">
-            <img src={cover} alt={item.title} loading="lazy" onError={() => setFailedCover(cover)} />
-          </div>
+          <ArticleCover key={cover} src={cover} title={item.title} onError={() => setFailedCover(cover)} />
         )}
         <div className="article-card-preview">
           {item.excerpt && <MarkdownContent markdown={item.excerpt} className="article-card-preview-body" />}
@@ -175,7 +207,7 @@ function RecordCard({ item }) {
   const hasReview = Boolean(review)
   const reviewPreview = review.length > RECORD_REVIEW_PREVIEW_LENGTH
     ? `${review.slice(0, RECORD_REVIEW_PREVIEW_LENGTH).trimEnd()}…`
-    : review || '—'
+    : review
   const fields = [
     item.author && <div key="author"><dt>作者</dt><dd>{item.author}</dd></div>,
     item.year && <div key="year"><dt>年份</dt><dd>{item.year}</dd></div>,
@@ -224,40 +256,71 @@ function RecordCard({ item }) {
       <div className="record-info">
         <h2><RecordTypeIcon type={item.type} /><span>{item.title}</span></h2>
         {fields.length > 0 && <dl className="record-details">{fields}</dl>}
-        {item.createdAt && <div className="record-added-time">添加时间：{formatDate(item.createdAt)}</div>}
-        <div className={`record-review${reviewExpanded ? ' is-expanded' : ''}`} ref={reviewRegionRef}>
+        {item.createdAt && <div className="record-added-time"><span className="sr-only">添加时间：</span>{formatDate(item.createdAt)}</div>}
+        {hasReview && <div className={`record-review${reviewExpanded ? ' is-expanded' : ''}`} ref={reviewRegionRef}>
           <div className="record-review-summary">
-            <span className="record-review-label">个人评论：</span>
+            <span className="sr-only">个人评论：</span>
             <span className="record-review-text">{reviewPreview}</span>
-            {hasReview && (
-              <button
-                className="record-review-toggle"
-                type="button"
-                aria-expanded={reviewExpanded}
-                aria-label={reviewExpanded ? '收起完整评论' : '展开完整评论'}
-                onClick={() => setReviewExpanded((value) => !value)}
-              >
-                <ChevronDown size={14} aria-hidden="true" />
-              </button>
-            )}
+            <button
+              className="record-review-toggle"
+              type="button"
+              aria-expanded={reviewExpanded}
+              aria-label={reviewExpanded ? '收起完整评论' : '展开完整评论'}
+              onClick={() => setReviewExpanded((value) => !value)}
+            >
+              <ChevronDown size={14} aria-hidden="true" />
+            </button>
           </div>
-          {hasReview && reviewExpanded && (
+          {reviewExpanded && (
             <div className="record-review-popover" role="region" aria-label="完整评论" style={reviewPopoverStyle || undefined}>
               <p>{review}</p>
             </div>
           )}
-        </div>
+        </div>}
       </div>
     </article>
   )
 }
 
-function PhotoStrip({ photos }) {
+function FeedViewport({ name, children }) {
+  const ref = useRef(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    function updateEdges() {
+      const remaining = el.scrollHeight - el.clientHeight - el.scrollTop
+      el.parentElement.classList.toggle('has-before', el.scrollTop > 1)
+      el.parentElement.classList.toggle('has-after', remaining > 1)
+    }
+    updateEdges()
+    const observer = typeof ResizeObserver !== 'undefined' && new ResizeObserver(updateEdges)
+    if (observer) {
+      observer.observe(el)
+      observer.observe(el.firstElementChild)
+    }
+    el.addEventListener('scroll', updateEdges, { passive: true })
+    return () => {
+      if (observer) observer.disconnect()
+      el.removeEventListener('scroll', updateEdges)
+    }
+  }, [])
   return (
-    <section className="photo-strip photo-strip--bottom">
+    <div ref={ref} tabIndex={0} className={`sidebar-scroll-viewport sidebar-scroll-viewport--independent sidebar-scroll-viewport--${name}`}>
+      <div className="feed-items">{children}</div>
+    </div>
+  )
+}
+
+function PhotoGallery({ photos }) {
+  const { state } = useLocation()
+  const selected = photos.findIndex(item => item.slug === state?.selectedPhoto)
+  const ordered = selected > 0 ? [photos[selected], ...photos.filter((_, i) => i !== selected)] : photos
+  useLayoutEffect(() => { window.scrollTo(0, 0) }, [state?.selectedPhoto])
+  return (
+    <section className="photo-page" aria-labelledby="home-photos-title">
+      <h1 id="home-photos-title">照片</h1>
       <div className="photo-strip-grid">
         {photos.length > 0
-          ? photos.map((item) => <LegacyPhotoCard key={item.slug} item={item} />)
+          ? ordered.map((item) => <LegacyPhotoCard key={item.slug} item={item} />)
           : <p className="photo-strip-empty">还没有照片。</p>}
       </div>
     </section>
@@ -265,7 +328,21 @@ function PhotoStrip({ photos }) {
 }
 
 export function ArticleFlowHome() {
+  const location = useLocation()
+  const viewingPhotos = location.pathname === '/photos'
   const [searchParams] = useSearchParams()
+  const homeParams = viewingPhotos ? new URLSearchParams(location.state?.homeSearch) : searchParams
+  const homeScroll = useRef(0)
+  useLayoutEffect(() => {
+    if (viewingPhotos) {
+      homeScroll.current = window.scrollY
+      window.scrollTo(0, 0)
+      const previousTitle = document.title
+      document.title = '照片'
+      return () => { document.title = previousTitle }
+    }
+    window.scrollTo(0, homeScroll.current)
+  }, [viewingPhotos])
   const [articles, setArticles] = useState(null)
   const [fullEssays, setFullEssays] = useState({})
   const [homeLabel, setHomeLabel] = useState('')
@@ -274,6 +351,7 @@ export function ArticleFlowHome() {
   const [error, setError] = useState('')
   const { isOpen: homeSidebarOpen, close: closeHomeSidebar } = useHomeSidebar()
   const homeSidebarRef = useRef(null)
+  const [selectedFeed, setSelectedFeed] = useState(null)
   const sidebarWasOpenRef = useRef(false)
   useEffect(() => {
     let active = true
@@ -350,20 +428,17 @@ export function ArticleFlowHome() {
       return
     }
     homeSidebarRef.current.scrollTop = 0
-    homeSidebarRef.current.querySelectorAll('.sidebar-scroll-viewport').forEach((viewport) => {
-      viewport.scrollTop = 0
-    })
     homeSidebarRef.current.querySelector('.home-sidebar__close')?.focus()
     sidebarWasOpenRef.current = true
   }, [homeSidebarOpen])
 
-  const pageParam = searchParams.get('page') || '1'
+  const pageParam = homeParams.get('page') || '1'
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
   }, [pageParam])
 
   if (error) return <section className="state"><h1>暂时无法打开</h1><p>{error}</p><Link to="/">返回首页</Link></section>
-  if (!articles) return <section className="state" aria-busy="true"><p>正在读取文章……</p></section>
+  if (!articles) return <section className="state" aria-busy="true"><p>{viewingPhotos ? '正在读取照片……' : '正在读取文章……'}</p></section>
 
   const sorted = [...articles].sort((a, b) => new Date(b.createdAt || b.date || b.updatedAt || 0) - new Date(a.createdAt || a.date || a.updatedAt || 0))
   const contentType = (item) => {
@@ -377,10 +452,9 @@ export function ArticleFlowHome() {
   const essays = sorted.filter((item) => contentType(item) === 'essay')
   const records = sorted.filter((item) => contentType(item) === 'record')
   const photos = sorted.filter((item) => contentType(item) === 'photo')
-  const recordsHaveOverflow = records.length > 2
-  const essaysHaveOverflow = essays.length > 2
+  const feed = selectedFeed ?? (records.length || !essays.length ? 'records' : 'essays')
   const totalPages = Math.max(1, Math.ceil(articleItems.length / ARTICLES_PER_PAGE))
-  const requestedPage = Number.parseInt(searchParams.get('page') || '1', 10)
+  const requestedPage = Number.parseInt(homeParams.get('page') || '1', 10)
   const currentPage = Number.isFinite(requestedPage) ? Math.min(Math.max(requestedPage, 1), totalPages) : 1
   const visibleArticles = articleItems.slice((currentPage - 1) * ARTICLES_PER_PAGE, currentPage * ARTICLES_PER_PAGE)
   const paginationItems = Array.from(new Set([1, totalPages, currentPage - 1, currentPage, currentPage + 1].filter((page) => page >= 1 && page <= totalPages))).sort((a, b) => a - b).reduce((items, page, index, pages) => {
@@ -391,9 +465,9 @@ export function ArticleFlowHome() {
 
   return (
     <div className="legacy-old-home legacy-old-home--flat" style={{ '--home-article-title-scale': articleTitleScale }}>
-      <HomeNavigation label={homeLabel} activeView="home" className="home-nav--local" />
+      <HomeNavigation label={homeLabel} activeView={viewingPhotos ? 'photos' : 'home'} className="home-nav--local" />
       {homeSidebarOpen && <button className="home-sidebar-backdrop" type="button" aria-label="关闭记录和随笔" onClick={closeHomeSidebar} />}
-      <div className="home-layout">
+      <div className="home-layout" hidden={viewingPhotos}>
         <section className="home-main" aria-label="文章流">
           <h1 className="sr-only">首页</h1>
           <section className="articles-section">
@@ -415,7 +489,6 @@ export function ArticleFlowHome() {
                   : <span className="home-pagination__disabled" aria-disabled="true">下一页</span>}
               </nav>
             )}
-            {visibleArticles.length > 0 && <div className="articles-section__end-cap" aria-hidden="true" />}
           </section>
         </section>
         <aside
@@ -437,27 +510,43 @@ export function ArticleFlowHome() {
               <X size={19} aria-hidden="true" />
             </button>
           )}
-          <section aria-labelledby="home-records-title" className={`sidebar-section sidebar-section--records sidebar-section--records-scroll${recordsHaveOverflow ? ' sidebar-section--has-overflow' : ''}`}>
-            <h2 id="home-records-title" className="sidebar-caption">记录</h2>
-            <div className="sidebar-scroll-viewport sidebar-scroll-viewport--independent sidebar-scroll-viewport--records">
+          <div className="feed-tabs" role="tablist" aria-label="记录和随笔" onKeyDown={event => {
+            const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End']
+            if (!keys.includes(event.key)) return
+            event.preventDefault()
+            const first = event.key === 'Home' || (event.key !== 'End' && feed === 'essays')
+            const tab = event.currentTarget.children[first ? 0 : 1]
+            tab.focus()
+            tab.click()
+          }}>
+            {Object.entries({ records: '记录', essays: '随笔' }).map(([key, name]) => (
+              <button key={key} type="button" role="tab" id={`home-${key}-title`}
+                aria-selected={feed === key} aria-controls={`home-${key}`}
+                tabIndex={feed === key ? 0 : -1} onClick={() => setSelectedFeed(key)}>
+                {key === 'records' ? <Library size={16} aria-hidden="true" /> : <NotebookPen size={16} aria-hidden="true" />}
+                {name}
+              </button>
+            ))}
+          </div>
+          <section role="tabpanel" id="home-records" aria-labelledby="home-records-title"
+            hidden={feed !== 'records'} className="sidebar-section sidebar-section--records">
+            <FeedViewport name="records">
               {records.length > 0
                 ? records.map((item) => <RecordCard key={item.slug} item={item} />)
                 : <p className="empty">还没有记录。</p>}
-            </div>
-            {recordsHaveOverflow && <span className="sidebar-scroll-cue" aria-hidden="true" />}
+            </FeedViewport>
           </section>
-          <section aria-labelledby="home-essays-title" className={`sidebar-section sidebar-section--essays${essaysHaveOverflow ? ' sidebar-section--has-overflow' : ''}`}>
-            <h2 id="home-essays-title" className="sidebar-caption">随笔</h2>
-            <div className="sidebar-scroll-viewport sidebar-scroll-viewport--independent sidebar-scroll-viewport--essays">
+          <section role="tabpanel" id="home-essays" aria-labelledby="home-essays-title"
+            hidden={feed !== 'essays'} className="sidebar-section sidebar-section--essays">
+            <FeedViewport name="essays">
               {essays.length > 0
                 ? essays.map((item) => <LegacyEssayCard key={item.slug} item={item} markdown={fullEssayBySlug[item.slug]?.markdown} html={fullEssayBySlug[item.slug]?.html} />)
                 : <p className="empty">还没有随笔。</p>}
-            </div>
-            {essaysHaveOverflow && <span className="sidebar-scroll-cue" aria-hidden="true" />}
+            </FeedViewport>
           </section>
         </aside>
-        <PhotoStrip photos={photos} />
       </div>
+      {viewingPhotos && <PhotoGallery photos={photos} />}
     </div>
   )
 }
@@ -474,7 +563,12 @@ export function LegacyArticlePage() {
     setError('')
     fetch(`/api/articles/${rawSlug}`)
       .then((response) => { if (!response.ok) throw new Error(response.status === 404 ? '找不到这篇文章。' : '服务器没有返回文章。'); return response.json() })
-      .then((data) => { if (active) setArticle(data.article || data) })
+      .then((data) => {
+        if (!active) return
+        const entry = data.article || data
+        if (!entry.title && !entry.markdown && !entry.html) throw new Error('找不到这篇文章。')
+        setArticle(entry)
+      })
       .catch((reason) => { if (active) setError(reason.message || '暂时无法打开') })
     return () => { active = false }
   }, [rawSlug])

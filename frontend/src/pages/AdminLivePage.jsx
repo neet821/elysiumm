@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 
 import { API_ENDPOINTS } from '../config'
+import Standby from '../features/live/Standby'
 import AdminLiveAudience from '../features/live/AdminLiveAudience'
 import LiveMessageBoard from '../features/live/LiveMessageBoard'
 import LivePlayer from '../features/live/LivePlayer'
@@ -230,20 +231,24 @@ export default function AdminLivePage() {
   const activeInvite = data.invites.find((invite) => invite.status === 'active')
 
   return (
-    <div className="admin-live">
+    <div className="admin-live broadcast-admin">
+      <header className="broadcast-heading">
+        <h1>{data.settings?.title || "直播间"}</h1>
+        <a href="/live?watch=1" target="_blank" rel="noreferrer">观众视角 ↗</a>
+      </header>
       {error && <p className="admin-live__error" role="alert">{error}</p>}
 
       <section className="admin-live__preview" aria-label="直播预览">
         {preview.state === 'live' && preview.mediaUrl ? (
           <LivePlayer mediaUrl={preview.mediaUrl} minimal onRefresh={preview.retry} />
         ) : (
-          <div className="admin-live__preview-empty">未开播</div>
+          <Standby />
         )}
       </section>
 
       <div className="admin-live__grid">
         <section className="admin-live__card admin-live__card--settings">
-          <header><Save aria-hidden="true" /><div><h2>开播设置</h2><p>保存后下一位访客立即按新规则进入。</p></div></header>
+          <header><Save aria-hidden="true" /><div><h2>开播设置</h2></div></header>
           {form && (
             <form onSubmit={saveSettings}>
               <div className="admin-live__title-editor">
@@ -251,9 +256,6 @@ export default function AdminLivePage() {
                   <span>直播名称</span>
                   <input id="admin-live-title" value={form.title || ''} maxLength={160} onChange={(event) => setForm({ ...form, title: event.target.value })} />
                 </label>
-                <Button type="button" variant="secondary" onClick={() => document.getElementById('admin-live-title')?.focus()}>
-                  自定义直播名称
-                </Button>
               </div>
               <label className="admin-live__field">
                 <span>推流画质</span>
@@ -366,7 +368,7 @@ export default function AdminLivePage() {
         )}
 
         <details className="admin-live__card admin-live__card--sessions admin-live__sessions-card">
-          <summary><Radio aria-hidden="true" /><div><strong>直播场次</strong><span>短暂断流会归入同一场，正式结束后才生成下一场。</span></div></summary>
+          <summary><Radio aria-hidden="true" /><div><strong>直播场次</strong></div></summary>
           <ul className="admin-live__sessions">
             {data.sessions.map((entry) => (
               <li key={entry.id}>
@@ -381,12 +383,14 @@ export default function AdminLivePage() {
 
       <div className="admin-live__below-preview">
         <section className="admin-live__card admin-live__admin-messages" aria-label="管理员直播留言">
-          <LiveMessageBoard liveSessionId={preview.liveSessionId} readOnly />
+          {preview.state === 'live' ? <LiveMessageBoard liveSessionId={preview.liveSessionId} readOnly /> : (
+            <div className="live-message-board"><h2>留言区</h2><p className="live-message-board__empty">暂无留言</p></div>
+          )}
         </section>
         <section className="admin-live__card admin-live__audience-card" aria-label="在线人数">
           <header>
             <Users aria-hidden="true" />
-            <div><h2>在线人数</h2><p>当前 {data.status?.active_viewers ?? 0} 人</p></div>
+            <h2>在线人数</h2>
           </header>
           <button
             type="button"
@@ -395,7 +399,7 @@ export default function AdminLivePage() {
             aria-label={`观看人数：${data.status?.active_viewers ?? 0}`}
             onClick={() => setAudienceExpanded((open) => !open)}
           >
-            <span>观看人数</span>
+            <span>{audienceExpanded ? '收起明细' : '查看明细'}</span>
             <strong>{data.status?.active_viewers ?? 0}</strong>
           </button>
           {audienceExpanded && (

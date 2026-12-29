@@ -1,6 +1,7 @@
 import { Clock3, LogIn, RefreshCw, ShieldCheck } from 'lucide-react'
 
 import LiveMessageBoard from '../features/live/LiveMessageBoard'
+import Standby from '../features/live/Standby'
 import LivePlayer from '../features/live/LivePlayer'
 import useLiveSession from '../features/live/useLiveSession'
 import AdminLivePage from './AdminLivePage'
@@ -74,20 +75,18 @@ function MinimalWatchPage({ isLoading, isLive, liveSessionId, mediaUrl, retry, s
     return <main className="live-watch-page"><StatePanel state={state} retry={retry} /></main>
   }
 
-  if (isLive) {
-    return (
-      <main className="live-watch-page">
-        {status?.title && <h1 className="live-watch-page__title">{status.title}</h1>}
-        <LivePlayer mediaUrl={mediaUrl} minimal onRefresh={retry} />
-        {showMessages && <LiveMessageBoard liveSessionId={liveSessionId} />}
-      </main>
-    )
-  }
-
   return (
-    <main className="live-watch-page">
-      <p className="live-watch-page__empty-prompt" role="status">未开播</p>
-      <LivePlayer mediaUrl="" minimal onRefresh={retry} />
+    <main className="live-watch-page broadcast">
+      <section className="broadcast-content">
+        <header className="broadcast-heading">
+          <h1>{status?.title || '直播'}</h1>
+          {!isLive && <button type="button" aria-label="刷新直播" onClick={retry}><RefreshCw size={17} /></button>}
+        </header>
+        <div className={isLive && showMessages ? 'broadcast-stage with-chat' : 'broadcast-stage'}>
+          {isLive ? <LivePlayer mediaUrl={mediaUrl} minimal onRefresh={retry} /> : <Standby />}
+          {isLive && showMessages && <LiveMessageBoard liveSessionId={liveSessionId} />}
+        </div>
+      </section>
     </main>
   )
 }
