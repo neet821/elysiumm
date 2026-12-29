@@ -323,6 +323,16 @@ async function main() {
       host.setViewport(1440, 1000),
       member.setViewport(390, 844, true),
     ])
+    await Promise.all(clients.map(async (page) => {
+      await page.navigate(`${appBase}/rooms/music`)
+      await page.waitFor("document.querySelector('.room-entry') && document.querySelector('.room-lobby__tools button')", 20000)
+      const toolbarFits = await page.evaluate(`(() => {
+        const tools = document.querySelector('.room-lobby__tools')
+        const button = tools.querySelector('button')
+        return tools.contains(button) && document.documentElement.scrollWidth <= innerWidth + 1
+      })()`)
+      assert.equal(toolbarFits, true, `${page.label} room list does not fit the viewport`)
+    }))
     const roomUrl = `${appBase}/rooms/music/${roomId}`
     await Promise.all([host.navigate(roomUrl), member.navigate(roomUrl)])
 
