@@ -553,14 +553,16 @@ async function main() {
     assert.equal(guestViewer.device_type, 'computer')
     assert.match(guestViewer.browser, /Chrome/)
     assert(guestViewer.watched_seconds >= 1)
-    const audienceToggle = await pages.admin.evaluate(`(() => {
-      const button = document.querySelector('button[aria-label^="观看人数："]')
-      if (!button) return false
-      button.click()
-      return true
+    await pages.admin.waitFor(`(() => {
+      const audiencePanel = document.querySelector('[aria-label="观众明细"]')
+      const messagePanel = document.querySelector('[aria-label="管理员直播留言"]')
+      const sessions = document.querySelector('[aria-label="场次记录"]')
+      return Boolean(audiencePanel?.getBoundingClientRect().height &&
+        messagePanel?.getBoundingClientRect().height &&
+        sessions?.getBoundingClientRect().height &&
+        audiencePanel.innerText.includes('8.8.8.8') &&
+        audiencePanel.innerText.includes('Chrome'))
     })()`)
-    assert.equal(audienceToggle, true, 'admin audience disclosure control is missing')
-    await pages.admin.waitFor("document.body.innerText.includes('8.8.8.8') && document.body.innerText.includes('Chrome')")
 
     settings = expectOk(await api(appBase, '/api/admin/live/settings', {
       body: {
