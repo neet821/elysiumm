@@ -42,17 +42,20 @@ html.dark {
 }
 .service-shell .theme-toggle:hover { background: var(--ink-wash); color: var(--ink-blue); }
 .service-shell .theme-toggle:focus-visible { outline: 2px solid var(--ink-blue); }
+.home-nav__profile { display: none; }
 @media (min-width: 1101px) {
-  .home-nav--global .theme-toggle { order: 3; margin-top: .5rem; }
-  .app-shell--wide-navigation .home-nav--global .theme-toggle {
-    position: absolute;
-    right: clamp(1.25rem, 2.5vw, 3rem);
-    top: 2rem;
-    margin: 0;
+  .home-nav--global .home-nav__profile {
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--border-subtle);
   }
-  .app-shell--wide-navigation .home-nav--global .home-nav__identity {
-    min-height: 60px;
-    padding-right: 38px;
+  .app-shell--wide-navigation .home-nav--global .home-nav__profile .home-nav__identity {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
   }
 }
 @media (max-width: 380px) {
@@ -73,9 +76,6 @@ html.dark :is(.text-slate-700, .text-slate-600, .text-gray-700, .text-gray-600) 
 html.dark :is(.text-slate-500, .text-gray-500) { color: var(--text-muted); }
 html.dark :is(.border-gray-200, .border-slate-200, .border-slate-300) { border-color: var(--border-subtle); }
 html.dark .service-shell .app-shell__main :is(input, textarea, select) { color-scheme: dark; }
-@media (min-width: 1101px) and (max-width: 1270px) {
-  .app-shell--wide-navigation .home-nav--global .theme-toggle { right: 1rem; }
-}
 @media (prefers-reduced-motion: no-preference) {
   html.switching-mode::view-transition-old(root),
   html.switching-mode::view-transition-new(root) {

@@ -70,7 +70,7 @@ export function AppShell({ children }) {
     <ToastProvider>
       <HomeNavigationContext.Provider value={auth}>
         <HomeSidebarContext.Provider value={sidebarContext}>
-          <div className={`app-background app-shell service-shell${isHome ? ' app-shell--home' : ''}${isToolbox ? ' app-shell--toolbox' : ''}${hasWideNavigation ? ' app-shell--wide-navigation' : ''}`}>
+          <div className={`app-background app-shell service-shell${isHome ? ' app-shell--home' : ''}${isAuthPage || isAccount ? ' app-shell--account-flow' : ''}${isToolbox ? ' app-shell--toolbox' : ''}${hasWideNavigation ? ' app-shell--wide-navigation' : ''}`}>
             <a className="skip-link" href="#main-content">跳到主要内容</a>
             {hasWideNavigation && <HomeNavigation label={isHome ? undefined : ''} activeView={homeNavigationView(location.pathname)} className="home-nav--global" />}
             {header}
@@ -78,7 +78,7 @@ export function AppShell({ children }) {
             <main className="app-shell__main" id="main-content" tabIndex={-1}>
               {children}
             </main>
-            {showFooter && <Footer showCopyright={!isHome} />}
+            {showFooter && <Footer showCopyright={!isHome && !isAuthPage && !isAccount} />}
           </div>
         </HomeSidebarContext.Provider>
       </HomeNavigationContext.Provider>

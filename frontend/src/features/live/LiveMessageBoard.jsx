@@ -120,7 +120,7 @@ export default function LiveMessageBoard({ liveSessionId = null, readOnly = fals
         <h2>留言区</h2>
       </header>
       {error && <p className="live-message-board__error" role="alert">{error}</p>}
-      <ul>
+      <ul tabIndex={readOnly ? 0 : undefined} aria-label={readOnly ? '留言记录' : undefined}>
         {messages.map((message) => (
           <li key={message.id}>
             <div>

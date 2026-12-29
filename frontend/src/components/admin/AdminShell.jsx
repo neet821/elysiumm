@@ -1,4 +1,4 @@
-import { Activity, ArrowLeft, Files, Menu, Music2, Radio, Users, X } from 'lucide-react'
+import { Activity, ArrowLeft, Files, Menu, RadioTower, Music2, Radio, Users, X } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 
@@ -7,6 +7,7 @@ import '../../adminPolish.css'
 
 const navigation = [
   { label: '侧栏电台', to: '/admin/radio', icon: Radio },
+  { label: '直播管理', to: '/live', icon: RadioTower },
   { label: '用户', to: '/admin/users', icon: Users },
   { label: '文件', to: '/admin/files', icon: Files },
   { label: '曲库账户', to: '/admin/music', icon: Music2 },

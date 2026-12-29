@@ -304,7 +304,7 @@ function SearchPanel({ onAction }) {
     setError('')
     try {
       const response = await apiClient.get(API_ENDPOINTS.MUSIC_SEARCH, {
-        params: { limit: 12, provider: provider, q: value },
+        params: { limit: 30, provider: provider, q: value },
       })
       setResults(response.data?.items || [])
     } catch (requestError) {

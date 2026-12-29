@@ -43,7 +43,9 @@ export default function RadioAdmin() {
     setMessage('')
     try {
       if (action === 'catalog') {
-        await apiClient.post('/api/admin/radio/netease/' + target)
+        await apiClient.post('/api/admin/radio/netease/' + target.id, null, {
+          params: { version: target.provider_track_id },
+        })
         window.dispatchEvent(new Event('radio-change'))
         return
       }
@@ -112,7 +114,7 @@ export default function RadioAdmin() {
         </div>
       ) : track && <p>还没有歌曲</p>}
       {message && <p role="alert">{message}</p>}
-      <CatalogPicker busy={busy} choose={id => save('catalog', id)} />
+      <CatalogPicker busy={busy} choose={item => save('catalog', item)} />
       <form onSubmit={e => { e.preventDefault(); if (file) save('replace') }}>
         <label>{track?.audio_url ? '更换歌曲' : '选择歌曲'}
           <input ref={picker} type="file" required accept="audio/*" disabled={busy} onChange={e => {

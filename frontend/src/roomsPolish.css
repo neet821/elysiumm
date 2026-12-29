@@ -251,49 +251,149 @@
 :is(.broadcast,.broadcast-admin) .live-message-board li :is(strong,p) { color:var(--room-ink); overflow-wrap:anywhere }
 .broadcast .live-message-board button { background:var(--room-accent); color:var(--text-inverse); border:0 }
 .admin-live.broadcast-admin {
-  grid-template-columns:minmax(0,1fr);
-  background:var(--surface-page);
-  color:var(--room-ink);
-  padding:clamp(4rem,8vh,6rem) 0 3rem;
-  gap:1.35rem 3vw;
-  align-content:start;
-  align-items:start;
+  --monitor-panel-size: clamp(10rem, 24dvh, 14rem);
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--surface-page);
+  color: var(--room-ink);
+  padding: 1rem 0 1.25rem;
+  gap: .8rem 1.25rem;
+  align-content: start;
+  align-items: start;
+  min-height: 0;
 }
-.broadcast-admin :is(.broadcast-heading,.admin-live__error) { grid-column:1/-1 }
-.broadcast-admin .admin-live__grid { grid-template-columns:minmax(0,1fr); gap:1.6rem }
+.broadcast-admin :is(.broadcast-heading, .admin-live__error) { grid-column: 1 / -1 }
+.broadcast-admin .admin-live__monitor {
+  display: grid;
+  gap: .75rem;
+  min-width: 0;
+}
+.broadcast-admin .admin-live__grid {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: .7rem;
+  min-width: 0;
+}
 .broadcast-admin .admin-live__card {
-  background:transparent;
-  border:0;
-  padding:0;
-  min-width:0;
-  align-content:start;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  gap: .55rem;
+  min-width: 0;
+  align-content: start;
 }
-.broadcast-admin .admin-live__title-editor { display:block }
-.broadcast-admin :is(.admin-live__field,.admin-live__credentials,form,.admin-live__grid,.admin-live__below-preview) { min-width:0 }
-.broadcast-admin .admin-live__card--settings form { grid-template-columns:repeat(2,minmax(0,1fr)) }
-.broadcast-admin .admin-live__card--settings form > :not(:nth-child(2),:nth-child(3)) { grid-column:1/-1 }
-.broadcast-admin .ui-button__label { display:inline-flex; align-items:center; gap:.35rem }
-.broadcast-admin .admin-live__below-preview { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:1.5rem }
-.broadcast-admin .admin-live__secondary-trigger,.broadcast-admin .admin-live__audience-tabs button {
-  background:var(--room-panel-soft);
-  border-color:var(--room-line);
-  color:var(--room-ink);
+.broadcast-admin .admin-live__title-editor { display: block }
+.broadcast-admin .admin-live__card--settings form {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .55rem .65rem;
 }
-.broadcast-admin .admin-live__audience-tabs button[aria-selected=true] { background:var(--room-accent); color:var(--text-inverse) }
-.broadcast-admin .admin-live__sessions-card summary { cursor:pointer; display:flex; align-items:center; gap:.6rem; font-size:.93rem }
-.broadcast-admin .admin-live__sessions-card summary::after { content:'+'; margin-left:auto }
-.broadcast-admin .admin-live__sessions-card[open] summary::after { content:'−' }
-@media(min-width:1150px) {
-  .broadcast-stage.with-chat { grid-template-columns:minmax(0,1fr) clamp(16rem,21vw,21rem) }
-  .admin-live.broadcast-admin { grid-template-columns:minmax(0,1fr) clamp(20rem,28vw,25rem); grid-template-rows:auto auto 1fr }
-  .broadcast-admin .admin-live__grid { grid-column:2; grid-row:span 2 }
-  .broadcast-admin .admin-live__below-preview { grid-column:1 }
+.broadcast-admin .admin-live__card--settings form > :is(.admin-live__title-editor, .admin-live__credentials, .admin-live__users) {
+  grid-column: 1 / -1;
 }
-@media(max-width:700px) {
-  .broadcast-content,.admin-live.broadcast-admin { width:calc(100% - 2rem) }
-  .broadcast-admin .admin-live__below-preview { grid-template-columns:minmax(0,1fr) }
-  .broadcast-admin .admin-live__card--settings form { grid-template-columns:minmax(0,1fr) }
-  .broadcast-stage { margin-top:.7rem }
+.broadcast-admin .admin-live__card--settings form > * { min-width: 0 }
+.broadcast-admin .admin-live__card--settings .admin-live__check { align-self: end }
+.broadcast-admin .ui-button__label { display: inline-flex; align-items: center; gap: .35rem }
+.broadcast-admin .admin-live__below-preview {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem;
+}
+.broadcast-admin .admin-live__below-preview > section {
+  block-size: var(--monitor-panel-size);
+  background: var(--room-panel);
+  border: 1px solid var(--room-line);
+  padding: .65rem .75rem;
+}
+.broadcast-admin .admin-live__audience-card {
+  grid-template-rows: auto auto minmax(0, 1fr);
+  align-content: stretch;
+  container: live-audience / inline-size;
+}
+.broadcast-admin .admin-live__audience-card > header { align-items: center; margin: 0 }
+.broadcast-admin .admin-live__audience-card > header svg { margin: 0 }
+.broadcast-admin .admin-live__online-count {
+  margin-inline-start: auto;
+  color: var(--room-accent);
+  font-size: .85rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.broadcast-admin .admin-live__audience-tabs { margin: 0; gap: .3rem }
+.broadcast-admin .admin-live__audience-tabs button {
+  background: var(--room-panel-soft);
+  border-color: var(--room-line);
+  color: var(--room-ink);
+  font-size: .76rem;
+  padding: .25rem .5rem;
+}
+.broadcast-admin .admin-live__audience-tabs button[aria-selected=true] {
+  background: var(--room-accent);
+  color: var(--text-inverse);
+}
+.broadcast-admin .admin-live__audience-menu {
+  overflow: auto;
+  overscroll-behavior-y: contain;
+  border-color: var(--room-line);
+  margin: 0;
+  padding: .35rem 0 0;
+}
+.broadcast-admin .admin-live__admin-messages .live-message-board {
+  block-size: 100%;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: .5rem;
+  align-content: start;
+}
+.broadcast-admin .admin-live__admin-messages .live-message-board ul {
+  grid-row: 3;
+  max-block-size: none;
+  min-block-size: 0;
+  align-content: start;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+.broadcast-admin .admin-live__card--sessions {
+  padding: .55rem .65rem;
+  border: 1px solid var(--room-line);
+  background: var(--room-panel);
+}
+.broadcast-admin .admin-live__sessions {
+  block-size: clamp(6rem, 16dvh, 10rem);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+  padding-inline-end: .45rem;
+}
+.broadcast-admin .admin-live__sessions li {
+  align-items: start;
+  flex-direction: column;
+  gap: .2rem;
+  padding: .4rem 0;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 1150px) {
+  .broadcast-stage.with-chat { grid-template-columns: minmax(0, 1fr) clamp(16rem, 21vw, 21rem) }
+}
+@media (min-width: 900px) {
+  .admin-live.broadcast-admin {
+    grid-template-columns: minmax(0, 1fr) clamp(19rem, 29vw, 25rem);
+  }
+  .broadcast-admin .admin-live__grid {
+    max-block-size: max(22rem, calc(100dvh - 6rem));
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    overscroll-behavior-y: contain;
+    padding: 0 .35rem .25rem .9rem;
+    border-inline-start: 1px solid var(--room-line);
+  }
+  .broadcast-admin .admin-live__preview > :is(.broadcast-standby, .live-player) {
+    block-size: min(calc(100dvh - var(--monitor-panel-size) - 7rem), 56.25cqw);
+    min-block-size: 11rem;
+  }
+  .broadcast-admin .admin-live__preview { container-type: inline-size }
+}
+@media (max-width: 700px) {
+  .broadcast-content, .admin-live.broadcast-admin { width: calc(100% - 2rem) }
+  .broadcast-admin .admin-live__below-preview { grid-template-columns: minmax(0, 1fr) }
+  .admin-live.broadcast-admin { --monitor-panel-size: 9.5rem }
+  .broadcast-stage { margin-top: .7rem }
 }
 .service-shell :is(.broadcast,.broadcast-admin) .live-player__controls button {
   background:transparent;
@@ -308,8 +408,20 @@
 }
 .service-shell .broadcast .broadcast-heading button:hover { color:var(--room-accent) }
 .service-shell .broadcast-admin .admin-live__field > span { color:var(--room-muted); font-weight:500 }
-.broadcast-admin .admin-live__check { min-height:2rem }
-.broadcast-admin .admin-live__credentials { padding-top:1rem }
+.broadcast-admin .admin-live__check { min-height: 2.1rem }
+.broadcast-admin .admin-live__credentials {
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: .5rem;
+  padding-top: .55rem;
+}
+.broadcast-admin .admin-live__actions { grid-column: 1 / -1; gap: .35rem }
+.broadcast-admin .admin-live__actions button[type=submit] { margin-inline-start: auto }
+.broadcast-admin :is(.admin-live__field, .admin-live__credentials) :is(input, select) {
+  min-height: 2.125rem;
+  padding: .32rem .38rem;
+  font-size: .83rem;
+}
+.broadcast-admin :is(.admin-live__field, .admin-live__credentials .ui-field) { gap: .18rem }
 .service-shell .broadcast-admin .admin-live__credentials .ui-button {
   background:transparent;
   border-color:var(--room-line);
@@ -317,18 +429,13 @@
   font-size:.8rem;
 }
 .service-shell .broadcast-admin .admin-live__credentials .ui-button--danger:hover { color:var(--accent-danger); border-color:currentColor }
-.service-shell .broadcast-admin form > .ui-button--primary,
+.service-shell .broadcast-admin .admin-live__actions button[type=submit],
 .service-shell .broadcast .live-message-board button {
   background:var(--room-accent);
   border-color:var(--room-accent);
   color:var(--text-inverse);
 }
-.service-shell .broadcast-admin .admin-live__audience-card .admin-live__secondary-trigger {
-  border:0; background:var(--room-panel-soft); color:var(--room-muted);
-}
-.broadcast-admin .admin-live__sessions-card { padding-top:1rem; border-top:1px solid var(--room-line) }
-.broadcast-admin .admin-live__card .ui-input { max-width:100% }
-.broadcast-admin .admin-live__card--settings form > * { min-width:0 }
+.broadcast-admin .admin-live__card .ui-input { max-width: 100% }
 @media(max-width:700px) {
   :is(.broadcast,.broadcast-admin) .live-player__controls { gap:.4rem; padding:.2rem .5rem }
 }

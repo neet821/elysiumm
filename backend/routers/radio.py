@@ -16,7 +16,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile, status
 from pydantic import BaseModel, Field, field_validator
 
 from config import config
@@ -131,7 +131,7 @@ class RadioUpdate(BaseModel):
     @field_validator("audio_url")
     @classmethod
     def local_audio_only(cls, value: str) -> str:
-        if re.fullmatch(r"/api/radio/netease/[1-9][0-9]{0,17}", value):
+        if re.fullmatch(r"/api/radio/netease/[1-9][0-9]{0,17}(?:\?version=[0-9]{1,32})?", value):
             if _read_state()["audio_url"] != value:
                 raise ValueError("请重新选歌")
             return value
@@ -175,10 +175,10 @@ def _public_state_from_state(state: dict) -> dict:
     return {**state, "cover_url": cover, "lyrics_url": lyrics, "position": round(state["position"], 3), "server_now_ms": now}
 
 
-async def _catalog_url(db, track_id: int):
+async def _catalog_url(db, track_id: int, version: str | None = None):
     try:
         result = await audio_resolver.resolve_audio(
-            db, track_id, music_provider_registry, provider="netease",
+            db, track_id, music_provider_registry, provider="netease", provider_track_id=version,
         )
     except audio_resolver.CanonicalTrackNotFound as exc:
         raise HTTPException(404, "曲目不存在") from exc
@@ -189,26 +189,44 @@ async def _catalog_url(db, track_id: int):
     return result["playback_url"]
 
 
+def _netease_station_url(track_id: int, version: str | None) -> str:
+    base = f"/api/radio/netease/{track_id}"
+    return f"{base}?version={version}" if version else base
+
+
 @router.post("/api/admin/radio/netease/{track_id}")
-async def choose_netease(track_id: int, _admin=Depends(get_current_admin), db=Depends(get_db)):
+async def choose_netease(
+    track_id: int, version: str | None = Query(None, pattern=r"^[0-9]{1,32}$"),
+    _admin=Depends(get_current_admin), db=Depends(get_db),
+):
     item = catalog_repository.canonical_payload(db, track_id)
     if not item or not any(p["provider"] == "netease" for p in item["providers"]):
         raise HTTPException(404, "网易云曲目不存在")
-    await _catalog_url(db, track_id)
+    selected = item
+    if version:
+        mapping = catalog_repository.provider_mapping(db, "netease", version)
+        if not mapping or mapping.canonical_track_id != track_id:
+            raise HTTPException(404, "网易云曲目版本不存在")
+        selected = {**item, **json.loads(mapping.metadata_json or "{}")}
+    await _catalog_url(db, track_id, version)
     state = {
-        "title": (item["title"] or "")[:160], "artist": (item["artist"] or "")[:160],
-        "album": (item["album"] or "")[:160], "duration": item["duration_seconds"] or 0,
-        "artwork": item["artwork_url"] or "", "playing": True, "position": 0,
-        "audio_url": f"/api/radio/netease/{track_id}", "updated_at_ms": _now_ms(),
+        "title": (selected["title"] or "")[:160], "artist": (selected["artist"] or "")[:160],
+        "album": (selected["album"] or "")[:160], "duration": selected["duration_seconds"] or 0,
+        "artwork": catalog_repository.safe_artwork_url(selected["artwork_url"]) or "",
+        "playing": True, "position": 0, "audio_url": _netease_station_url(track_id, version),
+        "updated_at_ms": _now_ms(),
     }
     return _public_state_from_state(_write_state(state))
 
 
 @router.get("/api/radio/netease/{track_id}")
-async def station_stream(track_id: int, db=Depends(get_db)):
-    if _read_state()["audio_url"] != f"/api/radio/netease/{track_id}":
+async def station_stream(
+    track_id: int, version: str | None = Query(None, pattern=r"^[0-9]{1,32}$"),
+    db=Depends(get_db),
+):
+    if _read_state()["audio_url"] != _netease_station_url(track_id, version):
         raise HTTPException(404, "当前没有播放这首歌")
-    return RedirectResponse(await _catalog_url(db, track_id), headers={"Cache-Control": "no-store"})
+    return RedirectResponse(await _catalog_url(db, track_id, version), headers={"Cache-Control": "no-store"})
 
 
 @router.get("/api/radio/cover/{key}")

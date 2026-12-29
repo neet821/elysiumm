@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Camera, Film, Headphones, Home, LayoutDashboard, Menu, Radio, UserRound, X } from 'lucide-react'
 
@@ -6,6 +6,18 @@ import { useHomeNavigation, useHomeSidebar } from '../../contexts/HomeSidebarCon
 import RadioPlayer from '../../features/radio/Radio.jsx'
 import ThemeToggle from '../ThemeToggle.jsx'
 import { Avatar } from '../ui/Avatar.jsx'
+
+const wideNavigationQuery = '(min-width: 1101px)'
+
+function subscribeToWideNavigation(callback) {
+  const media = window.matchMedia?.(wideNavigationQuery)
+  media?.addEventListener('change', callback)
+  return () => media?.removeEventListener('change', callback)
+}
+
+function isWideNavigation() {
+  return window.matchMedia?.(wideNavigationQuery)?.matches ?? false
+}
 
 function avatarUrl(user) {
   const value = user?.avatar || user?.avatar_url
@@ -49,20 +61,25 @@ export default function HomeNavigation({ label, activeView = 'home', className =
   const { isOpen: homeSidebarOpen, toggle: toggleHomeSidebar } = useHomeSidebar()
   const isLive = useHomeLiveStatus()
   const accountTarget = isAuthenticated ? '/account' : '/login'
+  const wideLayout = useSyncExternalStore(subscribeToWideNavigation, isWideNavigation, () => false)
+  const themeInProfile = wideLayout && className.includes('home-nav--global')
   const identity = user?.username || user?.id || (isAuthenticated ? '已登录' : '登录')
 
   return (
     <div className={`home-nav ${className}`.trim()}>
       <span className="home-nav__label">{label || '首页'}</span>
-      <Link className="home-nav__identity" to={accountTarget} data-testid="home-identity" aria-label={identity} title={identity}>
-        {isAuthenticated
-          ? <Avatar className="home-nav__identity-avatar" name={identity} src={avatarUrl(user)} size="lg" />
-          : <UserRound className="home-nav__identity-icon" size={28} aria-hidden="true" />}
-        <span className="home-nav__identity-name">{identity}</span>
-      </Link>
+      <div className="home-nav__profile">
+        <Link className="home-nav__identity" to={accountTarget} data-testid="home-identity" aria-label={identity} title={identity}>
+          {isAuthenticated
+            ? <Avatar className="home-nav__identity-avatar" name={identity} src={avatarUrl(user)} size="lg" />
+            : <UserRound className="home-nav__identity-icon" size={28} aria-hidden="true" />}
+          <span className="home-nav__identity-name">{identity}</span>
+        </Link>
+        {themeInProfile && <ThemeToggle />}
+      </div>
       <nav className="home-nav__actions" aria-label="首页导航">
         <div className="home-nav__leading-actions">
-          <ThemeToggle />
+          {!themeInProfile && <ThemeToggle />}
           {!photosActive && <button
             className="home-nav__action home-nav__sidebar-toggle"
             type="button"

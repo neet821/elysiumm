@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
-import { BookOpen, ChevronDown, Library, NotebookPen, Clapperboard, Disc3, Gamepad2, X } from 'lucide-react'
+import { BookOpen, ChevronDown, Library, NotebookPen, Clapperboard, Disc3, Gamepad2, MessageSquare, X } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
@@ -185,25 +185,33 @@ function LegacyEssayCard({ item, markdown, html }) {
 }
 
 function LegacyPhotoCard({ item }) {
-  const image = item.cover ? <img src={coverUrl(item)} alt={item.title} loading="lazy" /> : null
+  const src = coverUrl(item)
+  const [format, setFormat] = useState('classic')
+  const details = [formatDate(item.date || item.createdAt || item.updatedAt), item.location].filter(Boolean).join(' · ')
   return (
-    <article className="photo-card">
-      {image ? <div className="photo-frame">{image}</div> : <div className="photo-frame" />}
-      <h3>{item.title}</h3>
-      <div className="photo-meta">{formatDate(item.date || item.createdAt || item.updatedAt)}{item.location ? ` · ${item.location}` : ''}</div>
+    <article className="photo-card" data-film={format}>
+      {src ? (
+        <a className="photo-frame" href={src} target="_blank" rel="noopener noreferrer" aria-label={`查看原图：${item.title}`}>
+          <img src={src} alt={item.title} loading="lazy" onLoad={({ currentTarget: image }) => {
+            const ratio = image.naturalWidth / image.naturalHeight
+            setFormat(ratio > 1.6 ? 'wide' : ratio < .86 ? 'mini' : 'classic')
+          }} />
+        </a>
+      ) : <div className="photo-frame" />}
+      <div className="photo-caption">
+        <h3 title={item.title}>{item.title}</h3>
+        {details && <div className="photo-meta" title={details}>{details}</div>}
+      </div>
     </article>
   )
 }
 
-function RecordCard({ item }) {
-  const [reviewClipped, setReviewClipped] = useState(false)
-  const reviewTextRef = useRef(null)
-  const reviewDialogRef = useRef(null)
+function RecordCard({ item, expanded, onToggle }) {
   const image = item.cover
     ? <img src={coverUrl(item)} alt={item.title} loading="lazy" />
     : <span className="cover-missing">暂无封面</span>
   const review = String(item.review || '').trim()
-  const hasReview = Boolean(review)
+  const reviewId = `record-review-${encodeURIComponent(item.slug)}`
   const fields = [
     item.author && <div key="author"><dt>作者</dt><dd>{item.author}</dd></div>,
     item.year && <div key="year"><dt>年份</dt><dd>{item.year}</dd></div>,
@@ -211,52 +219,26 @@ function RecordCard({ item }) {
     item.language && <div key="language"><dt>语言</dt><dd>{item.language}</dd></div>,
   ].filter(Boolean)
 
-  useLayoutEffect(() => {
-    const text = reviewTextRef.current
-    if (!text) return
-    function checkClipping() {
-      setReviewClipped(text.scrollHeight > text.clientHeight + 1)
-    }
-    checkClipping()
-    if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(checkClipping)
-    observer.observe(text)
-    return () => observer.disconnect()
-  }, [review])
-
   return (
-    <article className="record-card record-card--priority">
+    <article className={`record-card record-card--priority${expanded ? ' is-review-expanded' : ''}`}>
       <div className="record-cover">{image}</div>
       <div className="record-info">
-        <h2><RecordTypeIcon type={item.type} /><span>{item.title}</span></h2>
+        <h2 title={item.title}><RecordTypeIcon type={item.type} /><span>{item.title}</span></h2>
         {fields.length > 0 && <dl className="record-details">{fields}</dl>}
-        {item.createdAt && <div className="record-added-time"><span className="sr-only">添加时间：</span>{formatDate(item.createdAt)}</div>}
-        {hasReview && (
-          <div className="record-review">
-            <div className="record-review-summary">
-              <span className="sr-only">个人评论：</span>
-              <span className="record-review-text" ref={reviewTextRef}>{review}</span>
-            </div>
-            {reviewClipped && (
-              <button className="record-review-toggle" type="button" aria-haspopup="dialog"
-                aria-label="阅读完整评论" onClick={() => reviewDialogRef.current.showModal()}>
-                全文
-              </button>
-            )}
-          </div>
-        )}
-        {reviewClipped && (
-          <dialog className="record-review-dialog" aria-label="完整评论" ref={reviewDialogRef}>
-            <div className="record-review-dialog-heading">
-              <h3>{item.title}</h3>
-              <button type="button" aria-label="关闭评论" onClick={() => reviewDialogRef.current.close()}>
-                <X size={18} aria-hidden="true" />
-              </button>
-            </div>
-            <p>{review}</p>
-          </dialog>
-        )}
+        <div className="record-card-meta">
+          {item.createdAt && <time className="record-added-time" title="添加日期">{formatDate(item.createdAt)}</time>}
+          {review && (
+            <button className="record-review-toggle" type="button" aria-expanded={expanded} aria-controls={reviewId}
+              aria-label={`${expanded ? '收起' : '展开'}《${item.title}》的短评`} onClick={onToggle}>
+              <MessageSquare aria-hidden="true" size={12} />
+              短评
+            </button>
+          )}
+        </div>
       </div>
+      {review && (
+        <p id={reviewId} className="record-review-text" hidden={!expanded}>{review}</p>
+      )}
     </article>
   )
 }
@@ -308,6 +290,7 @@ function PhotoGallery({ photos }) {
 
 export function ArticleFlowHome() {
   const location = useLocation()
+  const [expandedReview, setExpandedReview] = useState(null)
   const viewingPhotos = location.pathname === '/photos'
   const [searchParams] = useSearchParams()
   const homeParams = viewingPhotos ? new URLSearchParams(location.state?.homeSearch) : searchParams
@@ -498,7 +481,7 @@ export function ArticleFlowHome() {
             tab.focus()
             tab.click()
           }}>
-            {Object.entries({ records: '记录', essays: '随笔' }).map(([key, name]) => (
+            {Object.entries({ records: '最近', essays: '随笔' }).map(([key, name]) => (
               <button key={key} type="button" role="tab" id={`home-${key}-title`}
                 aria-selected={feed === key} aria-controls={`home-${key}`}
                 tabIndex={feed === key ? 0 : -1} onClick={() => setSelectedFeed(key)}>
@@ -511,7 +494,10 @@ export function ArticleFlowHome() {
             hidden={feed !== 'records'} className="sidebar-section sidebar-section--records">
             <FeedViewport name="records">
               {records.length > 0
-                ? records.map((item) => <RecordCard key={item.slug} item={item} />)
+                ? records.map((item) => (
+                  <RecordCard key={item.slug} item={item} expanded={expandedReview === item.slug}
+                    onToggle={() => setExpandedReview((current) => current === item.slug ? null : item.slug)} />
+                ))
                 : <p className="empty">还没有记录。</p>}
             </FeedViewport>
           </section>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Plus,
@@ -48,6 +48,8 @@ const SyncRoomList = ({ styles = THEME.light, isDark = false, roomMode = "video"
   const otherRooms = rooms.filter((room) => !isMine(room));
   const [loading, setLoading] = useState(true);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const createPending = useRef(false);
+  const [creating, setCreating] = useState(false);
   const [roomName, setRoomName] = useState("");
   const [now, setNow] = useState(() => Date.now());
   const [copiedRoomId, setCopiedRoomId] = useState(null)
@@ -78,13 +80,15 @@ const SyncRoomList = ({ styles = THEME.light, isDark = false, roomMode = "video"
     e.preventDefault();
 
     // 检查用户是否登录
-    if (!roomName.trim()) return;
+    if (!roomName.trim() || createPending.current) return;
     if (!user) {
       alert("请先登录后再创建房间");
       navigate("/login");
       return;
     }
 
+    createPending.current = true;
+    setCreating(true);
     try {
       const payload = buildRoomPayload(roomName.trim(), isMusicRoom);
 
@@ -96,6 +100,9 @@ const SyncRoomList = ({ styles = THEME.light, isDark = false, roomMode = "video"
     } catch (error) {
       console.error("创建房间失败:", error);
       alert(error.response?.data?.detail || "创建失败，请重试");
+    } finally {
+      createPending.current = false;
+      setCreating(false);
     }
   };
 
@@ -349,17 +356,18 @@ const SyncRoomList = ({ styles = THEME.light, isDark = false, roomMode = "video"
               <div className="flex gap-3 mt-6">
                 <button
                   type="submit"
-                  disabled={!roomName.trim()}
+                  disabled={creating || !roomName.trim()}
                   className={`room-action flex-1 py-2 text-white rounded transition-colors ${
                     isDark
                       ? "bg-orange-600 hover:bg-orange-500"
                       : "bg-[#189BCC] hover:bg-[#1589b5]"
                   }`}
                 >
-                  创建
+                  {creating ? "创建中…" : "创建"}
                 </button>
                 <button
                   type="button"
+                  disabled={creating}
                   onClick={() => {
                     setShowCreateModal(false);
                     resetForm();

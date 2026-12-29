@@ -77,14 +77,22 @@ export default function AccountPage() {
     <section className="account-page">
       <div className="account-page__grid">
         <section className="account-page__profile">
-          <button className="account-page__avatar" type="button" onClick={() => inputRef.current?.click()} aria-label="上传头像"><Avatar name={user.username} src={avatarUrl(user)} size="xl" /><span><Camera size={15} />更换</span></button>
+          <button className="account-page__avatar" type="button" onClick={() => inputRef.current?.click()} aria-label="上传头像">
+            <Avatar name={user.username} src={avatarUrl(user)} size="lg" />
+          </button>
           <input ref={inputRef} hidden type="file" accept="image/jpeg,image/png,image/gif,image/webp" onChange={uploadAvatar} />
-          {user.avatar && <button className="account-page__text-button" type="button" onClick={deleteAvatar} disabled={busy}><Trash2 size={14} />删除头像</button>}
-          <h2>{user.username}</h2><p>{user.email}</p><span className={`account-page__badge${isAdmin ? ' account-page__badge--admin' : ''}`}>{isAdmin ? 'ADMIN' : 'USER'}</span>
-          <button className="account-page__logout" type="button" onClick={signOut}><LogOut size={16} />退出登录</button>
+          <div className="account-page__identity">
+            <h2>{user.username}{isAdmin && <small>管理员</small>}</h2>
+            <p>{user.email}</p>
+          </div>
+          <div className="account-page__profile-actions">
+            <button className="account-page__text-button" type="button" onClick={() => inputRef.current?.click()}><Camera size={16} />更换头像</button>
+            {user.avatar && <button className="account-page__text-button" type="button" onClick={deleteAvatar} disabled={busy}><Trash2 size={14} />删除头像</button>}
+            <button className="account-page__text-button" type="button" onClick={signOut}><LogOut size={16} />退出登录</button>
+          </div>
         </section>
         <div className="account-page__sections">
-          <section className="account-page__section"><h2><UserRound size={19} />个人信息</h2><div className="account-page__form-grid"><label>用户名<input maxLength={32} value={username} onChange={(event) => setUsername(event.target.value)} /></label><label>邮箱<input value={user.email} readOnly /></label></div><button className="account-page__button" type="button" onClick={saveUsername} disabled={busy}><Save size={15} />保存用户名</button></section>
+          <section className="account-page__section"><h2><UserRound size={19} />个人信息</h2><div className="account-page__form-grid"><label>用户名<input maxLength={32} value={username} onChange={(event) => setUsername(event.target.value)} /></label><button className="account-page__button" type="button" onClick={saveUsername} disabled={busy}><Save size={15} />保存</button></div></section>
           <section className="account-page__section"><h2><Lock size={19} />修改密码</h2><p className="account-page__hint">新密码至少 12 位，需包含字母和数字，不能有空格。</p><form className="account-page__password" onSubmit={changePassword}><label>当前密码<input type="password" autoComplete="current-password" value={passwords.old_password} onChange={(event) => setPasswords({ ...passwords, old_password: event.target.value })} required /></label><label>新密码<input type="password" value={passwords.new_password} onChange={(event) => setPasswords({ ...passwords, new_password: event.target.value })} minLength="12" autoComplete="new-password" required /></label><label>确认新密码<input type="password" value={passwords.confirm} onChange={(event) => setPasswords({ ...passwords, confirm: event.target.value })} minLength="12" autoComplete="new-password" required /></label><button className="account-page__button" type="submit" disabled={busy}>更新密码</button></form></section>
           {status.error && <p className="account-page__notice account-page__notice--error" role="alert">{status.error}</p>}{status.success && <p className="account-page__notice" role="status">{status.success}</p>}
         </div>
