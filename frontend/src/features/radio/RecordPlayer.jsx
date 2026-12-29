@@ -28,19 +28,19 @@ export default function RecordPlayer({ track, position, duration, playing, disab
   const progress = duration ? Math.min(1, time/duration) : 0
   const line = lines.findLast(item => item.time <= time)?.text
   const enabled = duration > 0 && !disabled
-  const subtitle = status || (playing && line) || track.artist || track.album
+  const subtitle = status || (draft !== null ? clock(time)+' / '+clock(duration) : (playing && line) || track.artist || track.album)
   return <>
     <div className="station-cover">
       {track.cover_url ? <img src={track.cover_url} alt={track.album || track.title}/> : <Disc3 size={30}/>}
     </div>
     <div className="station-info">
-      <div className="station-info__text">
-        <strong title={track.title}>{track.title}</strong>
-        <small title={subtitle}>{subtitle}</small>
-      </div>
-      <button type="button" disabled={disabled} aria-label={playing ? '暂停收听':'收听电台'} aria-pressed={playing} onClick={toggle}>
+      <button type="button" disabled={disabled} aria-label={playing ? '暂停收听':'收听电台'} onClick={toggle}>
         {playing ? <Pause size={13} fill="currentColor"/> : <Play size={13} fill="currentColor"/>}
       </button>
+      <div>
+        <small title={subtitle}>{subtitle}</small>
+        <strong title={track.title}>{track.title}</strong>
+      </div>
     </div>
     <div className="station-wave" title={clock(time)+' / '+clock(duration)}>
       {Array.from({length:48}, (_,i) => {
@@ -55,10 +55,6 @@ export default function RecordPlayer({ track, position, duration, playing, disab
         onPointerCancel={() => setDraft(null)}
         onKeyUp={e => { if (draft !== null) { seek(e.currentTarget.valueAsNumber); setDraft(null) } }}
         onBlur={() => setDraft(null)}/>
-    </div>
-    <div className="radio-times station-times" aria-label="播放进度" role="group">
-      <span>{clock(time)}</span>
-      <span>{clock(duration)}</span>
     </div>
   </>
 }
