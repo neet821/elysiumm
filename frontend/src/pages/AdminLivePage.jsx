@@ -18,6 +18,8 @@ import apiClient from '../utils/request'
 import { Button, Dialog, Input } from '../components/ui'
 
 
+const audienceLimit = 200
+
 const endpointEntries = [
   ['settings', API_ENDPOINTS.ADMIN_LIVE_SETTINGS],
   ['status', API_ENDPOINTS.ADMIN_LIVE_STATUS],
@@ -54,7 +56,6 @@ export default function AdminLivePage() {
   const [inviteHours, setInviteHours] = useState(24)
   const [audienceRefreshTick, setAudienceRefreshTick] = useState(0)
   const [audienceRefreshedAt, setAudienceRefreshedAt] = useState(null)
-  const [audienceExpanded, setAudienceExpanded] = useState(false)
   const [audienceView, setAudienceView] = useState('current')
   const [historyLoading, setHistoryLoading] = useState(false)
   const preview = useLiveSession()
@@ -98,10 +99,7 @@ export default function AdminLivePage() {
     const refreshAudience = async () => {
       try {
         const response = await apiClient.get(API_ENDPOINTS.ADMIN_LIVE_AUDIENCE, {
-          params: {
-            session_id: data.status?.session?.id || undefined,
-            limit: 200,
-          },
+          params: { limit: audienceLimit },
         })
         if (!cancelled) {
           setData((current) => ({ ...current, audience: response.data }))
@@ -115,7 +113,7 @@ export default function AdminLivePage() {
     return () => {
       cancelled = true
     }
-  }, [audienceRefreshTick, data.status?.session?.id])
+  }, [audienceRefreshTick, preview.liveSessionId])
 
   useEffect(() => {
     if (data.settings) setForm({ ...data.settings })
@@ -238,15 +236,50 @@ export default function AdminLivePage() {
       </header>
       {error && <p className="admin-live__error" role="alert">{error}</p>}
 
-      <section className="admin-live__preview" aria-label="直播预览">
-        {preview.state === 'live' && preview.mediaUrl ? (
-          <LivePlayer mediaUrl={preview.mediaUrl} minimal onRefresh={preview.retry} />
-        ) : (
-          <Standby />
-        )}
-      </section>
+      <div className="admin-live__monitor">
+        <section className="admin-live__preview" aria-label="直播预览">
+          {preview.state === 'live' && preview.mediaUrl ? (
+            <LivePlayer mediaUrl={preview.mediaUrl} minimal onRefresh={preview.retry} />
+          ) : (
+            <Standby />
+          )}
+        </section>
 
-      <div className="admin-live__grid">
+        <div className="admin-live__below-preview">
+          <section className="admin-live__card admin-live__admin-messages" aria-label="管理员直播留言">
+            {preview.state === 'live' ? <LiveMessageBoard liveSessionId={preview.liveSessionId} readOnly /> : (
+              <div className="live-message-board"><header><h2>留言区</h2></header><p className="live-message-board__empty">暂无留言</p></div>
+            )}
+          </section>
+          <section className="admin-live__card admin-live__audience-card" aria-label="在线人数">
+            <header>
+              <Users aria-hidden="true" />
+              <h2>在线人数</h2>
+              <strong className="admin-live__online-count" aria-live="polite">
+                {data.audience.length === audienceLimit ? `${audienceLimit}+` : data.audience.length} 人
+              </strong>
+            </header>
+            <div className="admin-live__audience-tabs" role="tablist" aria-label="观看数据">
+              <button type="button" role="tab" aria-selected={audienceView === 'current'} onClick={() => setAudienceView('current')}>当前在线</button>
+              <button type="button" role="tab" aria-selected={audienceView === 'history'} onClick={openAudienceHistory}>历史观看</button>
+            </div>
+            <div className="admin-live__audience-menu" role="region" aria-label="观众明细" tabIndex={0}>
+              {historyLoading ? <p className="admin-live__empty">加载中…</p> : (
+                <AdminLiveAudience
+                  audience={audienceView === 'history' ? data.audienceHistory : data.audience}
+                  history={audienceView === 'history'}
+                  refreshedAt={audienceRefreshedAt}
+                />
+              )}
+              <p className="admin-live__attribution">
+                <a href="https://db-ip.com" target="_blank" rel="noreferrer">地区数据由 DB-IP 提供</a>
+              </p>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <aside className="admin-live__grid" aria-label="直播控制">
         <section className="admin-live__card admin-live__card--settings">
           <header><Save aria-hidden="true" /><div><h2>开播设置</h2></div></header>
           {form && (
@@ -274,7 +307,7 @@ export default function AdminLivePage() {
                   <option value="ultra_low">超低延时（约 2–4 秒）</option>
                 </select>
               </label>
-              <label className="admin-live__field">
+              <label className="admin-live__field admin-live__access">
                 <span>观看方式</span>
                 <select value={form.access_mode} onChange={(event) => setForm({ ...form, access_mode: event.target.value })}>
                   <option value="public">公开观看</option>
@@ -309,9 +342,10 @@ export default function AdminLivePage() {
                 <Input label="OBS 服务器" value={data.settings?.rtmp_server || ''} readOnly />
                 <Input label="OBS 当前密钥" value={data.settings?.stream_key_hint ? `••••••${data.settings.stream_key_hint}` : '尚未生成'} readOnly />
                 <div className="admin-live__actions">
-                  <Button type="button" onClick={rotateKey}>更换推流密钥</Button>
+                  <Button type="button" size="sm" onClick={rotateKey}>更换推流密钥</Button>
                   <Button
                     type="button"
+                    size="sm"
                     variant="danger"
                     onClick={() => ask(
                       '确认强制断流',
@@ -325,9 +359,9 @@ export default function AdminLivePage() {
                   >
                     <Unplug aria-hidden="true" /> 强制断流
                   </Button>
+                  <Button type="submit" size="sm" isLoading={busy}>保存设置</Button>
                 </div>
               </div>
-              <Button type="submit" isLoading={busy}>保存设置</Button>
             </form>
           )}
         </section>
@@ -367,9 +401,9 @@ export default function AdminLivePage() {
         </section>
         )}
 
-        <details className="admin-live__card admin-live__card--sessions admin-live__sessions-card">
-          <summary><Radio aria-hidden="true" /><div><strong>直播场次</strong></div></summary>
-          <ul className="admin-live__sessions">
+        <section className="admin-live__card admin-live__card--sessions" aria-labelledby="admin-live-sessions-title">
+          <header><Radio aria-hidden="true" /><h2 id="admin-live-sessions-title">直播场次</h2></header>
+          <ul className="admin-live__sessions" aria-label="场次记录" tabIndex={0}>
             {data.sessions.map((entry) => (
               <li key={entry.id}>
                 <strong>{entry.title}</strong>
@@ -378,50 +412,8 @@ export default function AdminLivePage() {
             ))}
             {!data.sessions.length && <li className="admin-live__empty">还没有历史场次。</li>}
           </ul>
-        </details>
-      </div>
-
-      <div className="admin-live__below-preview">
-        <section className="admin-live__card admin-live__admin-messages" aria-label="管理员直播留言">
-          {preview.state === 'live' ? <LiveMessageBoard liveSessionId={preview.liveSessionId} readOnly /> : (
-            <div className="live-message-board"><h2>留言区</h2><p className="live-message-board__empty">暂无留言</p></div>
-          )}
         </section>
-        <section className="admin-live__card admin-live__audience-card" aria-label="在线人数">
-          <header>
-            <Users aria-hidden="true" />
-            <h2>在线人数</h2>
-          </header>
-          <button
-            type="button"
-            className="admin-live__secondary-trigger"
-            aria-expanded={audienceExpanded}
-            aria-label={`观看人数：${data.status?.active_viewers ?? 0}`}
-            onClick={() => setAudienceExpanded((open) => !open)}
-          >
-            <span>{audienceExpanded ? '收起明细' : '查看明细'}</span>
-            <strong>{data.status?.active_viewers ?? 0}</strong>
-          </button>
-          {audienceExpanded && (
-            <div className="admin-live__audience-menu">
-              <div className="admin-live__audience-tabs" role="tablist" aria-label="观看数据">
-                <button type="button" role="tab" aria-selected={audienceView === 'current'} onClick={() => setAudienceView('current')}>当前在线</button>
-                <button type="button" role="tab" aria-selected={audienceView === 'history'} onClick={openAudienceHistory}>历史观看</button>
-              </div>
-              {historyLoading ? <p className="admin-live__empty">加载中…</p> : (
-                <AdminLiveAudience
-                  audience={audienceView === 'history' ? data.audienceHistory : data.audience}
-                  history={audienceView === 'history'}
-                  refreshedAt={audienceRefreshedAt}
-                />
-              )}
-              <p className="admin-live__attribution">
-                <a href="https://db-ip.com" target="_blank" rel="noreferrer">地区数据由 DB-IP 提供</a>
-              </p>
-            </div>
-          )}
-        </section>
-      </div>
+      </aside>
 
       <Dialog
         open={Boolean(confirmation)}

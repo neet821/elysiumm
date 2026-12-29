@@ -18,7 +18,7 @@ it('shows field errors as text and applies the password minimum on both inputs',
     expect(screen.getByLabelText(label)).toHaveAttribute('minlength', '12')
   }
   fireEvent.change(screen.getByLabelText('用户名'), { target: { value: '-alice' } })
-  fireEvent.click(screen.getByText('保存用户名'))
+  fireEvent.click(screen.getByRole('button', { name: '保存', exact: true }))
   expect(await screen.findByRole('alert')).toHaveTextContent('用户名必须以字母或数字开头')
   expect(screen.getByLabelText('用户名')).toHaveValue('-alice')
 })

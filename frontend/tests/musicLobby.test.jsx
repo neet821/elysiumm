@@ -1,5 +1,5 @@
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -70,7 +70,12 @@ describe('music room lobby', () => {
 
     await user.click(await screen.findByRole('button', { name: '创建房间' }))
     await user.type(screen.getByLabelText('房间名称'), '夜间电台')
-    await user.click(screen.getByRole('button', { name: '创建', exact: true }))
+    const form = screen.getByRole('button', { name: '创建', exact: true }).closest('form')
+    act(() => {
+      fireEvent.submit(form)
+      fireEvent.submit(form)
+    })
+    expect(requestPost).toHaveBeenCalledTimes(1)
 
     expect(requestPost).toHaveBeenCalledWith(expect.stringMatching(/\/api\/sync-rooms$/), {
       control_mode: 'host_only',

@@ -3699,45 +3699,6 @@
   justify-content: flex-end;
   margin-top: 1rem;
 }
-.admin-live__sessions-card > summary {
-  align-items: flex-start;
-  cursor: pointer;
-  display: flex;
-  gap: 0.7rem;
-  list-style: none;
-}
-.admin-live__sessions-card > summary::-webkit-details-marker {
-  display: none;
-}
-.admin-live__sessions-card > summary::after {
-  color: var(--text-secondary);
-  content: "+";
-  font-size: 1.25rem;
-  margin-left: auto;
-}
-.admin-live__sessions-card[open] > summary::after {
-  content: "−";
-}
-.admin-live__sessions-card > summary > svg {
-  color: var(--accent-blue);
-  flex: 0 0 auto;
-  height: 1.1rem;
-  margin-top: 0.15rem;
-  width: 1.1rem;
-}
-.admin-live__sessions-card > summary > div {
-  display: grid;
-  gap: 0.25rem;
-}
-.admin-live__sessions-card > summary strong {
-  font-size: 1rem;
-}
-.admin-live__sessions-card > summary span {
-  color: var(--text-secondary);
-  font-size: 0.76rem;
-  line-height: 1.5;
-}
-
 /* Live pages stay plain white; the only dark surface is the video frame itself. */
 .service-shell:has(.live-watch-page),
 .service-shell:has(.admin-live) {
@@ -3777,36 +3738,6 @@
 }
 .admin-live__audience-card > header p {
   margin-top: 0.25rem;
-}
-.admin-live__secondary-trigger {
-  align-items: center;
-  background: #fff;
-  border: 1px solid #bbb;
-  box-sizing: border-box;
-  color: #111;
-  cursor: pointer;
-  display: flex;
-  font: inherit;
-  justify-content: space-between;
-  max-width: 100%;
-  min-width: 0;
-  padding: 0.8rem 0.9rem;
-  text-align: left;
-  width: 100%;
-}
-.admin-live__secondary-trigger:hover,
-.admin-live__secondary-trigger:focus-visible {
-  border-color: #111;
-}
-.admin-live__secondary-trigger strong {
-  font-size: 1.15rem;
-}
-.admin-live__audience-menu {
-  border-top: 1px solid #ddd;
-  margin-top: 1rem;
-  max-width: 100%;
-  min-width: 0;
-  padding-top: 1rem;
 }
 .admin-live__audience-tabs {
   display: flex;
@@ -3872,6 +3803,9 @@
   .admin-live__below-preview {
     grid-template-columns: 1fr;
   }
+}
+
+@container live-audience (max-width: 58rem) {
   .admin-live__summary {
     align-items: flex-start;
     flex-direction: column;
@@ -3899,7 +3833,8 @@
     border: 0;
     display: grid;
     gap: 0.5rem;
-    grid-template-columns: 7rem minmax(0, 1fr);
+    grid-template-columns: minmax(4.5rem, 24%) minmax(0, 1fr);
+    overflow-wrap: anywhere;
     padding: 0.3rem 0;
   }
   .admin-live__table td::before {
@@ -5186,6 +5121,14 @@ body:has(.app-shell--home)::before {
   padding-block: clamp(1.25rem, 5vh, 3rem);
 }
 
+.service-shell.app-shell--account-flow:not(.app-shell--home) .app-footer__inner {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .35rem 1.1rem;
+}
+.service-shell.app-shell--account-flow .app-footer a { color: var(--text-muted); }
+
 /* The available player width also depends on both sidebars. */
 .video-controls {
   container-type: inline-size;
@@ -5224,7 +5167,7 @@ body:has(.app-shell--home)::before {
 /* Keep form and playback feedback local to the public pages. */
 .service-shell .auth-page > :is(section, div) {
   border-color: var(--ink-rule);
-  border-top: 2px solid var(--ink-blue);
+  border-top: 1px solid var(--ink-rule);
 }
 .service-shell .auth-page button[type="button"] {
   background: transparent;

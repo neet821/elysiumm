@@ -15,6 +15,7 @@ from rate_limit import SlidingWindowRateLimiter
 
 router = APIRouter()
 
+CATALOG_SEARCH_MAX_OFFSET = 1000
 CATALOG_SEARCH_RATE_LIMIT_MAX = 30
 CATALOG_SEARCH_RATE_LIMIT_WINDOW_SECONDS = 60
 catalog_search_rate_limiter = SlidingWindowRateLimiter()
@@ -26,6 +27,7 @@ async def search_music(
     provider: str | None = Query(default=None, min_length=1, max_length=20),
     providers: str | None = Query(default=None, min_length=1, max_length=80),
     limit: int = Query(default=20, ge=1, le=30),
+    offset: int = Query(default=0, ge=0, le=CATALOG_SEARCH_MAX_OFFSET),
     db: Session = Depends(get_db),
     user=Depends(get_current_user),
 ):
@@ -53,10 +55,17 @@ async def search_music(
             raise HTTPException(422, "旧版曲库参数包含未知来源")
     elif len(requested) != 1 or requested[0] not in CATALOG_PROVIDERS:
         raise HTTPException(422, "一次只能搜索网易云、QQ 音乐或 Audius 中的一个来源")
+    if offset and requested != ["netease"]:
+        raise HTTPException(422, "只有网易云搜索支持分页")
     try:
-        return await catalog_service.search_catalog(db, query, requested, limit, music_provider_registry)
+        page = await catalog_service.search_catalog(
+            db, query, requested, limit, music_provider_registry, offset=offset,
+        )
     except catalog_service.AllProvidersUnavailable as exc:
         raise HTTPException(502, "曲库暂时无法连接，请稍后重试") from exc
+    if (page.get("next_offset") or 0) > CATALOG_SEARCH_MAX_OFFSET:
+        page["next_offset"] = None
+    return page
 
 
 @router.get("/trending")

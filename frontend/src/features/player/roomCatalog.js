@@ -9,21 +9,23 @@ export async function roomCatalog(path, current, signal) {
   if (pathname === '/api/search' || pathname === '/api/qq/search') {
     const provider = pathname.includes('/qq/') ? 'qq' : 'netease'
     const q = searchParams.get('keywords')?.trim()
-    if (!q || Number(searchParams.get('offset')) > 0) return { songs: [] }
+    const offset = Math.max(0, Number(searchParams.get('offset')) || 0)
+    if (!q || (offset && provider !== 'netease')) return { songs: [] }
     const { data } = await apiClient.get(API_ENDPOINTS.MUSIC_SEARCH, {
-      params: { q, provider, limit: 18 }, signal,
+      params: { q, provider, limit: 30, ...(offset ? { offset } : {}) }, signal,
     })
-    const songs = (data.items || []).flatMap(item => {
-      const candidate = item.providers?.find(entry => entry.provider === provider)
+    const songs = (data.versions || data.items || []).flatMap(item => {
+      const candidate = item.provider === provider ? item : item.providers?.find(entry => entry.provider === provider)
       if (!candidate) return []
       const id = candidate.provider_track_id
       return [{
         id, mid: id, mediaMid: candidate.media_mid, provider, source: provider,
+        catalogVersion: Boolean(item.provider_track_id),
         name: item.title, artist: item.artist, album: item.album,
         cover: item.artwork_url, duration: item.duration_seconds * 1000,
       }]
     })
-    return { songs, hasMore: false }
+    return { songs, hasMore: Number(data.next_offset) > offset, nextOffset: data.next_offset }
   }
   if (pathname.endsWith('/lyric') && current) {
     const id = searchParams.get('mid') || searchParams.get('id')

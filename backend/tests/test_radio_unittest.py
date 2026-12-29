@@ -158,6 +158,27 @@ class RadioRouterTest(unittest.TestCase):
             state["position"] = 22
             self.assertEqual(self.client.put("/api/admin/radio", json=state).json()["position"], 22)
 
+    def test_station_switch_preserves_explicit_provider_recording(self):
+        from types import SimpleNamespace
+
+        self.authorize_admin()
+        self.app.dependency_overrides[radio.get_db] = lambda: object()
+        item = dict(title="Song", artist="Band", album="Live", duration_seconds=300,
+                    artwork_url=None, providers=[{"provider": "netease"}])
+        mapping = SimpleNamespace(canonical_track_id=42, metadata_json='{"album":"Studio"}')
+        resolved = {"provider": "netease", "playback_url": "https://example.org/audio"}
+        with patch.object(radio.catalog_repository, "canonical_payload", return_value=item), \
+                patch.object(radio.catalog_repository, "provider_mapping", return_value=mapping), \
+                patch.object(radio.audio_resolver, "resolve_audio", return_value=resolved) as resolve:
+            result = self.client.post("/api/admin/radio/netease/42?version=123")
+            self.assertEqual(result.status_code, 200)
+            state = result.json()
+            self.assertEqual(state["album"], "Studio")
+            self.assertEqual(state["audio_url"], "/api/radio/netease/42?version=123")
+            self.assertEqual(self.client.get("/api/radio/netease/42?version=999").status_code, 404)
+            self.assertEqual(self.client.get(state["audio_url"], follow_redirects=False).status_code, 307)
+            self.assertEqual(resolve.call_args.kwargs["provider_track_id"], "123")
+
     def test_audio_url_rejects_non_generated_or_missing_file(self):
         self.authorize_admin()
         for audio_url in ("/uploads/radio/abc.wav", "/uploads/radio/" + "a" * 32 + ".wav"):

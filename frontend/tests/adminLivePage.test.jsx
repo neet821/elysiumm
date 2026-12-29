@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -158,7 +158,7 @@ describe('live administrator workspace', () => {
     expect(await screen.findByLabelText('OBS 服务器')).toBeInTheDocument()
     expect(await screen.findByLabelText('OBS 当前密钥')).toBeInTheDocument()
     expect(screen.getByText('直播场次')).toBeInTheDocument()
-    expect(screen.queryByRole('row', { name: /203\.0\.113\.8/ })).not.toBeInTheDocument()
+    expect(await screen.findByRole('row', { name: /203\.0\.113\.8/ })).toBeInTheDocument()
     expect(screen.queryByText('开始时间')).not.toBeInTheDocument()
     expect(screen.queryByText('画面')).not.toBeInTheDocument()
     expect(screen.queryByText('编码')).not.toBeInTheDocument()
@@ -177,11 +177,10 @@ describe('live administrator workspace', () => {
     expect(screen.getByText('在线人数')).toBeInTheDocument()
   })
 
-  it('opens historical viewing records from the audience secondary menu', async () => {
+  it('opens historical viewing records from the always-visible audience panel', async () => {
     const user = userEvent.setup()
     render(<AdminLivePage />)
 
-    await user.click(await screen.findByRole('button', { name: /观看人数：1/ }))
     expect(await screen.findByText('历史观看')).toBeInTheDocument()
     await user.click(screen.getByRole('tab', { name: '历史观看' }))
     expect(await screen.findByText(/2026[/-]7[/-]27/)).toBeInTheDocument()
@@ -197,16 +196,16 @@ describe('live administrator workspace', () => {
     expect(await screen.findByLabelText('直播名称')).toHaveValue('今晚直播')
   })
 
-  it('places settings before the read-only audience and message panels', async () => {
+  it('groups the read-only panels with the preview independently of settings', async () => {
     render(<AdminLivePage />)
 
     const preview = await screen.findByLabelText('直播预览')
     const settings = await screen.findByRole('heading', { name: '开播设置' })
-    const belowPreview = settings.closest('.admin-live__grid').nextElementSibling
+    const belowPreview = preview.nextElementSibling
     expect(belowPreview).toHaveClass('admin-live__below-preview')
     expect(belowPreview.firstElementChild).toHaveClass('admin-live__admin-messages')
     expect(belowPreview.lastElementChild).toHaveClass('admin-live__audience-card')
-    expect(preview.compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(preview.parentElement.nextElementSibling).toBe(settings.closest('.admin-live__grid'))
     expect(screen.getByTestId('admin-live-messages')).toBeInTheDocument()
     expect(screen.queryByText('当前状态')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '留言' })).not.toBeInTheDocument()
@@ -216,7 +215,8 @@ describe('live administrator workspace', () => {
     render(<AdminLivePage />)
 
     const settingsCard = (await screen.findByRole('heading', { name: '开播设置' })).closest('section')
-    const sessionsCard = screen.getByText('直播场次').closest('details')
+    const sessionsCard = screen.getByRole('region', { name: '直播场次' })
+    expect(within(sessionsCard).getByRole('list', { name: '场次记录' })).toBeVisible()
 
     expect(settingsCard.parentElement).toHaveClass('admin-live__grid')
     expect(sessionsCard).toHaveClass('admin-live__card--sessions')
@@ -259,7 +259,6 @@ describe('live administrator workspace', () => {
   it('shows visitor region, device, browser and watch time without storage paths', async () => {
     render(<AdminLivePage />)
 
-    await userEvent.setup().click(await screen.findByRole('button', { name: /观看人数：1/ }))
     const row = await screen.findByRole('row', { name: /203\.0\.113\.8/ })
     expect(within(row).getByText('member')).toBeInTheDocument()
     expect(within(row).getByText('member@example.com')).toBeInTheDocument()
@@ -290,10 +289,9 @@ describe('live administrator workspace', () => {
   it('keeps the compact settings focused on viewing and OBS', async () => {
     render(<AdminLivePage />)
 
-    const viewerToggle = await screen.findByLabelText('观看人数：1')
-    expect(viewerToggle).toBeInTheDocument()
-    await userEvent.setup().click(viewerToggle)
-    expect(await screen.findByText('当前在线：2 人')).toBeInTheDocument()
+    const audience = screen.getByRole('region', { name: '在线人数' })
+    expect(await within(audience).findByText('2 人')).toBeInTheDocument()
+    expect(within(audience).queryByRole('button', { name: '查看明细' })).not.toBeInTheDocument()
     expect(screen.queryByLabelText('自动录制直播')).not.toBeInTheDocument()
     expect(screen.queryByText(/磁盘空间不足时会自动暂停/)).not.toBeInTheDocument()
   })
@@ -311,7 +309,6 @@ describe('live administrator workspace', () => {
 
     const view = render(<AdminLivePage />)
     await act(async () => {})
-    fireEvent.click(screen.getByLabelText('观看人数：1'))
     expect(screen.getByRole('row', { name: /203\.0\.113\.8/ })).toBeInTheDocument()
 
     await act(async () => {
@@ -331,7 +328,6 @@ describe('live administrator workspace', () => {
 
     render(<AdminLivePage />)
 
-    fireEvent.click(await screen.findByLabelText('观看人数：1'))
     expect(await screen.findByText('当前没有人观看直播。')).toBeInTheDocument()
   })
 })

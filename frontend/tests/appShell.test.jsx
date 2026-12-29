@@ -164,7 +164,7 @@ describe('Elysium plain service shell', () => {
   it('renders a simple footer and the specialized routes remain immersive', () => {
     const { unmount: unmountArchive } = renderShell()
     expect(screen.getByText('© 2026')).toBeInTheDocument()
-    expect(screen.queryByText(/已运行/)).not.toBeInTheDocument()
+    expect(screen.getByText(/网站已运行/)).toBeInTheDocument()
 
     unmountArchive()
     const { unmount } = renderShell({ initialPath: '/tools' })

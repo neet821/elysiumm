@@ -73,25 +73,37 @@ class NeteaseProviderAdapter(DirectMusicProvider):
             artwork_url=_text(artwork, 1000),
             availability=availability,
             fee=_safe_fee(item.get("fee")),
-            metadata={"source": "netease-direct"},
+            metadata={
+                "source": "netease-direct", "title": title, "artist": artist,
+                "album": _text(album.get("name"), 300), "artwork_url": _text(artwork, 1000),
+                "duration_seconds": _duration_seconds(item.get("dt") or item.get("duration")),
+            },
         )
 
     async def search(self, query: str, limit: int) -> list[ProviderTrack]:
+        tracks, _ = await self.search_page(query, limit, 0)
+        return tracks
+
+    async def search_page(self, query: str, limit: int, offset: int) -> tuple[list[ProviderTrack], int | None]:
         payload = await self._request_json(
             "GET",
             "/cloudsearch",
             params={
                 "keywords": str(query).strip(),
                 "type": 1,
-                "offset": 0,
+                "offset": offset,
                 "limit": max(1, min(int(limit), 30)),
             },
         )
         result = payload.get("result") if isinstance(payload.get("result"), dict) else payload
         songs = result.get("songs") if isinstance(result, dict) else []
         if not isinstance(songs, list):
-            return []
-        return [track for item in songs if (track := self._normalize(item)) is not None]
+            return [], None
+        tracks = [track for item in songs if (track := self._normalize(item)) is not None]
+        total = _safe_fee(result.get("songCount"))
+        next_offset = offset + len(songs)
+        more = next_offset < total if total is not None else len(songs) >= limit
+        return tracks, next_offset if tracks and more else None
 
     async def fetch_public_playlist(self, playlist_id: str) -> dict[str, object]:
         """Fetch a bounded public playlist copy without sending server credentials."""

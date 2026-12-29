@@ -25,10 +25,10 @@ export default function AdminLiveAudience({ audience, refreshedAt, history = fal
   return (
     <div className="admin-live__table-wrap">
       <div className="admin-live__summary" aria-live="polite">
-        <strong>{history ? `历史观看：${audience.length} 条` : `当前在线：${audience.length} 人`}</strong>
+        {history && <strong>历史观看：{audience.length} 条</strong>}
         <span>最近刷新：{refreshedAt ? formatTime(refreshedAt) : '等待刷新'}</span>
       </div>
-      <table className="admin-live__table">
+      {audience.length > 0 && <table className="admin-live__table">
         <thead>
           <tr>
             {history && <th>场次</th>}
@@ -75,7 +75,7 @@ export default function AdminLiveAudience({ audience, refreshedAt, history = fal
             </tr>
           ))}
         </tbody>
-      </table>
+      </table>}
       {!audience.length && <p className="admin-live__empty">{history ? '还没有历史观看记录。' : '当前没有人观看直播。'}</p>}
     </div>
   )

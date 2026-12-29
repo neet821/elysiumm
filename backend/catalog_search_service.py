@@ -22,19 +22,29 @@ async def search_catalog(
     providers: Iterable[str],
     limit: int,
     registry: Mapping[str, MusicProviderAdapter],
+    *,
+    offset: int = 0,
 ) -> dict[str, object]:
     requested = list(dict.fromkeys(str(provider).strip().lower() for provider in providers))
-    tasks = [registry[provider].search(str(query).strip(), limit) for provider in requested]
+    paged = getattr(registry[requested[0]], "search_page", None) if requested == ["netease"] else None
+    search_term = str(query).strip()
+    if callable(paged):
+        tasks = [paged(search_term, limit, offset)]
+    else:
+        tasks = [registry[provider].search(search_term, limit) for provider in requested]
     results = await asyncio.gather(*tasks, return_exceptions=True)
 
     tracks: list[ProviderTrack] = []
     statuses: list[dict[str, object]] = []
     failures = 0
+    next_offset = None
     for provider, result in zip(requested, results):
         if isinstance(result, BaseException):
             failures += 1
             statuses.append({"provider": provider, "status": "error", "count": 0})
             continue
+        if callable(paged):
+            result, next_offset = result
         valid = [
             track
             for track in result
@@ -67,8 +77,35 @@ async def search_catalog(
             ),
         ),
     )
+    # A canonical track may map to multiple releases. Search controls that
+    # select a specific recording also need the metadata from that source.
+    by_source = {
+        (source["provider"], source["provider_track_id"]): item["id"]
+        for item in items
+        for source in item["providers"]
+    }
+    versions = []
+    seen = set()
+    for track in tracks:
+        key = (track.provider, track.provider_track_id)
+        if key in seen or key not in by_source:
+            continue
+        seen.add(key)
+        versions.append({
+            "id": by_source[key],
+            "title": track.title,
+            "artist": track.artist,
+            "album": track.album,
+            "artwork_url": catalog_repository.safe_artwork_url(track.artwork_url),
+            "duration_seconds": track.duration_seconds,
+            "provider": track.provider,
+            "provider_track_id": track.provider_track_id,
+            "media_mid": track.media_mid,
+        })
     return {
         "query": str(query).strip(),
         "items": items,
+        "versions": versions,
         "providers": statuses,
+        "next_offset": next_offset,
     }

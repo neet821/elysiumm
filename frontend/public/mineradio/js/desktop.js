@@ -29008,6 +29008,9 @@ function searchPopularityScore(song, sourceIndex) {
   return score;
 }
 function searchCanonicalSongKey(song) {
+  if (song && song.catalogVersion && (song.mid || song.id)) {
+    return songProviderKey(song) + ':' + (song.mid || song.id);
+  }
   var title = simpleSearchNorm(song && song.name);
   var artists = sourceSwitchArtistParts(song).slice(0, 3).sort();
   if (!title || !artists.length) return '';

@@ -194,7 +194,7 @@ describe('ArticleFlowHome', () => {
     expect(container.querySelector('.essay-toggle')).toBeNull()
     expect(container.querySelector('.record-card h2')).toHaveTextContent('记录者')
     expect(container.querySelector('.record-card .record-details')).toHaveTextContent('作者')
-    expect(container.querySelector('.record-added-time')).toHaveTextContent('添加时间：2026/08/22')
+    expect(container.querySelector('.record-added-time')).toHaveTextContent('2026/08/22')
     expect(container.querySelector('.record-card > .card-time')).toBeNull()
     const sidebarSections = [...container.querySelectorAll('.home-sidebar > .sidebar-section')]
     expect(sidebarSections[0]).toHaveClass('sidebar-section--records')
@@ -217,7 +217,7 @@ describe('ArticleFlowHome', () => {
 
     const { container } = render(<MemoryRouter><ArticleFlowHome /></MemoryRouter>)
 
-    await waitFor(() => expect(screen.getByText('瑞克和莫蒂 S4')).toBeInTheDocument())
+    await waitFor(() => expect(container.querySelector('.record-card h2')).toHaveTextContent('瑞克和莫蒂 S4'))
     expect(container.querySelector('.record-card')).toHaveTextContent('瑞克和莫蒂 S4')
   })
 
@@ -259,32 +259,32 @@ describe('ArticleFlowHome', () => {
     }
   })
 
-  it('opens a clipped comment in a dialog without expanding the record', async () => {
+  it('opens a compact inline comment and closes it when another is opened', async () => {
     const user = userEvent.setup()
     const review = '这是完整的个人评论内容。'.repeat(16)
-    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockImplementation(function () {
-      return this.textContent === review ? 84 : 0
-    })
     vi.spyOn(globalThis, 'fetch').mockResolvedValue({
       ok: true,
       json: async () => ({ articles: [
         { slug: 'record', title: '长评论记录', type: 'movie', contentType: 'record', review },
         { slug: 'short', title: '短评论记录', type: 'album', contentType: 'record', review: '好听' },
+        { slug: 'none', title: '无评论记录', type: 'book', contentType: 'record' },
       ] }),
     })
 
     render(<MemoryRouter><ArticleFlowHome /></MemoryRouter>)
-    const toggle = await screen.findByRole('button', { name: '阅读完整评论' })
-    const card = toggle.closest('.record-card')
-    const dialog = card.querySelector('dialog')
-    dialog.showModal = () => { dialog.open = true }
-    dialog.close = () => { dialog.open = false }
-    expect(screen.getAllByRole('button', { name: '阅读完整评论' })).toHaveLength(1)
+    const toggle = await screen.findByRole('button', { name: '展开《长评论记录》的短评' })
+    const first = screen.getByText(review)
+    const second = screen.getByText('好听')
+    expect(first).not.toBeVisible()
+    expect(second).not.toBeVisible()
     await user.click(toggle)
-    expect(screen.getByRole('dialog', { name: '完整评论' })).toHaveTextContent(review)
-    expect(card).not.toHaveClass('is-review-expanded')
-    await user.click(screen.getByRole('button', { name: '关闭评论' }))
-    expect(screen.queryByRole('dialog', { name: '完整评论' })).not.toBeInTheDocument()
+    expect(first).toBeVisible()
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    await user.click(screen.getByRole('button', { name: '展开《短评论记录》的短评' }))
+    expect(first).not.toBeVisible()
+    expect(second).toBeVisible()
+    await user.click(screen.getByRole('button', { name: '收起《短评论记录》的短评' }))
+    expect(second).not.toBeVisible()
   })
 
   it('refreshes record comments when the homepage regains focus', async () => {
@@ -398,7 +398,7 @@ describe('ArticleFlowHome', () => {
     await waitFor(() => expect(screen.getByRole('heading', { name: '文章一' })).toBeInTheDocument())
     expect(container.querySelector('.section-heading')).toBeNull()
     expect(screen.queryByText('文章')).not.toBeInTheDocument()
-    for (const name of ['记录', '随笔']) {
+    for (const name of ['最近', '随笔']) {
       await userEvent.click(screen.getByRole('tab', { name }))
       expect(screen.getByRole('tabpanel', { name })).toBeVisible()
       expect(screen.getAllByRole('tabpanel')).toHaveLength(1)
@@ -469,7 +469,7 @@ describe('ArticleFlowHome', () => {
     )
 
     const drawer = await screen.findByRole('dialog', { name: '侧栏内容' })
-    const records = within(drawer).getByRole('tab', { name: '记录', selected: true })
+    const records = within(drawer).getByRole('tab', { name: '最近', selected: true })
     const viewport = drawer.querySelector('.sidebar-scroll-viewport--records')
     viewport.scrollTop = 110
     records.focus()
@@ -506,8 +506,8 @@ describe('ArticleFlowHome', () => {
     expect(css).toMatch(/\.home-sidebar\.home-sidebar--drawer-open\s*\{[^}]*left:\s*0;[^}]*right:\s*auto;/s)
     expect(css).toMatch(/\.home-sidebar\.home-sidebar--drawer-open\s*\{[^}]*top:\s*0;/s)
     expect(css).toMatch(/\.home-sidebar-backdrop\s*\{[^}]*top:\s*0;/s)
-    expect(css).toMatch(/\.home-sidebar\.home-sidebar--drawer-open \.record-card\s*\{[^}]*grid-template-columns:\s*64px\s+minmax\(0,\s*1fr\);/s)
-    expect(css).toMatch(/\.home-sidebar\.home-sidebar--drawer-open \.record-cover\s*\{[^}]*max-width:\s*64px;[^}]*width:\s*64px;/s)
+    expect(css).toMatch(/\.home-sidebar \.record-card\s*\{[^}]*width:\s*100%;[^}]*block-size:\s*5\.85rem;/s)
+    expect(css).toMatch(/\.record-card \.record-cover img\s*\{[^}]*object-fit:\s*contain;/s)
     expect(css).toMatch(/\.legacy-old-home--flat \.home-sidebar\s*\{[^}]*margin-top:\s*2rem;/s)
     expect(css).toMatch(/\.legacy-old-home--flat \.home-sidebar\.home-sidebar--drawer-open\s*\{[^}]*margin-top:\s*0;/s)
     expect(css).toMatch(/\.legacy-old-home--flat \.home-sidebar\.home-sidebar--drawer-open\s*\{[^}]*display:\s*flex;[^}]*overflow:\s*hidden;/s)

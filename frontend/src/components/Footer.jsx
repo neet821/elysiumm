@@ -16,7 +16,7 @@ function DeploymentAge() {
   const minutes = Math.floor(seconds / 60) % 60
   return (
     <time dateTime={`PT${seconds}S`} title="部署于 2026 年 9 月 11 日 10:00:49（北京时间）">
-      网站已稳定运行 <b>{days}</b> 天 <b>{hours}</b> 小时 <b>{minutes}</b> 分 <b>{seconds % 60}</b> 秒
+      网站已运行 <b>{days}</b> 天 <b>{hours}</b> 小时 <b>{minutes}</b> 分 <b>{seconds % 60}</b> 秒
     </time>
   )
 }
