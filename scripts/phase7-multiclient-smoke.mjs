@@ -325,7 +325,7 @@ async function main() {
     ])
     await Promise.all(clients.map(async (page) => {
       await page.navigate(`${appBase}/rooms/music`)
-      await page.waitFor("document.querySelector('.room-entry') && document.querySelector('.room-lobby__tools button')", 20000)
+      await page.waitFor("Boolean(document.querySelector('.room-entry') && document.querySelector('.room-lobby__tools button'))", 20000)
       const toolbarFits = await page.evaluate(`(() => {
         const tools = document.querySelector('.room-lobby__tools')
         const button = tools.querySelector('button')
