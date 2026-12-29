@@ -41,6 +41,10 @@ function coverUrl(item) {
   return `/media/${encodeURIComponent(item.slug)}/${encodeURIComponent(item.cover)}`
 }
 
+function previewUrl(src, size) {
+  return src.startsWith('/media/') && !/[?#]/.test(src) ? src + '?preview=' + size : src
+}
+
 const ARTICLES_PER_PAGE = 3
 const ESSAY_COLLAPSE_THRESHOLD = 120
 const RECORD_REVIEW_PREVIEW_LENGTH = 72
@@ -105,7 +109,7 @@ function RecordTypeIcon({ type }) {
   )
 }
 
-function ArticleCover({ src, title, onError }) {
+function ArticleCover({ src, title, onError, featured }) {
   const dialog = useRef(null)
   const [ready, setReady] = useState(false)
 
@@ -114,7 +118,7 @@ function ArticleCover({ src, title, onError }) {
     const modal = dialog.current
     const image = event.currentTarget.querySelector('img')
     if (!image.naturalWidth) return
-    modal.querySelector('img').src = image.currentSrc
+    modal.querySelector('img').src = src
     modal.showModal()
     if (!modal.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const to = modal.getBoundingClientRect()
@@ -129,7 +133,7 @@ function ArticleCover({ src, title, onError }) {
     <>
       <button type="button" className="article-card-cover article-card-cover--centered article-card-cover--compact"
         aria-label={`放大配图：${title}`} disabled={!ready} onClick={enlarge}>
-        <img src={src} alt={title} loading="lazy" onLoad={() => setReady(true)} onError={onError} />
+        <img src={previewUrl(src, featured ? 'article' : 'list')} alt={title} loading={featured ? 'eager' : 'lazy'} onLoad={() => setReady(true)} onError={onError} />
       </button>
       <dialog className="cover-lightbox" ref={dialog} aria-label={title} onClick={() => dialog.current.close()}>
         <img alt={title} />
@@ -139,7 +143,7 @@ function ArticleCover({ src, title, onError }) {
   )
 }
 
-function LegacyArticleCard({ item }) {
+function LegacyArticleCard({ item, featured }) {
   const cover = coverUrl(item)
   const [failedCover, setFailedCover] = useState('')
   return (
@@ -147,7 +151,7 @@ function LegacyArticleCard({ item }) {
       <div className="article-card-info">
         <h2><Link to={articleHref(item)}>{item.title}</Link></h2>
         {cover && cover !== failedCover && (
-          <ArticleCover key={cover} src={cover} title={item.title} onError={() => setFailedCover(cover)} />
+          <ArticleCover featured={featured} key={cover} src={cover} title={item.title} onError={() => setFailedCover(cover)} />
         )}
         <div className="article-card-preview">
           {item.excerpt && <MarkdownContent markdown={item.excerpt} className="article-card-preview-body" />}
@@ -201,7 +205,7 @@ function RecordCard({ item }) {
   const [reviewPopoverStyle, setReviewPopoverStyle] = useState(null)
   const reviewRegionRef = useRef(null)
   const image = item.cover
-    ? <img src={coverUrl(item)} alt={item.title} loading="lazy" />
+    ? <img src={previewUrl(coverUrl(item), 'record')} alt={item.title} loading="lazy" />
     : <span className="cover-missing">暂无封面</span>
   const review = String(item.review || '').trim()
   const hasReview = Boolean(review)
@@ -473,7 +477,7 @@ export function ArticleFlowHome() {
           <section className="articles-section">
             <div className="writing-list">
               {visibleArticles.length > 0
-                ? visibleArticles.map((item) => <LegacyArticleCard key={item.slug} item={item} />)
+                ? visibleArticles.map((item, index) => <LegacyArticleCard featured={index === 0} key={item.slug} item={item} />)
                 : <p className="empty">还没有文章。</p>}
             </div>
             {totalPages > 1 && (

@@ -188,6 +188,23 @@ class ArticlesRoutesTest(unittest.TestCase):
         self.assertEqual(response.headers["cache-control"], "public, max-age=300")
         self.assertEqual(self.client.get(f"/media/{slug}/..%2Fsecret.txt").json(), {"error": "forbidden"})
 
+    def test_public_preview_revalidates_without_replacing_original(self):
+        from io import BytesIO
+        from PIL import Image
+
+        self.write("文章/post.md", "---\ntype: article\n同步到网站: 是\n---\n![test](test.jpg)")
+        photo = self.content_root / "文章" / "test.jpg"
+        Image.new("RGB", (1024, 512), "navy").save(photo)
+        url = "/media/%E6%96%87%E7%AB%A0%2Fpost/test.jpg?preview=record"
+        response = self.client.get(url)
+        self.assertEqual(response.headers["content-type"], "image/webp", response.content[:80])
+        with Image.open(BytesIO(response.content)) as image:
+            self.assertEqual(image.size, (180, 90))
+        headers = {"If-None-Match": response.headers["etag"]}
+        self.assertEqual(self.client.get(url, headers=headers).status_code, 304)
+        self.assertEqual(self.client.get("/media/%E6%96%87%E7%AB%A0%2Fpost/test.jpg").content, photo.read_bytes())
+        self.assertEqual(self.client.get("/media/missing/test.jpg?preview=record").status_code, 404)
+
     def test_uses_the_existing_octet_stream_fallback_for_unknown_media_types(self):
         self.write("文章/视频.md", "---\ntype: article\n同步到网站: 是\n---\n正文。")
         media = self.media_root / "资源库" / "附件" / "clip.mp4"
