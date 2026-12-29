@@ -259,55 +259,32 @@ describe('ArticleFlowHome', () => {
     }
   })
 
-  it('opens a long record comment in a local popup and closes it outside the card', async () => {
+  it('opens a clipped comment in a dialog without expanding the record', async () => {
     const user = userEvent.setup()
-    const review = '这是完整的个人评论内容，应该在卡片内展开显示，而不是跳转到其他页面。'.repeat(4)
+    const review = '这是完整的个人评论内容。'.repeat(16)
+    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockImplementation(function () {
+      return this.textContent === review ? 84 : 0
+    })
     vi.spyOn(globalThis, 'fetch').mockResolvedValue({
       ok: true,
-      json: async () => ({ articles: [{ slug: 'record', title: '长评论记录', type: 'movie', contentType: 'record', createdAt: '2026-08-22', review }] }),
+      json: async () => ({ articles: [
+        { slug: 'record', title: '长评论记录', type: 'movie', contentType: 'record', review },
+        { slug: 'short', title: '短评论记录', type: 'album', contentType: 'record', review: '好听' },
+      ] }),
     })
 
-    const { container } = render(<MemoryRouter><ArticleFlowHome /></MemoryRouter>)
-
-    await waitFor(() => expect(screen.getByText('长评论记录')).toBeInTheDocument())
-    const card = container.querySelector('.record-card')
-    const toggle = within(card).getByRole('button', { name: '展开完整评论' })
-    expect(within(card).queryByRole('region', { name: '完整评论' })).not.toBeInTheDocument()
+    render(<MemoryRouter><ArticleFlowHome /></MemoryRouter>)
+    const toggle = await screen.findByRole('button', { name: '阅读完整评论' })
+    const card = toggle.closest('.record-card')
+    const dialog = card.querySelector('dialog')
+    dialog.showModal = () => { dialog.open = true }
+    dialog.close = () => { dialog.open = false }
+    expect(screen.getAllByRole('button', { name: '阅读完整评论' })).toHaveLength(1)
     await user.click(toggle)
-    expect(within(card).getByRole('region', { name: '完整评论' })).toHaveTextContent(review)
-
-    await user.click(document.body)
-    expect(within(card).queryByRole('region', { name: '完整评论' })).not.toBeInTheDocument()
-  })
-
-  it('keeps a full-comment control for short reviews that can still clip in a narrow card', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
-      ok: true,
-      json: async () => ({ articles: [{ slug: 'record', title: '窄卡片评论', type: 'album', contentType: 'record', createdAt: '2026-08-22', review: '成都的数学摇滚乐队，23年第一次听还以为是日本的。' }] }),
-    })
-
-    const { container } = render(<MemoryRouter><ArticleFlowHome /></MemoryRouter>)
-
-    await waitFor(() => expect(screen.getByText('窄卡片评论')).toBeInTheDocument())
-    expect(within(container.querySelector('.record-card')).getByRole('button', { name: '展开完整评论' })).toBeInTheDocument()
-  })
-
-  it('keeps fixed-size record cards from letting long text escape into the next card', () => {
-    const css = fs.readFileSync('src/pages/contentHome.css', 'utf8')
-
-    expect(css).toMatch(/\.legacy-old-home--flat \.home-sidebar \.record-card\s*\{[^}]*overflow:\s*hidden;/s)
-    expect(css).toMatch(/\.legacy-old-home--flat \.home-sidebar \.record-card h2 > span:last-child\s*\{[^}]*-webkit-line-clamp:\s*2;/s)
-    expect(css).toMatch(/\.legacy-old-home--flat \.home-sidebar \.record-review-summary\s*\{[^}]*max-height:/s)
-    expect(css).toMatch(/\.legacy-old-home--flat \.home-sidebar \.record-card\.is-review-expanded\s*\{[^}]*overflow:\s*visible;/s)
-  })
-
-  it('keeps the full-comment toggle visible beside the clipped preview', () => {
-    const css = fs.readFileSync('src/pages/contentHome.css', 'utf8')
-
-    expect(css).toMatch(/\.legacy-old-home--flat \.home-sidebar \.record-review-summary\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*auto\s+minmax\(0,\s*1fr\)\s+auto;/s)
-    expect(css).toMatch(/\.legacy-old-home--flat \.home-sidebar \.record-review-summary\s*\{[^}]*max-height:\s*none;[^}]*overflow:\s*visible;/s)
-    expect(css).toMatch(/\.legacy-old-home--flat \.home-sidebar \.record-review-toggle\s*\{[^}]*align-self:\s*start;/s)
-    expect(css).toMatch(/\.legacy-old-home--flat \.record-review-popover\s*\{[^}]*position:\s*fixed;/s)
+    expect(screen.getByRole('dialog', { name: '完整评论' })).toHaveTextContent(review)
+    expect(card).not.toHaveClass('is-review-expanded')
+    await user.click(screen.getByRole('button', { name: '关闭评论' }))
+    expect(screen.queryByRole('dialog', { name: '完整评论' })).not.toBeInTheDocument()
   })
 
   it('refreshes record comments when the homepage regains focus', async () => {

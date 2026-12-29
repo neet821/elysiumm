@@ -43,7 +43,6 @@ function coverUrl(item) {
 
 const ARTICLES_PER_PAGE = 3
 const ESSAY_COLLAPSE_THRESHOLD = 120
-const RECORD_REVIEW_PREVIEW_LENGTH = 72
 const ARTICLE_REFRESH_INTERVAL_MS = 15000
 const DEFAULT_ARTICLE_TITLE_SCALE = 0.8
 
@@ -197,17 +196,14 @@ function LegacyPhotoCard({ item }) {
 }
 
 function RecordCard({ item }) {
-  const [reviewExpanded, setReviewExpanded] = useState(false)
-  const [reviewPopoverStyle, setReviewPopoverStyle] = useState(null)
-  const reviewRegionRef = useRef(null)
+  const [reviewClipped, setReviewClipped] = useState(false)
+  const reviewTextRef = useRef(null)
+  const reviewDialogRef = useRef(null)
   const image = item.cover
     ? <img src={coverUrl(item)} alt={item.title} loading="lazy" />
     : <span className="cover-missing">暂无封面</span>
   const review = String(item.review || '').trim()
   const hasReview = Boolean(review)
-  const reviewPreview = review.length > RECORD_REVIEW_PREVIEW_LENGTH
-    ? `${review.slice(0, RECORD_REVIEW_PREVIEW_LENGTH).trimEnd()}…`
-    : review
   const fields = [
     item.author && <div key="author"><dt>作者</dt><dd>{item.author}</dd></div>,
     item.year && <div key="year"><dt>年份</dt><dd>{item.year}</dd></div>,
@@ -215,68 +211,51 @@ function RecordCard({ item }) {
     item.language && <div key="language"><dt>语言</dt><dd>{item.language}</dd></div>,
   ].filter(Boolean)
 
-  useEffect(() => {
-    if (!reviewExpanded) return undefined
-    const closeOnOutsidePointer = (event) => {
-      if (!reviewRegionRef.current?.contains(event.target)) setReviewExpanded(false)
-    }
-    document.addEventListener('pointerdown', closeOnOutsidePointer)
-    return () => document.removeEventListener('pointerdown', closeOnOutsidePointer)
-  }, [reviewExpanded])
-
   useLayoutEffect(() => {
-    if (!reviewExpanded) {
-      setReviewPopoverStyle(null)
-      return undefined
+    const text = reviewTextRef.current
+    if (!text) return
+    function checkClipping() {
+      setReviewClipped(text.scrollHeight > text.clientHeight + 1)
     }
-
-    const updateReviewPopoverPosition = () => {
-      const reviewRegion = reviewRegionRef.current
-      if (!reviewRegion) return
-      const rect = reviewRegion.getBoundingClientRect()
-      const width = Math.min(352, Math.max(0, window.innerWidth - 32))
-      const maxHeight = Math.min(256, window.innerHeight * 0.5)
-      const left = Math.max(16, Math.min(rect.left, window.innerWidth - width - 16))
-      const top = Math.max(16, Math.min(rect.bottom + 6, window.innerHeight - maxHeight - 16))
-      setReviewPopoverStyle({ left: `${left}px`, top: `${top}px`, width: `${width}px` })
-    }
-
-    updateReviewPopoverPosition()
-    window.addEventListener('resize', updateReviewPopoverPosition)
-    window.addEventListener('scroll', updateReviewPopoverPosition, true)
-    return () => {
-      window.removeEventListener('resize', updateReviewPopoverPosition)
-      window.removeEventListener('scroll', updateReviewPopoverPosition, true)
-    }
-  }, [reviewExpanded])
+    checkClipping()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(checkClipping)
+    observer.observe(text)
+    return () => observer.disconnect()
+  }, [review])
 
   return (
-    <article className={`record-card record-card--priority${reviewExpanded ? ' is-review-expanded' : ''}`}>
+    <article className="record-card record-card--priority">
       <div className="record-cover">{image}</div>
       <div className="record-info">
         <h2><RecordTypeIcon type={item.type} /><span>{item.title}</span></h2>
         {fields.length > 0 && <dl className="record-details">{fields}</dl>}
         {item.createdAt && <div className="record-added-time"><span className="sr-only">添加时间：</span>{formatDate(item.createdAt)}</div>}
-        {hasReview && <div className={`record-review${reviewExpanded ? ' is-expanded' : ''}`} ref={reviewRegionRef}>
-          <div className="record-review-summary">
-            <span className="sr-only">个人评论：</span>
-            <span className="record-review-text">{reviewPreview}</span>
-            <button
-              className="record-review-toggle"
-              type="button"
-              aria-expanded={reviewExpanded}
-              aria-label={reviewExpanded ? '收起完整评论' : '展开完整评论'}
-              onClick={() => setReviewExpanded((value) => !value)}
-            >
-              <ChevronDown size={14} aria-hidden="true" />
-            </button>
-          </div>
-          {reviewExpanded && (
-            <div className="record-review-popover" role="region" aria-label="完整评论" style={reviewPopoverStyle || undefined}>
-              <p>{review}</p>
+        {hasReview && (
+          <div className="record-review">
+            <div className="record-review-summary">
+              <span className="sr-only">个人评论：</span>
+              <span className="record-review-text" ref={reviewTextRef}>{review}</span>
             </div>
-          )}
-        </div>}
+            {reviewClipped && (
+              <button className="record-review-toggle" type="button" aria-haspopup="dialog"
+                aria-label="阅读完整评论" onClick={() => reviewDialogRef.current.showModal()}>
+                全文
+              </button>
+            )}
+          </div>
+        )}
+        {reviewClipped && (
+          <dialog className="record-review-dialog" aria-label="完整评论" ref={reviewDialogRef}>
+            <div className="record-review-dialog-heading">
+              <h3>{item.title}</h3>
+              <button type="button" aria-label="关闭评论" onClick={() => reviewDialogRef.current.close()}>
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
+            <p>{review}</p>
+          </dialog>
+        )}
       </div>
     </article>
   )
@@ -317,7 +296,7 @@ function PhotoGallery({ photos }) {
   useLayoutEffect(() => { window.scrollTo(0, 0) }, [state?.selectedPhoto])
   return (
     <section className="photo-page" aria-labelledby="home-photos-title">
-      <h1 id="home-photos-title">照片</h1>
+      <h1 className="sr-only" id="home-photos-title">照片</h1>
       <div className="photo-strip-grid">
         {photos.length > 0
           ? ordered.map((item) => <LegacyPhotoCard key={item.slug} item={item} />)

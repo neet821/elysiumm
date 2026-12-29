@@ -58,7 +58,7 @@ describe('music room lobby', () => {
     renderLobby()
 
     expect(await screen.findByRole('heading', { name: '听歌房' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '创建听歌房' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '创建房间' })).toBeInTheDocument()
     expect(await screen.findByText('全部房间 (1)')).toBeInTheDocument()
     expect(screen.queryByText('音乐大厅')).not.toBeInTheDocument()
   })
@@ -68,9 +68,9 @@ describe('music room lobby', () => {
     const user = userEvent.setup()
     renderLobby()
 
-    await user.click(await screen.findByRole('button', { name: '创建听歌房' }))
+    await user.click(await screen.findByRole('button', { name: '创建房间' }))
     await user.type(screen.getByLabelText('房间名称'), '夜间电台')
-    await user.click(screen.getByRole('button', { name: '创建房间' }))
+    await user.click(screen.getByRole('button', { name: '创建', exact: true }))
 
     expect(requestPost).toHaveBeenCalledWith(expect.stringMatching(/\/api\/sync-rooms$/), {
       control_mode: 'host_only',

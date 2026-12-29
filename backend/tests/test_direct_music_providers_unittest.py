@@ -191,6 +191,16 @@ class DirectMusicProvidersTest(unittest.IsolatedAsyncioTestCase):
             "/v1/tracks/search", "/v1/tracks/au-1",
         ])
 
+    def test_netease_fee_requires_matching_playback_grant(self):
+        adapter = NeteaseProviderAdapter("https://music.example")
+        song = {"id": 101, "name": "Test", "fee": 1}
+        grant = {"id": 101, "pl": 320000, "st": 0}
+        self.assertEqual(adapter._normalize({**song, "privilege": grant}).availability,
+                         TrackAvailability.PLAYABLE)
+        for denied in (None, {**grant, "id": 202}, {**grant, "st": -1}, {**grant, "pl": 0}):
+            self.assertEqual(adapter._normalize({**song, "privilege": denied}).availability,
+                             TrackAvailability.UNAVAILABLE)
+
     async def test_netease_search_resolve_and_lyrics_use_direct_contract(self):
         requests: list[httpx.Request] = []
 
@@ -206,7 +216,7 @@ class DirectMusicProvidersTest(unittest.IsolatedAsyncioTestCase):
                     "fee": 0,
                     "noCopyrightRcmd": {"type": 1, "songId": 999},
                 }]}})
-            if request.url.path == "/song/url/v1":
+            if request.url.path == "/song/url":
                 return json_response({"data": [{"id": 101, "url": "https://audio.example/blue.m4a", "expi": 60}]})
             if request.url.path == "/lyric":
                 return json_response({"lrc": {"lyric": "[00:01.00]Blue"}, "tlyric": {"lyric": "[00:01.00]蓝"}})
@@ -233,11 +243,11 @@ class DirectMusicProvidersTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(lyrics.timed_text, "[00:01.00]Blue")
         self.assertEqual(lyrics.translation_text, "[00:01.00]蓝")
         self.assertEqual([request.url.path for request in requests], [
-            "/cloudsearch", "/song/url/v1", "/lyric",
+            "/cloudsearch", "/song/url", "/lyric",
         ])
         self.assertEqual(requests[0].url.params["keywords"], "blue")
         self.assertEqual(requests[1].url.params["id"], "101")
-        self.assertEqual(requests[1].url.params["level"], "standard")
+        self.assertEqual(requests[1].url.params["br"], "128000")
         self.assertTrue(all("MUSIC_U=private-provider-credential" in request.headers.get("cookie", "") for request in requests))
 
     async def test_qq_search_uses_qq_search_host_and_vkey_stream(self):

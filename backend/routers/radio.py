@@ -182,8 +182,10 @@ async def _catalog_url(db, track_id: int):
         )
     except audio_resolver.CanonicalTrackNotFound as exc:
         raise HTTPException(404, "曲目不存在") from exc
+    if result.get("resolution_status") == "temporary_failure":
+        raise HTTPException(503, "网易云连接失败，请稍后再试")
     if not result.get("playback_url") or result.get("provider") != "netease":
-        raise HTTPException(409, "网易云暂时无法播放这首歌")
+        raise HTTPException(409, "当前曲库账号无法播放这首歌，请换一个版本")
     return result["playback_url"]
 
 

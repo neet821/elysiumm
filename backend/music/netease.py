@@ -53,6 +53,14 @@ class NeteaseProviderAdapter(DirectMusicProvider):
         artwork = album.get("picUrl") or item.get("cover") or item.get("artwork_url")
         if not track_id or not _SAFE_NUMERIC_ID.fullmatch(track_id) or not title:
             return None
+        availability = _availability(item)
+        privilege = item.get("privilege")
+        # fee identifies the price tier. Use the account-specific playback grant
+        # only for the matching recording, and still resolve it at playback time.
+        if (isinstance(privilege, dict) and str(privilege.get("id")) == track_id
+                and privilege.get("st") == 0 and (_safe_fee(privilege.get("pl")) or 0) > 0
+                and availability is TrackAvailability.UNAVAILABLE):
+            availability = TrackAvailability.PLAYABLE
         return ProviderTrack(
             provider=self.provider,
             provider_track_id=track_id,
@@ -63,7 +71,7 @@ class NeteaseProviderAdapter(DirectMusicProvider):
             # noCopyrightRcmd is a recommendation object, not an ISRC.
             isrc=_text(item.get("isrc"), 32),
             artwork_url=_text(artwork, 1000),
-            availability=_availability(item),
+            availability=availability,
             fee=_safe_fee(item.get("fee")),
             metadata={"source": "netease-direct"},
         )
@@ -179,8 +187,8 @@ class NeteaseProviderAdapter(DirectMusicProvider):
             return None, None, False
         payload = await self._request_json(
             "GET",
-            "/song/url/v1",
-            params={"id": track_id, "level": "standard"},
+            "/song/url",
+            params={"id": track_id, "br": 128000},
         )
         rows = payload.get("data")
         item = rows[0] if isinstance(rows, list) and rows and isinstance(rows[0], dict) else {}

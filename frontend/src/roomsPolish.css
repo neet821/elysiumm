@@ -16,23 +16,24 @@
   color: var(--room-ink);
 }
 .service-shell:has(.room-lobby) .room-lobby {
-  min-height: 100dvh;
-  padding-block: clamp(4.5rem, 8vh, 6.5rem) 3rem;
+  padding-block: clamp(1.25rem, 3dvh, 2.5rem) 2rem;
   background: var(--surface-page, #f7f9fb);
 }
 .room-lobby > .max-w-7xl {
   width: var(--room-width);
   max-width: none;
 }
-.room-lobby > .max-w-7xl > div:first-child {
-  border-bottom-color: var(--room-line);
-  margin-bottom: clamp(1.5rem, 4vw, 3rem);
-  padding-bottom: 1rem;
+.room-lobby__tools,.room-entry__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .55rem;
 }
-.room-lobby h1 {
-  font: 600 clamp(1.35rem, 2.6vw, 2rem)/1.2 var(--font-editorial, Georgia, serif);
-  letter-spacing: -.025em;
+.room-lobby__tools {
+  justify-content: space-between;
+  margin-block-end: .75rem;
 }
+.room-entry__actions { justify-content: flex-end; }
 .room-lobby h3 {
   color: var(--room-muted);
   font: 600 .75rem/1.4 var(--font-interface, sans-serif);
@@ -40,20 +41,21 @@
   margin-bottom: .75rem;
 }
 .room-lobby__grid {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
   align-items: start;
 }
 .room-lobby .room-entry {
   background: var(--room-panel);
   border: 1px solid var(--room-line);
   border-radius: .4rem;
-  padding: 1.1rem 1.2rem 1.2rem;
+  display: grid;
+  gap: .65rem;
+  padding: .85rem 1rem;
   transition: border-color 160ms ease-out;
 }
 .room-lobby .room-entry:hover {
   border-color: var(--room-line-strong);
 }
-.room-lobby .room-entry > div:first-child { margin-bottom: .9rem; }
 .room-lobby .room-entry .room-action {
   background: var(--room-accent);
   border: 1px solid var(--room-accent);
@@ -135,6 +137,7 @@
   .service-shell:has(.live-watch-page) .live-watch-page {
     padding-block: 4.5rem 1.25rem;
   }
+  .service-shell:has(.room-lobby) .room-lobby { padding-block-start: 1.35rem; }
   .room-lobby > .max-w-7xl,
   .service-shell:has(.video-room-layout) .video-room-layout { width: min(100% - 1.5rem, 42rem); }
   .room-lobby .room-entry { padding: .9rem 1rem 1rem; }

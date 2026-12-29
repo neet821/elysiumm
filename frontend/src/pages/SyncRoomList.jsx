@@ -40,7 +40,7 @@ const SyncRoomList = ({ styles = THEME.light, isDark = false, roomMode = "video"
   const { user, isAdmin } = useAuth();
   const isMusicRoom = roomMode === "music";
   const pageTitle = isMusicRoom ? "听歌房" : "观影房";
-  const createButtonLabel = isMusicRoom ? "创建听歌房" : "创建观影房";
+  const createButtonLabel = "创建房间";
   const matchesRoomMode = (room) => (isMusicRoom ? room.mode === "music" : room.mode !== "music");
   const [rooms, setRooms] = useState([]);
   const isMine = (room) => !isAdmin && user?.id != null && room.host?.id === user.id;
@@ -158,7 +158,7 @@ const SyncRoomList = ({ styles = THEME.light, isDark = false, roomMode = "video"
 
     return (
     <div key={room.id} className={`room-entry ${styles.bg} py-4 border-t ${styles.border}`}>
-      <div className="flex justify-between items-start mb-4">
+      <div className="flex justify-between items-start gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 mb-2 [&>svg]:shrink-0">
             <h4
@@ -207,7 +207,7 @@ const SyncRoomList = ({ styles = THEME.light, isDark = false, roomMode = "video"
         )}
       </div>
 
-      <div className="space-y-2 mb-4">
+      <div className="space-y-2">
         <div className="flex items-center justify-between text-xs sm:text-sm">
           <span className={`${styles.textMuted} flex items-center gap-1`}>
             <Users size={14} />
@@ -225,17 +225,11 @@ const SyncRoomList = ({ styles = THEME.light, isDark = false, roomMode = "video"
           </span>
         </div>
 
-        <div className={`text-xs ${styles.textMuted} flex items-center justify-between`}>
+        {!isMusicRoom && <div className={`text-xs ${styles.textMuted}`}>
           <span className="flex items-center gap-1">
-            {isMusicRoom
-              ? null
-              : (room.mode === "url" || room.mode === "link" ? "网络地址" : room.mode === "upload" ? "上传视频" : "本地同步")
-            }
+            {room.mode === "url" || room.mode === "link" ? "网络地址" : room.mode === "upload" ? "上传视频" : "本地同步"}
           </span>
-          <button type="button" onClick={(event) => handleCopyShare(event, room.id)} className="room-share-button" aria-label="复制分享链接">
-            <Copy size={12} /> {copiedRoomId === room.id ? '已复制' : '复制分享链接'}
-          </button>
-        </div>
+        </div>}
 
         <div className={`text-xs ${styles.textMuted} flex flex-wrap items-center justify-between gap-2`}>
           <span className="flex items-center gap-1" title={room.is_locked ? "已锁定，不自动删除" : undefined}>
@@ -251,9 +245,13 @@ const SyncRoomList = ({ styles = THEME.light, isDark = false, roomMode = "video"
         </div>
       </div>
 
+      <div className="room-entry__actions">
+          <button type="button" onClick={(event) => handleCopyShare(event, room.id)} className="room-share-button" aria-label="复制分享链接">
+            <Copy size={12} /> {copiedRoomId === room.id ? '已复制' : '复制分享链接'}
+          </button>
       <button
         onClick={() => handleJoinRoom(room.id)}
-        className={`room-action w-full py-2 rounded-lg text-white text-sm font-medium transition-colors ${
+        className={`room-action px-3 py-2 rounded-lg text-white text-sm font-medium transition-colors ${
           isDark
             ? "bg-orange-600 hover:bg-orange-500"
             : "bg-[#189BCC] hover:bg-[#1589b5]"
@@ -264,7 +262,7 @@ const SyncRoomList = ({ styles = THEME.light, isDark = false, roomMode = "video"
           <ExternalLink size={14} />
         </span>
       </button>
-
+      </div>
     </div>
     );
   };
@@ -272,25 +270,20 @@ const SyncRoomList = ({ styles = THEME.light, isDark = false, roomMode = "video"
   return (
     <div className={`room-lobby pb-12 min-h-screen ${styles.bgSecondary} transition-colors duration-1000 animate-fade-in`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div
-          className="mb-6 border-b pb-4 md:mb-8"
-        >
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <div className="min-w-0 flex-1">
-              <h1 className={`text-xl font-bold ${styles.text}`}>{pageTitle}</h1>
-            </div>
-            <button
-              onClick={() => setShowCreateModal(true)}
-              className={`room-action w-full sm:w-auto flex items-center justify-center gap-2 text-white px-4 py-2 rounded-lg text-sm transition-colors ${
-                isDark
-                  ? "bg-orange-600 hover:bg-orange-500"
-                  : "bg-[#189BCC] hover:bg-[#1589b5]"
-              }`}
-            >
-              <Plus size={16} />
-              {createButtonLabel}
-            </button>
-          </div>
+        <h1 className="sr-only">{pageTitle}</h1>
+        <div className="room-lobby__tools">
+          <p className="m-0 text-sm font-semibold">全部房间{!loading && ` (${rooms.length})`}</p>
+          <button
+            onClick={() => setShowCreateModal(true)}
+            className={`room-action flex items-center justify-center gap-2 text-white px-4 py-2 rounded-lg text-sm transition-colors ${
+              isDark
+                ? "bg-orange-600 hover:bg-orange-500"
+                : "bg-[#189BCC] hover:bg-[#1589b5]"
+            }`}
+          >
+            <Plus size={16} />
+            {createButtonLabel}
+          </button>
         </div>
 
         {loading ? (
@@ -313,9 +306,7 @@ const SyncRoomList = ({ styles = THEME.light, isDark = false, roomMode = "video"
 
             {otherRooms.length > 0 && (
               <div>
-                <h3 className={`text-sm font-semibold ${styles.textMuted} mb-2`}>
-                  {myRooms.length ? "其他房间" : "全部房间"} ({otherRooms.length})
-                </h3>
+                {myRooms.length > 0 && <h3>其他房间 ({otherRooms.length})</h3>}
                 <div className="room-lobby__grid grid gap-4 md:gap-6">
                   {otherRooms.map((room) => renderRoom(room, isAdmin))}
                 </div>
@@ -365,7 +356,7 @@ const SyncRoomList = ({ styles = THEME.light, isDark = false, roomMode = "video"
                       : "bg-[#189BCC] hover:bg-[#1589b5]"
                   }`}
                 >
-                  创建房间
+                  创建
                 </button>
                 <button
                   type="button"
