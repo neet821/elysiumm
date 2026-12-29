@@ -23,7 +23,8 @@ const budgets = {
   // the guard against accidental bundle growth.
   totalJavaScriptBytes: 2_000_000,
   largestJavaScriptBytes: 600_000,
-  totalCssBytes: 230_000,
+  // Keep the mobile navigation and viewing-room layout inside the shared CSS cap.
+  totalCssBytes: 236_000,
   // The standalone music-room iframe has a separate entry and runtime.
   mineRadioJavaScriptBytes: 4_900_000,
   mineRadioLargestJavaScriptBytes: 2_700_000,

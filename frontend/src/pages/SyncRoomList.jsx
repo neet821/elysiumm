@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Plus,
@@ -17,6 +17,7 @@ import { useAuth } from "../contexts/AuthContext";
 import apiClient from "../utils/request";
 import { API_ENDPOINTS } from "../config";
 import { THEME } from "../theme.js";
+import { Dialog } from "../components/ui/index.js";
 import {
   formatEmptyRoomCountdown,
   getOnlineMemberCount,
@@ -143,9 +144,13 @@ const SyncRoomList = ({ styles = THEME.light, isDark = false, roomMode = "video"
     }
   };
 
-  const resetForm = () => {
-    setRoomName("");
-  };
+  const resetForm = useCallback(() => setRoomName(""), []);
+
+  const closeCreate = useCallback(() => {
+    if (createPending.current) return;
+    setShowCreateModal(false);
+    resetForm();
+  }, [resetForm]);
 
   const handleCopyShare = async (event, roomId) => {
     event.stopPropagation()
@@ -324,63 +329,51 @@ const SyncRoomList = ({ styles = THEME.light, isDark = false, roomMode = "video"
         )}
       </div>
 
-      {/* 创建房间模态框 */}
-      {showCreateModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[120] flex items-center justify-center p-4">
-          <div className={`${styles.bg} rounded-xl p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto`}>
-            <h3 className={`text-xl font-bold ${styles.text} mb-6`}>
-              {createButtonLabel}
-            </h3>
-
-            <form onSubmit={handleCreateRoom} className="space-y-4">
-              <div>
-                <label htmlFor="sync-room-name" className={`block text-sm ${styles.text} mb-2`}>
-                  房间名称
-                </label>
-                <input
-                  id="sync-room-name"
-                  maxLength={100}
-                  type="text"
-                  value={roomName}
-                  onChange={(e) => setRoomName(e.target.value)}
-                  className={`w-full px-4 py-2 border ${styles.border} rounded ${styles.bgSecondary} ${styles.text} focus:outline-none focus:ring-2 ${
-                    isDark ? "focus:ring-orange-500" : "focus:ring-[#189BCC]"
-                  }`}
-                  placeholder="输入房间名称"
-                  required
-                />
-              </div>
-
-              <p className={`text-sm ${styles.textMuted}`}>空房 10 分钟后自动关闭。</p>
-
-              <div className="flex gap-3 mt-6">
-                <button
-                  type="submit"
-                  disabled={creating || !roomName.trim()}
-                  className={`room-action flex-1 py-2 text-white rounded transition-colors ${
-                    isDark
-                      ? "bg-orange-600 hover:bg-orange-500"
-                      : "bg-[#189BCC] hover:bg-[#1589b5]"
-                  }`}
-                >
-                  {creating ? "创建中…" : "创建"}
-                </button>
-                <button
-                  type="button"
-                  disabled={creating}
-                  onClick={() => {
-                    setShowCreateModal(false);
-                    resetForm();
-                  }}
-                  className={`flex-1 py-2 border ${styles.border} rounded ${styles.text} hover:${styles.bgSecondary} transition-colors`}
-                >
-                  取消
-                </button>
-              </div>
-            </form>
+      <Dialog className="max-w-lg" open={showCreateModal} onOpenChange={closeCreate} title={createButtonLabel}>
+        <form onSubmit={handleCreateRoom} className="space-y-4">
+          <div>
+            <label htmlFor="sync-room-name" className={`block text-sm ${styles.text} mb-2`}>
+              房间名称
+            </label>
+            <input
+              id="sync-room-name"
+              maxLength={100}
+              type="text"
+              value={roomName}
+              onChange={(e) => setRoomName(e.target.value)}
+              className={`w-full px-4 py-2 border ${styles.border} rounded ${styles.bgSecondary} ${styles.text} focus:outline-none focus:ring-2 ${
+                isDark ? "focus:ring-orange-500" : "focus:ring-[#189BCC]"
+              }`}
+              placeholder="输入房间名称"
+              required
+            />
           </div>
-        </div>
-      )}
+
+          <p className={`text-sm ${styles.textMuted}`}>空房 10 分钟后自动关闭。</p>
+
+          <div className="flex gap-3 mt-6">
+            <button
+              type="submit"
+              disabled={creating || !roomName.trim()}
+              className={`room-action flex-1 py-2 text-white rounded transition-colors ${
+                isDark
+                  ? "bg-orange-600 hover:bg-orange-500"
+                  : "bg-[#189BCC] hover:bg-[#1589b5]"
+              }`}
+            >
+              {creating ? "创建中…" : "创建"}
+            </button>
+            <button
+              type="button"
+              disabled={creating}
+              onClick={closeCreate}
+              className={`flex-1 py-2 border ${styles.border} rounded ${styles.text} hover:${styles.bgSecondary} transition-colors`}
+            >
+              取消
+            </button>
+          </div>
+        </form>
+      </Dialog>
     </div>
   );
 };

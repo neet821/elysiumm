@@ -4,18 +4,21 @@ import Footer from '../Footer.jsx'
 import { ToastProvider } from '../ui/index.js'
 import { ArrowLeft } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext.jsx'
 import { HomeNavigationContext, HomeSidebarContext } from '../../contexts/HomeSidebarContext.jsx'
 import HomeNavigation from './HomeNavigation.jsx'
 import { isTransferHost } from '../../config.js'
+import { useMobileLayout } from '../../contexts/useMobileLayout.js'
+import MobileNavigation from './MobileNavigation.jsx'
 
 function homeNavigationView(pathname) {
-  if (pathname === '/') return 'home'
+  if (pathname === '/' || pathname.startsWith('/article/')) return 'home'
   if (pathname === '/photos') return 'photos'
   if (pathname === '/rooms/music' || pathname.startsWith('/rooms/music/')) return 'music'
   if (pathname === '/live') return 'live'
-  return 'watch'
+  if (pathname === '/rooms' || pathname.startsWith('/rooms/watch')) return 'watch'
+  return undefined
 }
 
 export function AppShell({ children }) {
@@ -31,6 +34,7 @@ export function AppShell({ children }) {
     || location.pathname.startsWith('/tools/sync-room')
   const isLive = location.pathname === '/live'
   const isTransferDomain = isTransferHost()
+  const mobile = useMobileLayout() && !isTransferDomain && !location.pathname.startsWith('/transfer/')
   const hasWideNavigation = !isTransferDomain && (isHome || isRoom || isLive)
   const isAuthPage = location.pathname === '/login' || location.pathname === '/register'
   const auth = useAuth()
@@ -39,29 +43,18 @@ export function AppShell({ children }) {
   const [homeSidebarOpen, setHomeSidebarOpen] = useState(false)
 
   useEffect(() => {
-    setHomeSidebarOpen(false)
-  }, [location.pathname])
+    setHomeSidebarOpen(location.pathname === '/' && Boolean(location.state?.openHomeFeed))
+    if (mobile && !isHome) window.scrollTo(0, 0)
+  }, [location.pathname, location.state?.openHomeFeed, mobile, isHome])
 
-  useEffect(() => {
-    if (!isHome || !homeSidebarOpen) return undefined
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    const closeOnEscape = (event) => {
-      if (event.key === 'Escape') setHomeSidebarOpen(false)
-    }
-    window.addEventListener('keydown', closeOnEscape)
-    return () => {
-      document.body.style.overflow = previousOverflow
-      window.removeEventListener('keydown', closeOnEscape)
-    }
-  }, [homeSidebarOpen, isHome])
+  const closeHomeSidebar = useCallback(() => setHomeSidebarOpen(false), [])
 
   const colorMode = useColorMode()
   const sidebarContext = {
     ...colorMode,
     isOpen: homeSidebarOpen,
     toggle: () => setHomeSidebarOpen((open) => !open),
-    close: () => setHomeSidebarOpen(false),
+    close: closeHomeSidebar,
   }
 
   const header = showHeader ? <Header /> : null
@@ -70,12 +63,21 @@ export function AppShell({ children }) {
     <ToastProvider>
       <HomeNavigationContext.Provider value={auth}>
         <HomeSidebarContext.Provider value={sidebarContext}>
-          <div className={`app-background app-shell service-shell${isHome ? ' app-shell--home' : ''}${isAuthPage || isAccount ? ' app-shell--account-flow' : ''}${isToolbox ? ' app-shell--toolbox' : ''}${hasWideNavigation ? ' app-shell--wide-navigation' : ''}`}>
+          <div className={`app-background app-shell service-shell${isHome ? ' app-shell--home' : ''}${isAuthPage || isAccount ? ' app-shell--account-flow' : ''}${isToolbox ? ' app-shell--toolbox' : ''}${hasWideNavigation ? ' app-shell--wide-navigation' : ''}${mobile ? ' app-shell--mobile-navigation' : ''}`}>
             <a className="skip-link" href="#main-content">跳到主要内容</a>
-            {hasWideNavigation && <HomeNavigation label={isHome ? undefined : ''} activeView={homeNavigationView(location.pathname)} className="home-nav--global" />}
-            {header}
-            {(isAccount || isRoom || isLive) && <Link className="route-back-button" to="/" aria-label="返回首页" title="返回首页"><ArrowLeft size={19} aria-hidden="true" /></Link>}
+            {mobile && <MobileNavigation activeView={homeNavigationView(location.pathname)} />}
+            {hasWideNavigation && !mobile && <HomeNavigation label={isHome ? undefined : ''} activeView={homeNavigationView(location.pathname)} className="home-nav--global" />}
+            {!mobile && header}
+            {!mobile && (isAccount || isRoom || isLive) && <Link className="route-back-button" to="/" aria-label="返回首页" title="返回首页"><ArrowLeft size={19} aria-hidden="true" /></Link>}
             <main className="app-shell__main" id="main-content" tabIndex={-1}>
+              {mobile && isAccount && (
+                <div className="mobile-route-heading">
+                  <Link className="mobile-back" to="/" aria-label="返回首页">
+                    <ArrowLeft size={17} aria-hidden="true" />
+                  </Link>
+                  <span>个人账户</span>
+                </div>
+              )}
               {children}
             </main>
             {showFooter && <Footer showCopyright={!isHome && !isAuthPage && !isAccount} />}

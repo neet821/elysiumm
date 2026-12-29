@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { io } from 'socket.io-client'
+import { ArrowLeft } from 'lucide-react'
+import { useMobileLayout } from '../contexts/useMobileLayout.js'
 
 import { API_ENDPOINTS, WS_BASE_URL } from '../config'
 import { useAuth } from '../contexts/AuthContext'
@@ -22,6 +24,7 @@ const REMOTE_MEDIA_EVENT_GRACE_MS = 300
 export default function MineradioPage() {
   const [failedRoom, setFailedRoom] = useState(null)
   const { roomId } = useParams()
+  const mobile = useMobileLayout()
   const navigate = useNavigate()
   const { user } = useAuth()
   const userId = user?.id
@@ -574,7 +577,14 @@ export default function MineradioPage() {
   }
 
   return (
-    <div className="music-room-immersive" data-room-id={roomId}>
+    <>
+      {mobile && <div className="mobile-route-heading">
+        <button className="mobile-back" type="button" onClick={leaveRoom} aria-label="返回听歌房列表">
+          <ArrowLeft size={17} aria-hidden="true" />
+        </button>
+        <span>{room.room_name}</span>
+      </div>}
+      <div className="music-room-immersive" data-room-id={roomId}>
         <h1 className="sr-only">听歌房</h1>
         <section className="music-room-shell__stage" aria-label="房间播放器">
           {failedRoom === roomId ? (
@@ -595,6 +605,7 @@ export default function MineradioPage() {
           />}
         </section>
 
-    </div>
+      </div>
+    </>
   )
 }

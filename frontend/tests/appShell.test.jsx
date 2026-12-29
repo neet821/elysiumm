@@ -2,7 +2,7 @@ import { MemoryRouter } from 'react-router-dom'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 let authState = { isAdmin: false, isAuthenticated: true, user: { id: 7, username: 'Test User', avatar_url: null } }
@@ -25,6 +25,32 @@ describe('Elysium plain service shell', () => {
   beforeEach(() => {
     vi.restoreAllMocks()
     authState = { isAdmin: false, isAuthenticated: true, user: { id: 7, username: 'Test User', avatar_url: null } }
+  })
+
+  it('keeps one mobile navigation mounted as the active destination changes', async () => {
+    vi.stubGlobal('matchMedia', vi.fn((query) => ({
+      matches: query.startsWith('(max-width: 900px)'),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })))
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    try {
+      renderShell({ initialPath: '/' })
+      const nav = screen.getByRole('navigation', { name: '移动站点导航' })
+      expect(within(nav).getAllByRole('link').map(link => link.getAttribute('aria-label'))).toEqual([
+        '首页', '照片', '观影房', '听歌房', '直播',
+      ])
+      fireEvent.click(within(nav).getByRole('link', { name: '观影房' }))
+      await waitFor(() => expect(within(nav).getByRole('link', { name: '观影房' })).toHaveAttribute('aria-current', 'page'))
+      expect(screen.getByRole('navigation', { name: '移动站点导航' })).toBe(nav)
+      expect(screen.queryByRole('link', { name: '返回首页' })).not.toBeInTheDocument()
+      fireEvent.click(within(nav).getByRole('button', { name: '展开侧栏' }))
+      expect(screen.getByRole('dialog', { name: '站点菜单' })).toBeInTheDocument()
+      fireEvent.keyDown(document, { key: 'Escape' })
+      expect(screen.queryByRole('dialog', { name: '站点菜单' })).not.toBeInTheDocument()
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('keeps a small global bar on formal pages', () => {

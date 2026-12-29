@@ -2,7 +2,7 @@ import { MessageCircle, Users } from 'lucide-react'
 import { useState } from 'react'
 
 
-export default function VideoRoomCommunity({ roomState }) {
+export default function VideoRoomCommunity({ roomState, panel }) {
   const {
     buffers,
     currentItem,
@@ -20,7 +20,7 @@ export default function VideoRoomCommunity({ roomState }) {
 
   return (
     <div className="grid min-w-0 gap-4 [overflow-wrap:anywhere] lg:grid-cols-2" aria-label="房间交流区">
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+      <section hidden={Boolean(panel && panel !== 'members')} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
         <h2 className="mb-3 flex items-center gap-2 font-semibold"><Users size={18} />在线成员</h2>
         <ul className="grid gap-2 text-sm">
           {members.map((member) => (
@@ -38,7 +38,7 @@ export default function VideoRoomCommunity({ roomState }) {
         </ul>
       </section>
 
-      <section className="flex min-h-72 flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+      <section hidden={Boolean(panel && panel !== 'chat')} className="flex min-h-72 flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
         <h2 className="mb-3 flex items-center gap-2 font-semibold"><MessageCircle size={18} />聊天</h2>
         <div className="min-h-40 max-h-72 flex-1 space-y-2 overflow-y-auto" aria-live="polite">
           {messages.map((message) => (

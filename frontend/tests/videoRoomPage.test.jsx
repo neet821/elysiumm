@@ -213,6 +213,33 @@ function renderRoom() {
 }
 
 describe('video room page', () => {
+  it('keeps mobile playback visible while opening and closing secondary panels', async () => {
+    vi.stubGlobal('matchMedia', vi.fn((query) => ({
+      matches: query.startsWith('(max-width: 900px)'),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })))
+    try {
+      renderRoom()
+      const media = await screen.findByTestId('video-room-media')
+      expect(media).toBeVisible()
+      const chat = screen.getByRole('button', { name: '聊天' })
+      expect(screen.queryByRole('heading', { name: '聊天' })).not.toBeInTheDocument()
+      fireEvent.click(chat)
+      expect(screen.getByRole('textbox', { name: '聊天消息' })).toBeVisible()
+      fireEvent.click(screen.getByRole('button', { name: '成员 2' }))
+      expect(screen.queryByRole('heading', { name: '聊天' })).not.toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: '在线成员' })).toBeVisible()
+      const options = screen.getByRole('button', { name: '播放选项' })
+      expect(screen.queryByRole('combobox', { name: '共享播放速度' })).not.toBeInTheDocument()
+      fireEvent.click(options)
+      expect(screen.getByRole('combobox', { name: '共享播放速度' })).toBeVisible()
+      expect(screen.getByTestId('video-room-media')).toBe(media)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('accepts an empty video room clock without loading a track', async () => {
     const get = mocks.api.get.getMockImplementation()
     mocks.api.get.mockImplementation(url => url.endsWith('/api/video/rooms/9')
