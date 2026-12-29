@@ -20,6 +20,11 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react()],
+    // Scan the application entry only; public vendor bundles are served as-is.
+    optimizeDeps: {
+      entries: ["index.html"],
+      include: ["react-markdown", "remark-gfm"],
+    },
     server: {
       host: devHost,
       port: devPort,
