@@ -29,7 +29,7 @@ function unlockBodyScroll() {
 
 function focusableElements(container) {
   return Array.from(container?.querySelectorAll(FOCUSABLE_SELECTOR) || [])
-    .filter((element) => !element.hasAttribute('hidden'))
+    .filter((element) => !element.closest('[hidden], [inert]'))
 }
 
 export function useDismissableLayer({ containerRef, initialFocusRef, onDismiss, open }) {

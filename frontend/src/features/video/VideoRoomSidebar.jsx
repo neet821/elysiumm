@@ -52,7 +52,7 @@ function RoomSourcePicker({ status, busy, choose }) {
   )
 }
 
-export default function VideoRoomSidebar({ roomState }) {
+export default function VideoRoomSidebar({ roomState, panel }) {
   const {
     addUrl,
     addLocalVideo,
@@ -99,7 +99,7 @@ export default function VideoRoomSidebar({ roomState }) {
 
   return (
     <aside className="video-sidebar grid min-w-0 grid-cols-1 gap-4 xl:grid-rows-[auto_auto_1fr]">
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+      <section hidden={Boolean(panel && panel !== 'queue')} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
         {canControl && <h2 className="mb-3 flex items-center gap-2 font-semibold"><Film size={18} />添加视频</h2>}
         {canControl && (
           <div className="mb-4 grid grid-cols-1 gap-2">
@@ -218,7 +218,7 @@ export default function VideoRoomSidebar({ roomState }) {
       </section>
 
       {isHost && (
-        <section className="border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+        <section hidden={Boolean(panel && panel !== 'settings')} className="border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
           <h2 className="mb-3 flex items-center gap-2 font-semibold"><Settings size={18} />房间设置</h2>
           <label className="mb-3 grid gap-2 text-sm">
             房间名称

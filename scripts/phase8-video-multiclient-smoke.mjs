@@ -691,6 +691,9 @@ async function main() {
     memberSocket.emit('video_buffer_status', { buffering: false, item_id: first.id, room_id: room.id })
     await host.waitFor("!document.body.textContent.includes('1 位成员正在缓冲')")
 
+    assert.equal(await member.evaluate(`Boolean(document.querySelector('input[aria-label="聊天消息"]')?.getClientRects().length)`), false)
+    await clickText(member, '聊天', '.video-room-actions button')
+    await member.waitFor(`Boolean(document.querySelector('input[aria-label="聊天消息"]')?.getClientRects().length)`)
     await fill(member, 'input[aria-label="聊天消息"]', 'Phase 8 public video hello')
     await clickText(member, '发送')
     await host.waitFor("document.body.textContent.includes('Phase 8 public video hello')")
@@ -823,6 +826,8 @@ async function main() {
       host.waitFor("document.body.textContent.includes('Fixture Alpha') && document.body.textContent.includes('Phase 8 public video hello')"),
       member.waitFor("document.body.textContent.includes('Fixture Alpha') && document.body.textContent.includes('Phase 8 public video hello')"),
     ])
+    await clickText(member, '聊天', '.video-room-actions button')
+    await member.waitFor(`Boolean(document.querySelector('input[aria-label="聊天消息"]')?.getClientRects().length)`)
     const screenshots = [
       await capture(host, 'phase8-video-host-desktop.png'),
       await capture(member, 'phase8-video-member-mobile.png'),

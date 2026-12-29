@@ -1,11 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
-import { BookOpen, ChevronDown, Library, NotebookPen, Clapperboard, Disc3, Gamepad2, MessageSquare, X } from 'lucide-react'
+import { BookOpen, ChevronDown, Library, NotebookPen, Clapperboard, Disc3, Gamepad2, MessageSquare, ArrowLeft, X } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
-import { useHomeSidebar } from '../contexts/HomeSidebarContext.jsx'
+import { useHomeNavigation, useHomeSidebar } from '../contexts/HomeSidebarContext.jsx'
 import HomeNavigation from '../components/layout/HomeNavigation.jsx'
+import { useDismissableLayer } from '../components/ui/useDismissableLayer.js'
+import { useMobileLayout } from '../contexts/useMobileLayout.js'
 
 const CATEGORY_LABELS = { article: '文章', essay: '随笔', photo: '照片', record: '记录' }
 const RECORD_TYPES = {
@@ -138,13 +140,13 @@ function ArticleCover({ src, title, onError }) {
   )
 }
 
-function LegacyArticleCard({ item }) {
+function LegacyArticleCard({ item, homeSearch }) {
   const cover = coverUrl(item)
   const [failedCover, setFailedCover] = useState('')
   return (
     <article className="article-card article-card--featured">
       <div className="article-card-info">
-        <h2><Link to={articleHref(item)}>{item.title}</Link></h2>
+        <h2><Link to={articleHref(item)} state={{ homeSearch }}>{item.title}</Link></h2>
         {cover && cover !== failedCover && (
           <ArticleCover key={cover} src={cover} title={item.title} onError={() => setFailedCover(cover)} />
         )}
@@ -312,7 +314,13 @@ export function ArticleFlowHome() {
   const homeLabelLoadedRef = useRef(false)
   const [error, setError] = useState('')
   const { isOpen: homeSidebarOpen, close: closeHomeSidebar } = useHomeSidebar()
+  const { isAdmin, isAuthenticated } = useHomeNavigation()
   const homeSidebarRef = useRef(null)
+  useDismissableLayer({
+    containerRef: homeSidebarRef,
+    onDismiss: closeHomeSidebar,
+    open: homeSidebarOpen && Boolean(articles) && !viewingPhotos,
+  })
   const [selectedFeed, setSelectedFeed] = useState(null)
   const sidebarWasOpenRef = useRef(false)
   useEffect(() => {
@@ -435,7 +443,7 @@ export function ArticleFlowHome() {
           <section className="articles-section">
             <div className="writing-list">
               {visibleArticles.length > 0
-                ? visibleArticles.map((item) => <LegacyArticleCard key={item.slug} item={item} />)
+                ? visibleArticles.map((item) => <LegacyArticleCard key={item.slug} item={item} homeSearch={homeParams.toString()} />)
                 : <p className="empty">还没有文章。</p>}
             </div>
             {totalPages > 1 && (
@@ -459,6 +467,7 @@ export function ArticleFlowHome() {
           id="home-sidebar"
           role={homeSidebarOpen ? 'dialog' : undefined}
           aria-modal={homeSidebarOpen ? 'true' : undefined}
+          tabIndex={homeSidebarOpen ? -1 : undefined}
           aria-label={homeSidebarOpen ? '侧栏内容' : undefined}
         >
           {homeSidebarOpen && (
@@ -472,6 +481,10 @@ export function ArticleFlowHome() {
               <X size={19} aria-hidden="true" />
             </button>
           )}
+          {homeSidebarOpen && <nav className="mobile-feed-account" aria-label="个人入口">
+            <Link to={isAuthenticated ? '/account' : '/login'}>{isAuthenticated ? '个人账户' : '登录'}</Link>
+            {isAdmin && <Link to="/admin/radio">管理后台</Link>}
+          </nav>}
           <div className="feed-tabs" role="tablist" aria-label="记录和随笔" onKeyDown={event => {
             const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End']
             if (!keys.includes(event.key)) return
@@ -518,6 +531,7 @@ export function ArticleFlowHome() {
 
 export function LegacyArticlePage() {
   const location = useLocation()
+  const mobile = useMobileLayout()
   const rawSlug = location.pathname.slice('/article/'.length)
   const [article, setArticle] = useState(null)
   const [error, setError] = useState('')
@@ -544,7 +558,9 @@ export function LegacyArticlePage() {
   return (
     <div className="legacy-old-home">
       <article className="reader reader--article">
-        <Link className="back-link" to="/" aria-label="返回首页" title="返回首页">←</Link>
+        <Link className="back-link mobile-back" to={{ pathname: '/', search: location.state?.homeSearch || '' }} aria-label="返回首页" title="返回首页">
+          {mobile ? <ArrowLeft size={17} aria-hidden="true" /> : '←'}
+        </Link>
         <header className="reader-header">
           <h1>{article.title}</h1>
         </header>
@@ -611,7 +627,9 @@ function ContentDetail({ article }) {
   const label = CATEGORY_LABELS[article.contentType] || article.contentType || ''
   return (
     <article className="content-reader">
-      <Link className="content-reader__back" to={`/content/${encodeURIComponent(article.contentType)}`}>← 返回{label}</Link>
+      <Link className="content-reader__back mobile-back" aria-label={`返回${label}`} to={`/content/${encodeURIComponent(article.contentType)}`}>
+        <ArrowLeft size={17} aria-hidden="true" /><span>返回{label}</span>
+      </Link>
       <header className="content-reader__header">
         <div className="content-reader__meta">{formatDate(article.date || article.createdAt || article.updatedAt)}{label && ` · ${label}`}</div>
         {article.cover && <img className="content-reader__cover" src={coverUrl(article)} alt="" />}

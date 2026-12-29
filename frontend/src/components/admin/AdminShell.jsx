@@ -1,5 +1,5 @@
 import { Activity, ArrowLeft, Files, Menu, RadioTower, Music2, Radio, Users, X } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 
 import ThemeToggle from '../ThemeToggle.jsx'
@@ -35,7 +35,19 @@ function Navigation({ mobile = false, open = false, onNavigate }) {
 
 export default function AdminShell() {
   const [navigationOpen, setNavigationOpen] = useState(false)
+  const toggleRef = useRef(null)
   const closeNavigation = () => setNavigationOpen(false)
+
+  useEffect(() => {
+    if (!navigationOpen) return undefined
+    const handleEscape = (event) => {
+      if (event.key !== 'Escape') return
+      setNavigationOpen(false)
+      toggleRef.current?.focus()
+    }
+    window.addEventListener('keydown', handleEscape)
+    return () => window.removeEventListener('keydown', handleEscape)
+  }, [navigationOpen])
 
   return (
     <div className="admin-shell">
@@ -57,6 +69,8 @@ export default function AdminShell() {
           <button
             className="admin-shell__menu-toggle"
             type="button"
+            ref={toggleRef}
+            aria-controls="admin-mobile-navigation"
             aria-expanded={navigationOpen}
             aria-label={navigationOpen ? '关闭管理导航' : '打开管理导航'}
             onClick={() => setNavigationOpen((open) => !open)}
@@ -64,7 +78,7 @@ export default function AdminShell() {
             {navigationOpen ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
           </button></div>
         </header>
-        <div className={`admin-shell__mobile-navigation${navigationOpen ? ' admin-shell__mobile-navigation--open' : ''}`}>
+        <div id="admin-mobile-navigation" className={`admin-shell__mobile-navigation${navigationOpen ? ' admin-shell__mobile-navigation--open' : ''}`}>
           <Navigation mobile open={navigationOpen} onNavigate={closeNavigation} />
           <NavLink className="admin-shell__home-link" to="/" onClick={closeNavigation}><ArrowLeft size={15} aria-hidden="true" />返回首页</NavLink>
         </div>

@@ -157,7 +157,7 @@ async function main() {
       await client.waitFor("Boolean(document.querySelector('.articles-section'))", 20000)
       const home = await client.evaluate(`(() => ({
         articleFlow: Boolean(document.querySelector('.articles-section')),
-        navigation: [...document.querySelectorAll('nav[aria-label="首页导航"] a')].map((item) => item.textContent.trim()),
+        navigation: [...document.querySelectorAll('nav[aria-label="首页导航"] a, .mobile-site-nav a')].map((item) => item.getAttribute('aria-label') || item.textContent.trim()),
         sidebar: Boolean(document.querySelector('.home-sidebar')),
         overflow: document.documentElement.scrollWidth - innerWidth,
       }))()`)
@@ -190,7 +190,8 @@ async function main() {
       button?.focus()
       return Boolean(button)
     })()`)
-    if (menuButton) {
+    assert(menuButton, 'mobile navigation must provide the records and essays button')
+    {
       await client.key('Enter', 'Enter')
       await client.waitFor("Boolean(document.querySelector('[role=\\\"dialog\\\"]'))")
       const dialog = await client.evaluate(`(() => {

@@ -5,6 +5,7 @@ import "./index.css";
 import "./pages/contentHome.css";
 import "./appearance.css";
 import "./roomsPolish.css";
+import "./mobileLayout.css";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>

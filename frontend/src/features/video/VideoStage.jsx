@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { videoSourceLabel } from './videoRoomShared.js'
 import { isDirectMp4 } from './directVideoBuffer.js'
-import { Maximize, Pause, Play, Volume2 } from 'lucide-react'
+import { Maximize, Minimize, Pause, Play, Settings2, Volume2 } from 'lucide-react'
 
 
 function formatTime(value) {
@@ -9,7 +9,7 @@ function formatTime(value) {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
-export default function VideoStage({ roomState }) {
+export default function VideoStage({ roomState, mobile = false }) {
   const {
     buffers,
     canControl,
@@ -33,6 +33,7 @@ export default function VideoStage({ roomState }) {
   const [preview, setPreview] = useState(null)
   const displayedPosition = preview ?? position
   const [volume, setLocalVolume] = useState(1)
+  const [optionsOpen, setOptionsOpen] = useState(false)
 
   useEffect(() => {
     setPosition(Number(snapshot?.position) || 0)
@@ -55,8 +56,21 @@ export default function VideoStage({ roomState }) {
   const fullscreen = async () => {
     const container = containerRef.current
     if (!container) return
-    if (document.fullscreenElement && document.exitFullscreen) await document.exitFullscreen()
-    else if (container.requestFullscreen) await container.requestFullscreen()
+    if (document.fullscreenElement && document.exitFullscreen) {
+      await document.exitFullscreen()
+      return
+    }
+
+    try {
+      if (container.requestFullscreen) {
+        await container.requestFullscreen()
+        return
+      }
+    } catch {
+      // Safari can require native fullscreen on the video element.
+    }
+
+    container.querySelector('video')?.webkitEnterFullscreen?.()
   }
   const selectedSubtitle = currentItem?.subtitles?.find(
     (subtitle) => subtitle.id === session.selected_subtitle_id,
@@ -105,6 +119,9 @@ export default function VideoStage({ roomState }) {
             {currentItem?.source_type === 'legacy_local' ? '请先选择房间要求的本地视频，文件不会上传。' : canControl ? '选择片源开始播放' : '等房主选片'}
           </div>
         )}
+        {mobile && <button className="video-exit-fullscreen" type="button" onClick={fullscreen} aria-label="退出全屏">
+          <Minimize size={19} aria-hidden="true" />
+        </button>}
         {bufferingCount > 0 && (
           <div className="absolute left-3 top-3 rounded-full bg-black/70 px-3 py-1 text-xs text-white" role="status">
             {bufferingCount} 位成员正在缓冲
@@ -112,7 +129,7 @@ export default function VideoStage({ roomState }) {
         )}
       </div>
 
-      <div className="video-controls rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+      <div className={`video-controls rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-700 dark:bg-slate-900${optionsOpen ? ' video-controls--expanded' : ''}`}>
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
@@ -147,7 +164,7 @@ export default function VideoStage({ roomState }) {
             />
             <span>{formatTime(displayedPosition)} / {formatTime(duration || currentItem?.duration_seconds)}</span>
           </label>
-          <label className="video-volume flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+          <label hidden={mobile && !optionsOpen} className="video-volume flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
             <Volume2 size={16} aria-hidden="true" />
             <span className="sr-only">本机音量</span>
             <input
@@ -165,7 +182,7 @@ export default function VideoStage({ roomState }) {
               }}
             />
           </label>
-          <label className="video-rate text-xs text-slate-600 dark:text-slate-300">
+          <label hidden={mobile && !optionsOpen} className="video-rate text-xs text-slate-600 dark:text-slate-300">
             <span className="mr-2">速度</span>
             <select
               aria-label="共享播放速度"
@@ -179,7 +196,7 @@ export default function VideoStage({ roomState }) {
               ))}
             </select>
           </label>
-          <label className="video-subtitle text-xs text-slate-600 dark:text-slate-300">
+          <label hidden={mobile && !optionsOpen} className="video-subtitle text-xs text-slate-600 dark:text-slate-300">
             <span className="mr-2">字幕</span>
             <select
               aria-label="共享字幕"
@@ -194,6 +211,10 @@ export default function VideoStage({ roomState }) {
               ))}
             </select>
           </label>
+          {mobile && <button className="video-options-toggle" type="button" aria-label="播放选项"
+            aria-expanded={optionsOpen} onClick={() => setOptionsOpen((open) => !open)}>
+            <Settings2 size={17} aria-hidden="true" />
+          </button>}
           <button
             type="button"
             onClick={fullscreen}
@@ -206,7 +227,7 @@ export default function VideoStage({ roomState }) {
       </div>
 
       {currentItem && (
-        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+        <div className="video-item-meta flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
           <strong className="min-w-0 [overflow-wrap:anywhere] text-slate-800 dark:text-slate-100">{currentItem.title}</strong>
           <span>{videoSourceLabel(currentItem)}</span>
           {currentItem.resolution && <span>{currentItem.resolution.width} × {currentItem.resolution.height}</span>}
