@@ -681,8 +681,8 @@ async function main() {
 
     // Visit every canonical administrator area that belongs to the website.
     const sections = [
-      ['/admin', '侧栏电台'],
-      ['/admin/radio', '侧栏电台'],
+      ['/admin', '每日一曲'],
+      ['/admin/radio', '每日一曲'],
       ['/admin/users', '用户'],
       ['/admin/files', '文件'],
       ['/admin/music', '共享曲库'],
@@ -720,7 +720,7 @@ async function main() {
     // Mobile menu responds to keyboard activation and the two densest pages do not overflow.
     await admin.setViewport(390, 844, true)
     await admin.navigate(`${appBase}/admin`)
-    await admin.waitFor("document.querySelector('.radio-admin h2')?.textContent === '侧栏电台'")
+    await admin.waitFor("document.querySelector('.radio-admin h2')?.textContent === '每日一曲'")
     await admin.evaluate("document.querySelector('[aria-label=\"打开管理导航\"]').focus()")
     await admin.send('Input.dispatchKeyEvent', { key: ' ', code: 'Space', type: 'keyDown' })
     await admin.send('Input.dispatchKeyEvent', { key: ' ', code: 'Space', type: 'keyUp' })
