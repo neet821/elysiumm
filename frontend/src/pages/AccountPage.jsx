@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Camera, Lock, LogOut, Save, Trash2, UserRound } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
+import { Camera, LayoutDashboard, Lock, LogOut, Save, Trash2, UserRound } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
 
 import { useAuth } from '../contexts/AuthContext.jsx'
 import { API_ENDPOINTS } from '../config.js'
@@ -86,6 +86,7 @@ export default function AccountPage() {
             <p>{user.email}</p>
           </div>
           <div className="account-page__profile-actions">
+            {isAdmin && <Link to="/admin/radio" className="account-page__text-button account-page__mobile-admin"><LayoutDashboard size={16} aria-hidden="true" />管理后台</Link>}
             <button className="account-page__text-button" type="button" onClick={() => inputRef.current?.click()}><Camera size={16} />更换头像</button>
             {user.avatar && <button className="account-page__text-button" type="button" onClick={deleteAvatar} disabled={busy}><Trash2 size={14} />删除头像</button>}
             <button className="account-page__text-button" type="button" onClick={signOut}><LogOut size={16} />退出登录</button>

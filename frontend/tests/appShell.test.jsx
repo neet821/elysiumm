@@ -38,16 +38,19 @@ describe('Elysium plain service shell', () => {
       renderShell({ initialPath: '/' })
       const nav = screen.getByRole('navigation', { name: '移动站点导航' })
       expect(within(nav).getAllByRole('link').map(link => link.getAttribute('aria-label'))).toEqual([
-        '个人主页', '首页', '照片', '观影房', '听歌房', '直播',
+        '首页', '照片', '观影房', '听歌房', '直播', '个人主页',
       ])
       fireEvent.click(within(nav).getByRole('link', { name: '观影房' }))
       await waitFor(() => expect(within(nav).getByRole('link', { name: '观影房' })).toHaveAttribute('aria-current', 'page'))
       expect(screen.getByRole('navigation', { name: '移动站点导航' })).toBe(nav)
       expect(screen.queryByRole('link', { name: '返回首页' })).not.toBeInTheDocument()
-      fireEvent.click(within(nav).getByRole('button', { name: '展开侧栏' }))
-      expect(screen.getByRole('dialog', { name: '站点菜单' })).toBeInTheDocument()
+      fireEvent.click(within(nav).getByRole('button', { name: '展开记录和随笔' }))
+      const sideFeed = await screen.findByRole('dialog', { name: '侧栏内容' })
+      expect(within(sideFeed).getAllByRole('tab').map(tab => tab.textContent)).toEqual(['最近', '随笔'])
+      expect(within(sideFeed).queryByRole('link', { name: '个人账户' })).not.toBeInTheDocument()
+      expect(within(nav).getByRole('link', { name: '观影房' })).toHaveAttribute('aria-current', 'page')
       fireEvent.keyDown(document, { key: 'Escape' })
-      expect(screen.queryByRole('dialog', { name: '站点菜单' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('dialog', { name: '侧栏内容' })).not.toBeInTheDocument()
     } finally {
       vi.unstubAllGlobals()
     }

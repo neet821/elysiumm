@@ -9,7 +9,6 @@ export function Drawer({
   initialFocusRef,
   onOpenChange,
   open,
-  slideOnClose = false,
   side = 'right',
   title,
 }) {
@@ -21,13 +20,11 @@ export function Drawer({
 
   useDismissableLayer({ containerRef: drawerRef, initialFocusRef, onDismiss: dismiss, open })
 
-  if ((!open && !slideOnClose) || typeof document === 'undefined') return null
+  if (!open || typeof document === 'undefined') return null
 
   return createPortal(
     <div
-      className={`ui-overlay__backdrop ui-drawer__backdrop${slideOnClose ? ' ui-drawer__backdrop--slide' : ''}`}
-      hidden={!open}
-      inert={!open ? '' : undefined}
+      className="ui-overlay__backdrop ui-drawer__backdrop"
       data-testid="drawer-backdrop"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) dismiss()
@@ -37,8 +34,8 @@ export function Drawer({
         ref={drawerRef}
         className={['ui-drawer', className].filter(Boolean).join(' ')}
         data-side={side}
-        role={open ? 'dialog' : undefined}
-        aria-modal={open ? true : undefined}
+        role="dialog"
+        aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
         tabIndex={-1}

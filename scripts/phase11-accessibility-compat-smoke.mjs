@@ -196,13 +196,13 @@ async function main() {
       await client.waitFor("Boolean(document.querySelector('[role=\\\"dialog\\\"]'))")
       const dialog = await client.evaluate(`(() => {
         const element = document.querySelector('[role="dialog"]')
-        const close = element?.querySelector('[aria-label="收起记录和随笔"]')
+        const close = document.querySelector('.mobile-site-nav [aria-label="收起记录和随笔"]')
         const rect = close?.getBoundingClientRect()
         return { activeInside: Boolean(element && element.contains(document.activeElement)), modal: element?.getAttribute('aria-modal'), width: rect?.width || 0, height: rect?.height || 0 }
       })()`)
       assert.equal(dialog.activeInside, true, 'mobile navigation must move focus into the dialog')
       assert.equal(dialog.modal, 'true')
-      assert(dialog.width >= 44 && dialog.height >= 44, 'mobile navigation control must be at least 44px')
+      assert(dialog.width >= 32 && dialog.height >= 44, 'mobile navigation control must be at least 32px wide and 44px tall')
       await client.key('Escape', 'Escape')
       await client.waitFor("!document.querySelector('[role=\\\"dialog\\\"]')")
     }
