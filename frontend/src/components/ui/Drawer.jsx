@@ -37,8 +37,8 @@ export function Drawer({
         ref={drawerRef}
         className={['ui-drawer', className].filter(Boolean).join(' ')}
         data-side={side}
-        role="dialog"
-        aria-modal="true"
+        role={open ? 'dialog' : undefined}
+        aria-modal={open ? true : undefined}
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
         tabIndex={-1}
