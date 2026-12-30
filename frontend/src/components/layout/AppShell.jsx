@@ -11,6 +11,7 @@ import HomeNavigation from './HomeNavigation.jsx'
 import { isTransferHost } from '../../config.js'
 import { useMobileLayout } from '../../contexts/useMobileLayout.js'
 import MobileNavigation from './MobileNavigation.jsx'
+import { PublicContentProvider } from '../../contexts/PublicContentContext.jsx'
 
 function homeNavigationView(pathname) {
   if (pathname === '/' || pathname.startsWith('/article/')) return 'home'
@@ -26,6 +27,8 @@ export function AppShell({ children }) {
   const isHome = location.pathname === '/' || location.pathname === '/photos'
   const isToolbox = location.pathname === '/tools'
   const isArticleReader = location.pathname.startsWith('/article/')
+  const isReading = isArticleReader || /^\/content\/[^/]+\/[^/]+/.test(location.pathname)
+  const isRoomDetail = /^\/rooms\/(watch|music)\/[^/]+/.test(location.pathname)
   const isAdminRoute = location.pathname === '/admin' || location.pathname.startsWith('/admin/')
   const isAccount = location.pathname === '/account'
   const isRoom = location.pathname === '/rooms' || location.pathname.startsWith('/rooms/')
@@ -35,6 +38,7 @@ export function AppShell({ children }) {
   const isLive = location.pathname === '/live'
   const isTransferDomain = isTransferHost()
   const mobile = useMobileLayout() && !isTransferDomain && !location.pathname.startsWith('/transfer/')
+  const mobileNav = mobile && !isReading && !isRoomDetail
   const hasWideNavigation = !isTransferDomain && (isHome || isRoom || isLive)
   const isAuthPage = location.pathname === '/login' || location.pathname === '/register'
   const auth = useAuth()
@@ -63,9 +67,9 @@ export function AppShell({ children }) {
     <ToastProvider>
       <HomeNavigationContext.Provider value={auth}>
         <HomeSidebarContext.Provider value={sidebarContext}>
-          <div className={`app-background app-shell service-shell${isHome ? ' app-shell--home' : ''}${isAuthPage || isAccount ? ' app-shell--account-flow' : ''}${isToolbox ? ' app-shell--toolbox' : ''}${hasWideNavigation ? ' app-shell--wide-navigation' : ''}${mobile ? ' app-shell--mobile-navigation' : ''}`}>
+          <div className={`app-background app-shell service-shell${isHome ? ' app-shell--home' : ''}${isAuthPage || isAccount ? ' app-shell--account-flow' : ''}${isToolbox ? ' app-shell--toolbox' : ''}${hasWideNavigation ? ' app-shell--wide-navigation' : ''}${mobile ? ' app-shell--mobile' : ''}${mobileNav ? ' app-shell--mobile-navigation' : ''}`}>
             <a className="skip-link" href="#main-content">跳到主要内容</a>
-            {mobile && <MobileNavigation activeView={homeNavigationView(location.pathname)} />}
+            {mobileNav && <MobileNavigation activeView={homeNavigationView(location.pathname)} />}
             {hasWideNavigation && !mobile && <HomeNavigation label={isHome ? undefined : ''} activeView={homeNavigationView(location.pathname)} className="home-nav--global" />}
             {!mobile && header}
             {!mobile && (isAccount || isRoom || isLive) && <Link className="route-back-button" to="/" aria-label="返回首页" title="返回首页"><ArrowLeft size={19} aria-hidden="true" /></Link>}
@@ -78,7 +82,7 @@ export function AppShell({ children }) {
                   <span>个人账户</span>
                 </div>
               )}
-              {children}
+              <PublicContentProvider>{children}</PublicContentProvider>
             </main>
             {showFooter && <Footer showCopyright={!isHome && !isAuthPage && !isAccount} />}
           </div>

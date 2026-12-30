@@ -1,4 +1,5 @@
 import { Clock3, LogIn, RefreshCw, ShieldCheck } from 'lucide-react'
+import { Link } from 'react-router-dom'
 
 import LiveMessageBoard from '../features/live/LiveMessageBoard'
 import Standby from '../features/live/Standby'
@@ -51,10 +52,10 @@ function StatePanel({ state, retry }) {
       <h2>{message.title}</h2>
       <p>{message.description}</p>
       {isEnded ? null : isLogin ? (
-        <a className="live-state__action" href={`/login?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`}>
+        <Link className="live-state__action" to={`/login?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`}>
           <LogIn aria-hidden="true" />
           前往登录
-        </a>
+        </Link>
       ) : (
         <button className="live-state__action" type="button" onClick={retry}>
           <RefreshCw aria-hidden="true" />

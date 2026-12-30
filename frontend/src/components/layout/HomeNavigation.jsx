@@ -1,8 +1,9 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useSyncExternalStore } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Camera, Film, Headphones, Home, LayoutDashboard, Menu, Radio, UserRound, X } from 'lucide-react'
 
 import { useHomeNavigation, useHomeSidebar } from '../../contexts/HomeSidebarContext.jsx'
+import { useHomeLiveStatus } from '../../contexts/useHomeLiveStatus.js'
 import RadioPlayer from '../../features/radio/Radio.jsx'
 import ThemeToggle from '../ThemeToggle.jsx'
 import { Avatar } from '../ui/Avatar.jsx'
@@ -24,33 +25,6 @@ function avatarUrl(user) {
   if (!value) return undefined
   if (/^(?:https?:|data:|\/)/i.test(value)) return value
   return `/${value}`
-}
-
-function useHomeLiveStatus() {
-  const [isLive, setIsLive] = useState(false)
-
-  useEffect(() => {
-    let active = true
-    const refresh = async () => {
-      try {
-        const response = await fetch('/api/live/status', { cache: 'no-store' })
-        if (!response.ok) return
-        const data = await response.json()
-        if (active) setIsLive(data?.status === 'live')
-      } catch {
-        // Keep the normal navigation state when live status is unavailable.
-      }
-    }
-
-    void refresh()
-    const intervalId = window.setInterval(refresh, 15000)
-    return () => {
-      active = false
-      window.clearInterval(intervalId)
-    }
-  }, [])
-
-  return isLive
 }
 
 export default function HomeNavigation({ label, activeView = 'home', className = '' }) {

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { io } from 'socket.io-client'
-import { ArrowLeft } from 'lucide-react'
-import { useMobileLayout } from '../contexts/useMobileLayout.js'
+import { ArrowLeft, Users } from 'lucide-react'
+import { Drawer } from '../components/ui/index.js'
+import RoomMembers from '../features/rooms/RoomMembers.jsx'
 
 import { API_ENDPOINTS, WS_BASE_URL } from '../config'
 import { useAuth } from '../contexts/AuthContext'
@@ -24,7 +25,7 @@ const REMOTE_MEDIA_EVENT_GRACE_MS = 300
 export default function MineradioPage() {
   const [failedRoom, setFailedRoom] = useState(null)
   const { roomId } = useParams()
-  const mobile = useMobileLayout()
+  const [membersOpen, setMembersOpen] = useState(false)
   const navigate = useNavigate()
   const { user } = useAuth()
   const userId = user?.id
@@ -53,9 +54,9 @@ export default function MineradioPage() {
   const current = useMemo(() => currentQueueTrack(queue), [queue])
   const playerTrack = useMemo(() => roomQueueTrackToPlayerTrack(resolvedCurrent), [resolvedCurrent])
   const canControl = Boolean(room && user && (
-    room.host_user_id === user.id || room.control_mode === 'all_members' || user.role === 'admin'
+    Number(room.host_user_id) === Number(user.id) || room.control_mode === 'all_members' || user.role === 'admin'
   ))
-  const isHost = Boolean(room && user && room.host_user_id === user.id)
+  const isHost = Boolean(room && user && Number(room.host_user_id) === Number(user.id))
   const isAdmin = Boolean(user && user.role === 'admin')
 
   useEffect(() => {
@@ -333,6 +334,23 @@ export default function MineradioPage() {
       )))
       loadHistory({ quiet: true })
     })
+    const inThisRoom = data => active && Number(data?.room_id) === Number(roomId)
+    socket.on('room_presence', data => {
+      if (inThisRoom(data) && Array.isArray(data.members)) setMembers(data.members)
+    })
+    socket.on('host_changed', data => {
+      if (inThisRoom(data)) setRoom(previous => previous ? {
+        ...previous, host_user_id: data.new_host_id, control_mode: data.control_mode,
+      } : previous)
+    })
+    socket.on('room_settings_updated', data => {
+      if (inThisRoom(data)) setRoom(previous => previous ? { ...previous, ...data.settings } : previous)
+    })
+    socket.on('member_kicked', data => {
+      if (!inThisRoom(data)) return
+      setMembers(items => items.filter(member => Number(member.user_id) !== Number(data.user_id)))
+      if (Number(data.user_id) === Number(userId)) navigate('/rooms/music', { replace: true })
+    })
     socket.on('new_message', (data) => {
       setMessages((items) => (
         items.some((item) => item.id === data.id) ? items : [...items, data]
@@ -551,6 +569,26 @@ export default function MineradioPage() {
     else if (action === 'chat') sendChatMessage(payload.message)
   }
 
+  const moderate = async (path, body) => {
+    try {
+      const response = await apiClient.post(`${API_ENDPOINTS.SYNC_ROOMS}/${roomId}/${path}`, body)
+      if (path === 'transfer-host') setRoom(previous => ({ ...previous, host_user_id: response.data.new_host_id }))
+      else setMembers(items => items.filter(member => Number(member.user_id) !== Number(body.target_user_id)))
+      setNotice('')
+    } catch (error) {
+      setNotice(error.response?.data?.detail || '房间管理操作失败')
+    }
+  }
+  const updatePermissions = async (mode) => {
+    try {
+      const response = await apiClient.put(API_ENDPOINTS.SYNC_ROOM_DETAIL(roomId), { control_mode: mode })
+      setRoom(previous => ({ ...previous, control_mode: response.data.control_mode }))
+      setNotice('')
+    } catch {
+      setNotice('控制权限更新失败')
+    }
+  }
+
   const mineradioRoomState = {
     canControl,
     inRoom: Boolean(room),
@@ -578,12 +616,25 @@ export default function MineradioPage() {
 
   return (
     <>
-      {mobile && <div className="mobile-route-heading">
+      <div className="mobile-route-heading music-room-heading">
         <button className="mobile-back" type="button" onClick={leaveRoom} aria-label="返回听歌房列表">
           <ArrowLeft size={17} aria-hidden="true" />
         </button>
         <span>{room.room_name}</span>
-      </div>}
+        <button type="button" className="music-room-heading__members" onClick={() => setMembersOpen(true)}
+          aria-haspopup="dialog"><Users size={16} aria-hidden="true" />成员 {members.filter(member => member.is_online !== false).length}</button>
+      </div>
+      <Drawer open={membersOpen} onOpenChange={setMembersOpen} title="房间管理">
+        <RoomMembers room={room} userId={userId} members={members} canModerate={isAdmin}
+          transferHost={id => moderate('transfer-host', { new_host_user_id: id })}
+          kickMember={id => moderate('kick', { target_user_id: id })} />
+        {isHost && <label className="mt-3 grid gap-2 text-sm">控制权限
+          <select value={room.control_mode} onChange={event => updatePermissions(event.target.value)}>
+            <option value="host_only">仅房主控制</option><option value="all_members">所有成员控制</option>
+          </select>
+        </label>}
+        {notice && <p role="status">{notice}</p>}
+      </Drawer>
       <div className="music-room-immersive" data-room-id={roomId}>
         <h1 className="sr-only">听歌房</h1>
         <section className="music-room-shell__stage" aria-label="房间播放器">

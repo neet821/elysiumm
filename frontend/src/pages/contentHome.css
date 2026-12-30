@@ -2143,7 +2143,7 @@ html.dark .legacy-old-home--flat .home-sidebar .essay-card--compact {
   --cover-size: 3.4rem;
   box-sizing: border-box;
   width: 100%;
-  block-size: 5.85rem;
+  min-block-size: 5.85rem;
   grid-template-columns: var(--cover-size) minmax(0, 1fr);
   gap: .6rem;
   align-items: center;
@@ -2154,16 +2154,13 @@ html.dark .legacy-old-home--flat .home-sidebar .essay-card--compact {
   display: grid;
   place-items: center;
   inline-size: var(--cover-size);
-  block-size: var(--cover-size);
   max-width: none;
-  background: var(--surface-card-muted);
-  border: 1px solid var(--border-subtle);
+  background: transparent;
   border-radius: 2px;
 }
 .legacy-old-home--flat .home-sidebar .record-card .record-cover img {
-  block-size: 100%;
-  object-fit: contain;
-  object-position: center;
+  inline-size: 100%;
+  block-size: auto;
   box-shadow: none;
 }
 .legacy-old-home--flat .home-sidebar .record-card .record-info {
@@ -2216,8 +2213,7 @@ html.dark .legacy-old-home--flat .home-sidebar .essay-card--compact {
 .legacy-old-home--flat .home-sidebar .record-card.is-review-expanded {
   block-size: auto;
   min-block-size: 5.85rem;
-  grid-template-rows: 4.85rem auto;
-  row-gap: 0;
+  row-gap: .4rem;
 }
 .legacy-old-home--flat .record-review-text {
   grid-column: 1 / -1;
@@ -2281,4 +2277,12 @@ html.dark .legacy-old-home--flat .home-sidebar .essay-card--compact {
   .legacy-old-home--flat :is(.essay-card--compact, .photo-card):nth-child(even):is(:hover, :focus-within) {
     transform: translateY(-2px) rotate(1.4deg);
   }
+}
+
+.record-cover-button {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: zoom-in;
 }

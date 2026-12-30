@@ -439,3 +439,58 @@
 @media(max-width:700px) {
   :is(.broadcast,.broadcast-admin) .live-player__controls { gap:.4rem; padding:.2rem .5rem }
 }
+
+.music-room-heading {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  min-block-size: 44px;
+  padding-inline: .65rem;
+  background: var(--room-panel);
+}
+.music-room-heading > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.music-room-heading__members { display: flex; align-items: center; gap: .3rem; margin-inline-start: auto; white-space: nowrap; }
+.music-room-immersive { height: max(16rem, calc(100dvh - 44px)); }
+.daily-song-upload summary { cursor: pointer; color: var(--ink-blue); padding-block: .55rem; }
+
+@media (min-width: 1101px) and (min-height: 630px) {
+  .service-shell:has(.video-room-layout) .video-room-layout {
+    width: min(100% - 1.5rem, 118rem);
+    height: 100dvh;
+    padding: .6rem 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .video-room-layout .video-room-toolbar { flex: none; min-height: 3rem; padding-block: .25rem; margin-block-end: .45rem; }
+  .video-room-content {
+    flex: 1;
+    min-height: 0;
+    grid-template: "stage side" minmax(0, 1fr) "community side" clamp(12rem, 27vh, 16rem) / minmax(0, 1fr) clamp(17rem, 27vw, 24rem);
+    gap: .55rem;
+  }
+  .video-room-content .video-room-stage-wrap { grid-area: stage; min-height: 0; }
+  .video-room-content .video-community-wrap { grid-area: community; min-height: 0; }
+  .video-room-content .video-sidebar-wrap { grid-area: side; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+  .video-room-content .video-stage-shell { display: flex; flex-direction: column; height: 100%; gap: .4rem; }
+  .video-room-content .video-stage-shell > * { margin-block: 0 !important; }
+  .video-room-content .video-stage-shell > .aspect-video { flex: 1 1 0; min-height: 0; aspect-ratio: auto; }
+  .video-room-content .video-controls { padding: .4rem; }
+  .video-community-wrap > div { height: 100%; grid-template-columns: minmax(0, .8fr) minmax(0, 1fr); gap: .55rem; }
+  .video-community-wrap :is(.room-member-list,.video-room-chat) { min-height: 0; padding: .6rem; }
+  .video-community-wrap .room-member-list { overflow: auto; }
+  .video-community-wrap .video-chat-messages { min-height: 0; padding-inline-end: .35rem; }
+  .video-room-chat form { margin-block-start: .4rem; }
+
+  .admin-live.broadcast-admin {
+    width: min(100% - 2rem, 116rem);
+    --monitor-panel-size: clamp(10rem, 27dvh, 18rem);
+    grid-template-columns: minmax(0, 1fr) clamp(20rem, 29vw, 30rem);
+  }
+  .broadcast-content { width: min(100% - 2rem, 108rem); }
+  .broadcast-stage.with-chat { gap: 1rem; grid-template-columns: minmax(0, 1fr) clamp(15rem, 26vw, 24rem); }
+  .broadcast-stage.with-chat > .live-message-board {
+    min-height: 0;
+    max-height: min(75dvh, 42rem);
+    overflow: auto;
+  }
+}

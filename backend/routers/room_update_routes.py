@@ -13,6 +13,7 @@ from config import config
 from database import get_db
 from dependencies import get_current_user
 from routers import video_items
+from websocket_server import sio
 
 
 router = APIRouter()
@@ -34,6 +35,14 @@ async def update_sync_room(
         db, room, current_user, "change_media"
     ):
         raise HTTPException(status_code=403, detail="没有权限更新房间")
+
+    settings = {"room_name", "control_mode", "password", "is_active", "auto_delete_file"}
+    if settings.intersection(room_update.model_fields_set) and not sync_room_crud.can_perform_room_action(
+        db, room, current_user, "manage_room"
+    ):
+        raise HTTPException(status_code=403, detail="只有房主和管理员可以更改房间设置")
+    if room_update.control_mode is not None and room_update.control_mode not in {"host_only", "all_members"}:
+        raise HTTPException(status_code=422, detail="未知的控制权限")
 
     # Compatibility wrapper for the old room endpoint. Video selection still
     # follows the same single-current-video rule as the dedicated API.
@@ -75,6 +84,7 @@ async def update_sync_room(
                 room_id,
                 schemas.SyncRoomUpdate(**remaining),
             )
+        await broadcast_settings(room, room_update)
         room_dict = room.__dict__.copy()
         room_dict["member_count"] = len(
             sync_room_crud.get_room_members(db, room.id, online_only=True)
@@ -101,6 +111,7 @@ async def update_sync_room(
                         print(f"⚠️ 删除旧视频文件失败: {e}")
 
     updated_room = sync_room_crud.update_room(db, room_id, room_update)
+    await broadcast_settings(updated_room, room_update)
 
     # 获取在线成员数量
     member_count = len(
@@ -111,3 +122,12 @@ async def update_sync_room(
     room_dict["member_count"] = member_count
 
     return room_dict
+
+
+async def broadcast_settings(room, update):
+    settings = {field: getattr(room, field) for field in ("room_name", "control_mode")
+                if field in update.model_fields_set}
+    if settings:
+        await sio.emit("room_settings_updated", {
+            "room_id": room.id, "settings": settings,
+        }, room=f"room_{room.id}")

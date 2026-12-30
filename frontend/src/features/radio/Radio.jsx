@@ -66,9 +66,9 @@ export default function Radio({ admin }) {
   }
 
   if (!track) return null
-  if (!url) return admin ? <Link className="radio-empty" to="/admin/radio"><Antenna size={16}/>设置电台</Link> : (
+  if (!url) return admin ? <Link className="radio-empty" to="/admin/radio"><Antenna size={16}/>设置每日一曲</Link> : (
     <section className="rail-radio" aria-label="侧栏电台">
-      <RecordPlayer track={{ title: '暂无歌曲' }} status="电台" position={0} duration={0} disabled />
+      <RecordPlayer track={{ title: '暂无歌曲' }} status="每日一曲" position={0} duration={0} disabled />
     </section>
   )
   return (

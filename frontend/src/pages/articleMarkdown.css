@@ -1,0 +1,9 @@
+:is(.reader-body, .content-reader__body) :is(pre, .katex-display, table) { max-inline-size: 100%; overflow: auto; }
+:is(.reader-body, .content-reader__body) thead { background: var(--surface-card-muted); }
+:is(.reader-body, .content-reader__body) :is(th, td) { border: 1px solid var(--border-subtle); padding: .35em .65em; }
+:is(.reader-body, .content-reader__body) img { max-inline-size: 100%; block-size: auto; }
+:is(.reader-body, .content-reader__body) .task-list-item { list-style: none; }
+.hljs-keyword, .hljs-selector-tag, .hljs-title { color: var(--ink-blue); font-weight: 600; }
+.hljs-string, .hljs-regexp, .hljs-number { color: #326e59; }
+html.dark :is(.hljs-string, .hljs-regexp, .hljs-number) { color: #8acbb0; }
+.hljs-comment { color: var(--text-muted); font-style: italic; }
