@@ -4,7 +4,7 @@ import { BookOpen, ChevronDown, Library, NotebookPen, Clapperboard, Disc3, Gamep
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
-import { useHomeNavigation, useHomeSidebar } from '../contexts/HomeSidebarContext.jsx'
+import { useHomeSidebar } from '../contexts/HomeSidebarContext.jsx'
 import HomeNavigation from '../components/layout/HomeNavigation.jsx'
 import { useDismissableLayer } from '../components/ui/useDismissableLayer.js'
 import { usePublicContent } from '../contexts/PublicContentContext.jsx'
@@ -67,6 +67,10 @@ function articleType(item) {
   return item.type || (item.contentType === 'photo' ? 'image' : item.contentType)
 }
 
+function sortArticles(articles) {
+  return [...articles].sort((a, b) => new Date(b.createdAt || b.date || b.updatedAt || 0) - new Date(a.createdAt || a.date || a.updatedAt || 0))
+}
+
 function contentType(item) {
   const mediaRecordTypes = ['movie', 'album', 'book', 'game']
   if (mediaRecordTypes.some(type => [item.type, item.category, item.contentType].includes(type))) return 'record'
@@ -96,6 +100,13 @@ async function enrichArticle(article) {
   } catch {
     return article
   }
+}
+
+async function loadHomeArticles() {
+  const response = await fetch('/api/articles')
+  if (!response.ok) throw new Error('服务器没有返回文章。')
+  const data = await response.json()
+  return Promise.all((data.articles || []).map(enrichArticle))
 }
 
 function MarkdownContent({ markdown, html, fallback, className, id }) {
@@ -289,6 +300,144 @@ function FeedViewport({ name, children }) {
   )
 }
 
+function HomeFeed({ articles, enabled = true, loadError = false }) {
+  const { isOpen: homeSidebarOpen, close: closeHomeSidebar } = useHomeSidebar()
+  const mobile = useMobileLayout()
+  const content = usePublicContent()
+  const homeSidebarRef = useRef(null)
+  const sidebarWasOpenRef = useRef(false)
+  const [selectedFeed, setSelectedFeed] = useState(null)
+  const [expandedReview, setExpandedReview] = useState(null)
+  const [fullEssays, setFullEssays] = useState({})
+  const sorted = sortArticles(articles || [])
+  const records = sorted.filter(item => contentType(item) === 'record')
+  const essays = sorted.filter(item => contentType(item) === 'essay')
+  const feed = selectedFeed ?? (records.length || !essays.length ? 'records' : 'essays')
+  const status = loadError ? '侧栏暂时加载失败。' : articles ? '' : '正在加载侧栏……'
+  useDismissableLayer({ containerRef: homeSidebarRef, onDismiss: closeHomeSidebar, open: enabled && homeSidebarOpen })
+
+  useEffect(() => {
+    if (!articles || !enabled || (mobile && !homeSidebarOpen) || feed !== 'essays') return undefined
+    let active = true
+    const essays = articles.filter(item => contentType(item) === 'essay')
+    Promise.all(essays.map(async (item) => {
+      try {
+        const path = `/api/articles/${encodeURIComponent(item.slug)}`
+        const detail = await content.request(`${path}:${item.updatedAt || item.createdAt || ''}`, async () => {
+          const response = await fetch(path)
+          if (!response.ok) throw new Error('无法读取随笔')
+          return (await response.json()).article || null
+        }, { freshness: 60000 })
+        return [item.slug, detail]
+      } catch { return [item.slug, null] }
+    })).then((entries) => { if (active) setFullEssays(Object.fromEntries(entries)) })
+    return () => { active = false }
+  }, [articles, content, enabled, feed, homeSidebarOpen, mobile])
+
+  useEffect(() => {
+    if (!homeSidebarOpen || !homeSidebarRef.current) {
+      if (sidebarWasOpenRef.current) {
+        const toggle = [...document.querySelectorAll('[aria-label="收起记录和随笔"], [aria-label="展开记录和随笔"]')].find((element) => {
+          const style = getComputedStyle(element)
+          const rect = element.getBoundingClientRect()
+          return style.display !== 'none' && style.visibility !== 'hidden' && rect.width > 0 && rect.height > 0
+        })
+        toggle?.focus()
+        sidebarWasOpenRef.current = false
+      }
+      return
+    }
+    homeSidebarRef.current.scrollTop = 0
+    homeSidebarRef.current.querySelector('.home-sidebar__close')?.focus()
+    sidebarWasOpenRef.current = true
+  }, [homeSidebarOpen])
+
+  return (
+    <>
+      {homeSidebarOpen && <button className="home-sidebar-backdrop" type="button" aria-label="关闭记录和随笔" onClick={closeHomeSidebar} />}
+      <aside
+        ref={homeSidebarRef}
+        className={`home-sidebar${homeSidebarOpen ? ' home-sidebar--drawer-open' : ''}`}
+        id="home-sidebar"
+        role={homeSidebarOpen ? 'dialog' : undefined}
+        aria-modal={homeSidebarOpen ? 'true' : undefined}
+        tabIndex={homeSidebarOpen ? -1 : undefined}
+        aria-label={homeSidebarOpen ? '侧栏内容' : undefined}
+      >
+        {homeSidebarOpen && (
+          <button
+            className="home-sidebar__close"
+            type="button"
+            aria-label="收起记录和随笔"
+            title="收起记录和随笔"
+            onClick={closeHomeSidebar}
+          >
+            <X size={19} aria-hidden="true" />
+          </button>
+        )}
+        <div className="feed-tabs" role="tablist" aria-label="记录和随笔" onKeyDown={event => {
+          const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End']
+          if (!keys.includes(event.key)) return
+          event.preventDefault()
+          const first = event.key === 'Home' || (event.key !== 'End' && feed === 'essays')
+          const tab = event.currentTarget.children[first ? 0 : 1]
+          tab.focus()
+          tab.click()
+        }}>
+          {Object.entries({ records: '最近', essays: '随笔' }).map(([key, name]) => (
+            <button key={key} type="button" role="tab" id={`home-${key}-title`}
+              aria-selected={feed === key} aria-controls={`home-${key}`}
+              tabIndex={feed === key ? 0 : -1} onClick={() => setSelectedFeed(key)}>
+              {key === 'records' ? <Library size={16} aria-hidden="true" /> : <NotebookPen size={16} aria-hidden="true" />}
+              {name}
+            </button>
+          ))}
+        </div>
+        <section role="tabpanel" id="home-records" aria-labelledby="home-records-title"
+          hidden={feed !== 'records'} className="sidebar-section sidebar-section--records">
+          <FeedViewport name="records">
+            {status ? <p className="empty" role="status">{status}</p> : records.length > 0
+              ? records.map((item) => (
+                <RecordCard key={item.slug} item={item} expanded={expandedReview === item.slug}
+                  onToggle={() => setExpandedReview((current) => current === item.slug ? null : item.slug)} />
+              ))
+              : <p className="empty">还没有记录。</p>}
+          </FeedViewport>
+        </section>
+        <section role="tabpanel" id="home-essays" aria-labelledby="home-essays-title"
+          hidden={feed !== 'essays'} className="sidebar-section sidebar-section--essays">
+          <FeedViewport name="essays">
+            {status ? <p className="empty" role="status">{status}</p> : essays.length > 0
+              ? essays.map((item) => <LegacyEssayCard key={item.slug} item={item} markdown={fullEssays[item.slug]?.markdown} html={fullEssays[item.slug]?.html} />)
+              : <p className="empty">还没有随笔。</p>}
+          </FeedViewport>
+        </section>
+      </aside>
+    </>
+  )
+}
+
+export function MobileHomeFeedOverlay() {
+  const content = usePublicContent()
+  const { isOpen } = useHomeSidebar()
+  const [articles, setArticles] = useState(() => content.read('home:articles') || null)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    if (!isOpen) return undefined
+    let active = true
+    setFailed(false)
+    content.request('home:articles', loadHomeArticles)
+      .then(items => { if (active) setArticles(items) })
+      .catch(() => { if (active) setFailed(true) })
+    return () => { active = false }
+  }, [isOpen, content])
+  return (
+    <div className="legacy-old-home--flat mobile-feed-overlay">
+      <HomeFeed articles={articles} loadError={failed && !articles} />
+    </div>
+  )
+}
+
 function PhotoGallery({ photos }) {
   const { state } = useLocation()
   const selected = photos.findIndex(item => item.slug === state?.selectedPhoto)
@@ -308,7 +457,6 @@ function PhotoGallery({ photos }) {
 
 export function ArticleFlowHome() {
   const location = useLocation()
-  const [expandedReview, setExpandedReview] = useState(null)
   const viewingPhotos = location.pathname === '/photos'
   const [searchParams] = useSearchParams()
   const homeParams = viewingPhotos ? new URLSearchParams(location.state?.homeSearch) : searchParams
@@ -325,33 +473,17 @@ export function ArticleFlowHome() {
   }, [viewingPhotos])
   const content = usePublicContent()
   const [articles, setArticles] = useState(() => content.read('home:articles') || null)
-  const [fullEssays, setFullEssays] = useState({})
   const [homeLabel, setHomeLabel] = useState('')
   const [articleTitleScale, setArticleTitleScale] = useState(DEFAULT_ARTICLE_TITLE_SCALE)
   const homeLabelLoadedRef = useRef(false)
   const [error, setError] = useState('')
-  const { isOpen: homeSidebarOpen, close: closeHomeSidebar } = useHomeSidebar()
-  const { isAdmin, isAuthenticated } = useHomeNavigation()
-  const homeSidebarRef = useRef(null)
-  useDismissableLayer({
-    containerRef: homeSidebarRef,
-    onDismiss: closeHomeSidebar,
-    open: homeSidebarOpen && Boolean(articles) && !viewingPhotos,
-  })
-  const [selectedFeed, setSelectedFeed] = useState(null)
   const mobile = useMobileLayout()
-  const sidebarWasOpenRef = useRef(false)
   useEffect(() => {
     let active = true
     let hasLoaded = Boolean(content.read('home:articles'))
     const refreshArticles = async (refresh = false) => {
       try {
-        const items = await content.request('home:articles', async () => {
-          const response = await fetch('/api/articles')
-          if (!response.ok) throw new Error('服务器没有返回文章。')
-          const data = await response.json()
-          return Promise.all((data.articles || []).map(enrichArticle))
-        }, { refresh })
+        const items = await content.request('home:articles', loadHomeArticles, { refresh })
         if (!active) return
         setArticles(items)
         setError('')
@@ -377,25 +509,6 @@ export function ArticleFlowHome() {
   }, [content])
 
   useEffect(() => {
-    if (!articles || viewingPhotos || (mobile && !homeSidebarOpen)) return undefined
-    if (selectedFeed === 'records' || (!selectedFeed && articles.some(item => contentType(item) === 'record'))) return undefined
-    let active = true
-    const essays = articles.filter(item => contentType(item) === 'essay')
-    Promise.all(essays.map(async (item) => {
-      try {
-        const path = `/api/articles/${encodeURIComponent(item.slug)}`
-        const detail = await content.request(`${path}:${item.updatedAt || item.createdAt || ''}`, async () => {
-          const response = await fetch(path)
-          if (!response.ok) throw new Error('无法读取随笔')
-          return (await response.json()).article || null
-        }, { freshness: 60000 })
-        return [item.slug, detail]
-      } catch { return [item.slug, null] }
-    })).then((entries) => { if (active) setFullEssays(Object.fromEntries(entries)) })
-    return () => { active = false }
-  }, [articles, content, homeSidebarOpen, mobile, selectedFeed, viewingPhotos])
-
-  useEffect(() => {
     if (!articles || homeLabelLoadedRef.current) return undefined
     homeLabelLoadedRef.current = true
     let active = true
@@ -413,24 +526,6 @@ export function ArticleFlowHome() {
     return () => { active = false }
   }, [articles, content])
 
-  useEffect(() => {
-    if (!homeSidebarOpen || !homeSidebarRef.current) {
-      if (sidebarWasOpenRef.current) {
-        const toggle = [...document.querySelectorAll('[aria-label="收起记录和随笔"], [aria-label="展开记录和随笔"]')].find((element) => {
-          const style = getComputedStyle(element)
-          const rect = element.getBoundingClientRect()
-          return style.display !== 'none' && style.visibility !== 'hidden' && rect.width > 0 && rect.height > 0
-        })
-        toggle?.focus()
-        sidebarWasOpenRef.current = false
-      }
-      return
-    }
-    homeSidebarRef.current.scrollTop = 0
-    homeSidebarRef.current.querySelector('.home-sidebar__close')?.focus()
-    sidebarWasOpenRef.current = true
-  }, [homeSidebarOpen])
-
   const pageParam = homeParams.get('page') || '1'
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
@@ -439,13 +534,9 @@ export function ArticleFlowHome() {
   if (error) return <section className="state"><h1>暂时无法打开</h1><p>{error}</p><Link to="/">返回首页</Link></section>
   if (!articles) return <section className="state" aria-busy="true"><p>{viewingPhotos ? '正在读取照片……' : '正在读取文章……'}</p></section>
 
-  const sorted = [...articles].sort((a, b) => new Date(b.createdAt || b.date || b.updatedAt || 0) - new Date(a.createdAt || a.date || a.updatedAt || 0))
-  const fullEssayBySlug = fullEssays
+  const sorted = sortArticles(articles)
   const articleItems = sorted.filter((item) => contentType(item) === 'article')
-  const essays = sorted.filter((item) => contentType(item) === 'essay')
-  const records = sorted.filter((item) => contentType(item) === 'record')
   const photos = sorted.filter((item) => contentType(item) === 'photo')
-  const feed = selectedFeed ?? (records.length || !essays.length ? 'records' : 'essays')
   const totalPages = Math.max(1, Math.ceil(articleItems.length / ARTICLES_PER_PAGE))
   const requestedPage = Number.parseInt(homeParams.get('page') || '1', 10)
   const currentPage = Number.isFinite(requestedPage) ? Math.min(Math.max(requestedPage, 1), totalPages) : 1
@@ -459,7 +550,6 @@ export function ArticleFlowHome() {
   return (
     <div className="legacy-old-home legacy-old-home--flat" style={{ '--home-article-title-scale': articleTitleScale }}>
       <HomeNavigation label={homeLabel} activeView={viewingPhotos ? 'photos' : 'home'} className="home-nav--local" />
-      {homeSidebarOpen && <button className="home-sidebar-backdrop" type="button" aria-label="关闭记录和随笔" onClick={closeHomeSidebar} />}
       <div className="home-layout" hidden={viewingPhotos}>
         <section className="home-main" aria-label="文章流">
           <h1 className="sr-only">首页</h1>
@@ -484,68 +574,7 @@ export function ArticleFlowHome() {
             )}
           </section>
         </section>
-        <aside
-          ref={homeSidebarRef}
-          className={`home-sidebar${homeSidebarOpen ? ' home-sidebar--drawer-open' : ''}`}
-          id="home-sidebar"
-          role={homeSidebarOpen ? 'dialog' : undefined}
-          aria-modal={homeSidebarOpen ? 'true' : undefined}
-          tabIndex={homeSidebarOpen ? -1 : undefined}
-          aria-label={homeSidebarOpen ? '侧栏内容' : undefined}
-        >
-          {homeSidebarOpen && (
-            <button
-              className="home-sidebar__close"
-              type="button"
-              aria-label="收起记录和随笔"
-              title="收起记录和随笔"
-              onClick={closeHomeSidebar}
-            >
-              <X size={19} aria-hidden="true" />
-            </button>
-          )}
-          {homeSidebarOpen && <nav className="mobile-feed-account" aria-label="个人入口">
-            <Link to={isAuthenticated ? '/account' : '/login'}>{isAuthenticated ? '个人账户' : '登录'}</Link>
-            {isAdmin && <Link to="/admin/radio">管理后台</Link>}
-          </nav>}
-          <div className="feed-tabs" role="tablist" aria-label="记录和随笔" onKeyDown={event => {
-            const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End']
-            if (!keys.includes(event.key)) return
-            event.preventDefault()
-            const first = event.key === 'Home' || (event.key !== 'End' && feed === 'essays')
-            const tab = event.currentTarget.children[first ? 0 : 1]
-            tab.focus()
-            tab.click()
-          }}>
-            {Object.entries({ records: '最近', essays: '随笔' }).map(([key, name]) => (
-              <button key={key} type="button" role="tab" id={`home-${key}-title`}
-                aria-selected={feed === key} aria-controls={`home-${key}`}
-                tabIndex={feed === key ? 0 : -1} onClick={() => setSelectedFeed(key)}>
-                {key === 'records' ? <Library size={16} aria-hidden="true" /> : <NotebookPen size={16} aria-hidden="true" />}
-                {name}
-              </button>
-            ))}
-          </div>
-          <section role="tabpanel" id="home-records" aria-labelledby="home-records-title"
-            hidden={feed !== 'records'} className="sidebar-section sidebar-section--records">
-            <FeedViewport name="records">
-              {records.length > 0
-                ? records.map((item) => (
-                  <RecordCard key={item.slug} item={item} expanded={expandedReview === item.slug}
-                    onToggle={() => setExpandedReview((current) => current === item.slug ? null : item.slug)} />
-                ))
-                : <p className="empty">还没有记录。</p>}
-            </FeedViewport>
-          </section>
-          <section role="tabpanel" id="home-essays" aria-labelledby="home-essays-title"
-            hidden={feed !== 'essays'} className="sidebar-section sidebar-section--essays">
-            <FeedViewport name="essays">
-              {essays.length > 0
-                ? essays.map((item) => <LegacyEssayCard key={item.slug} item={item} markdown={fullEssayBySlug[item.slug]?.markdown} html={fullEssayBySlug[item.slug]?.html} />)
-                : <p className="empty">还没有随笔。</p>}
-            </FeedViewport>
-          </section>
-        </aside>
+        {(!viewingPhotos || !mobile) && <HomeFeed articles={articles} enabled={!viewingPhotos} />}
       </div>
       {viewingPhotos && <PhotoGallery photos={photos} />}
     </div>

@@ -67,25 +67,19 @@ export function AppShell({ children }) {
     <ToastProvider>
       <HomeNavigationContext.Provider value={auth}>
         <HomeSidebarContext.Provider value={sidebarContext}>
-          <div className={`app-background app-shell service-shell${isHome ? ' app-shell--home' : ''}${isAuthPage || isAccount ? ' app-shell--account-flow' : ''}${isToolbox ? ' app-shell--toolbox' : ''}${hasWideNavigation ? ' app-shell--wide-navigation' : ''}${mobile ? ' app-shell--mobile' : ''}${mobileNav ? ' app-shell--mobile-navigation' : ''}`}>
-            <a className="skip-link" href="#main-content">跳到主要内容</a>
-            {mobileNav && <MobileNavigation activeView={homeNavigationView(location.pathname)} />}
-            {hasWideNavigation && !mobile && <HomeNavigation label={isHome ? undefined : ''} activeView={homeNavigationView(location.pathname)} className="home-nav--global" />}
-            {!mobile && header}
-            {!mobile && (isAccount || isRoom || isLive) && <Link className="route-back-button" to="/" aria-label="返回首页" title="返回首页"><ArrowLeft size={19} aria-hidden="true" /></Link>}
-            <main className="app-shell__main" id="main-content" tabIndex={-1}>
-              {mobile && isAccount && (
-                <div className="mobile-route-heading">
-                  <Link className="mobile-back" to="/" aria-label="返回首页">
-                    <ArrowLeft size={17} aria-hidden="true" />
-                  </Link>
-                  <span>个人账户</span>
-                </div>
-              )}
-              <PublicContentProvider>{children}</PublicContentProvider>
-            </main>
-            {showFooter && <Footer showCopyright={!isHome && !isAuthPage && !isAccount} />}
-          </div>
+          <PublicContentProvider>
+            <div className={`app-background app-shell service-shell${isHome ? ' app-shell--home' : ''}${isAuthPage || isAccount ? ' app-shell--account-flow' : ''}${isToolbox ? ' app-shell--toolbox' : ''}${hasWideNavigation ? ' app-shell--wide-navigation' : ''}${mobile ? ' app-shell--mobile' : ''}${mobileNav ? ' app-shell--mobile-navigation' : ''}`}>
+              <a className="skip-link" href="#main-content">跳到主要内容</a>
+              {mobileNav && <MobileNavigation activeView={homeNavigationView(location.pathname)} />}
+              {hasWideNavigation && !mobile && <HomeNavigation label={isHome ? undefined : ''} activeView={homeNavigationView(location.pathname)} className="home-nav--global" />}
+              {!mobile && header}
+              {!mobile && (isAccount || isRoom || isLive) && <Link className="route-back-button" to="/" aria-label="返回首页" title="返回首页"><ArrowLeft size={19} aria-hidden="true" /></Link>}
+              <main className="app-shell__main" id="main-content" tabIndex={-1}>
+                {children}
+              </main>
+              {showFooter && <Footer showCopyright={!isHome && !isAuthPage && !isAccount} />}
+            </div>
+          </PublicContentProvider>
         </HomeSidebarContext.Provider>
       </HomeNavigationContext.Provider>
     </ToastProvider>

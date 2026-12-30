@@ -1,11 +1,14 @@
-import { Camera, Film, Headphones, Home, LayoutDashboard, Menu, Radio, UserRound, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Camera, Film, Headphones, Home, Menu, Radio, UserRound, X } from 'lucide-react'
+import { lazy, Suspense, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 
 import { useHomeNavigation, useHomeSidebar } from '../../contexts/HomeSidebarContext.jsx'
 import { useHomeLiveStatus } from '../../contexts/useHomeLiveStatus.js'
 import ThemeToggle from '../ThemeToggle.jsx'
-import { Avatar, Drawer } from '../ui/index.js'
+import { Avatar } from '../ui/index.js'
+
+const MobileHomeFeedOverlay = lazy(() => import('../../pages/ContentHomePage.jsx')
+  .then(module => ({ default: module.MobileHomeFeedOverlay })))
 
 const destinations = [
   { id: 'photos', path: '/photos', label: '照片', Icon: Camera },
@@ -17,47 +20,47 @@ const destinations = [
 export default function MobileNavigation({ activeView }) {
   const location = useLocation()
   const { isOpen, toggle } = useHomeSidebar()
-  const { user, isAdmin, isAuthenticated } = useHomeNavigation()
-  const [menuOpen, setMenuOpen] = useState(false)
+  const { user, isAuthenticated } = useHomeNavigation()
+  const [requestedFeed, setRequestedFeed] = useState(false)
   const isLive = useHomeLiveStatus()
   const onHome = location.pathname === '/'
   const avatar = user?.avatar || user?.avatar_url
-  const showMenu = onHome ? isOpen : menuOpen
-  const closeMenu = () => setMenuOpen(false)
 
-  useEffect(() => setMenuOpen(false), [location.pathname])
+  function toggleFeed() {
+    if (!onHome && !isOpen) setRequestedFeed(true)
+    toggle()
+  }
 
   return (
     <>
       <nav className="mobile-site-nav" aria-label="移动站点导航">
-        <Link className="mobile-site-nav__avatar" to={isAuthenticated ? '/account' : '/login'}
-          aria-label={isAuthenticated ? '个人主页' : '登录'} aria-current={location.pathname === '/account' ? 'page' : undefined}>
-          {isAuthenticated ? <Avatar name={user?.username || '用户'} src={avatar && !/^(?:https?:|data:|\/)/i.test(avatar) ? `/${avatar}` : avatar} size="sm" />
-            : <UserRound size={19} aria-hidden="true" />}
-        </Link>
-        <Link to={{ pathname: '/', search: location.state?.homeSearch || '' }} aria-label="首页"
-          aria-current={activeView === 'home' ? 'page' : undefined}><Home size={19} aria-hidden="true" /></Link>
-        {destinations.map(({ id, path, label, Icon }) => (
-          <Link key={id} to={path} aria-label={label} className={id === 'live' && isLive ? 'mobile-site-nav__live' : undefined}
-            title={id === 'live' && isLive ? '正在直播' : undefined} aria-current={activeView === id ? 'page' : undefined}
-            state={id === 'photos' ? { homeSearch: onHome ? location.search : location.state?.homeSearch } : undefined}>
-            <Icon size={19} aria-hidden="true" />
-          </Link>
-        ))}
-        <div className="mobile-site-nav__controls">
-          <ThemeToggle />
-          <button type="button" aria-expanded={showMenu} aria-controls={onHome ? 'home-sidebar' : undefined}
-            aria-label={onHome ? (isOpen ? '收起记录和随笔' : '展开记录和随笔') : '展开侧栏'}
-            onClick={onHome ? toggle : () => setMenuOpen(true)}>
-            {showMenu ? <X size={19} aria-hidden="true" /> : <Menu size={19} aria-hidden="true" />}
-          </button>
+        <div className="mobile-site-nav__inner">
+          <div className="mobile-site-nav__links">
+            <Link to={{ pathname: '/', search: location.state?.homeSearch || '' }} aria-label="首页"
+              aria-current={activeView === 'home' ? 'page' : undefined}><Home size={18} aria-hidden="true" /></Link>
+            {destinations.map(({ id, path, label, Icon }) => (
+              <Link key={id} to={path} aria-label={label} className={id === 'live' && isLive ? 'mobile-site-nav__live' : undefined}
+                title={id === 'live' && isLive ? '正在直播' : undefined} aria-current={activeView === id ? 'page' : undefined}
+                state={id === 'photos' ? { homeSearch: onHome ? location.search : location.state?.homeSearch } : undefined}>
+                <Icon size={18} aria-hidden="true" />
+              </Link>
+            ))}
+          </div>
+          <div className="mobile-site-nav__controls">
+            <ThemeToggle />
+            <Link className="mobile-site-nav__avatar" to={isAuthenticated ? '/account' : '/login'}
+              aria-label={isAuthenticated ? '个人主页' : '登录'} aria-current={location.pathname === '/account' ? 'page' : undefined}>
+              {isAuthenticated ? <Avatar name={user?.username || '用户'} src={avatar && !/^(?:https?:|data:|\/)/i.test(avatar) ? `/${avatar}` : avatar} size="sm" />
+                : <UserRound size={18} aria-hidden="true" />}
+            </Link>
+            <button type="button" aria-expanded={isOpen} aria-controls={onHome || requestedFeed ? 'home-sidebar' : undefined}
+              aria-label={isOpen ? '收起记录和随笔' : '展开记录和随笔'} onClick={toggleFeed}>
+              {isOpen ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
+            </button>
+          </div>
         </div>
       </nav>
-      <Drawer slideOnClose side="right" open={menuOpen} onOpenChange={setMenuOpen} title="站点菜单" className="mobile-site-menu">
-        <Link to="/" state={{ openHomeFeed: true }} onClick={closeMenu}><Menu size={17} aria-hidden="true" />最近和随笔</Link>
-        <Link to={isAuthenticated ? '/account' : '/login'} onClick={closeMenu}><UserRound size={17} aria-hidden="true" />{isAuthenticated ? '个人账户' : '登录'}</Link>
-        {isAdmin && <Link to="/admin/radio" onClick={closeMenu}><LayoutDashboard size={17} aria-hidden="true" />管理后台</Link>}
-      </Drawer>
+      {!onHome && requestedFeed && <Suspense fallback={null}><MobileHomeFeedOverlay /></Suspense>}
     </>
   )
 }
