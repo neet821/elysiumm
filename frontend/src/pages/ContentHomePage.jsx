@@ -67,6 +67,10 @@ function articleType(item) {
   return item.type || (item.contentType === 'photo' ? 'image' : item.contentType)
 }
 
+function publicationDate(item) {
+  return item.publishedAt || item.createdAt || item.date || item.updatedAt
+}
+
 function sortArticles(articles) {
   return [...articles].sort((a, b) => new Date(b.createdAt || b.date || b.updatedAt || 0) - new Date(a.createdAt || a.date || a.updatedAt || 0))
 }
@@ -179,7 +183,7 @@ function LegacyArticleCard({ item, homeSearch }) {
         )}
         <div className="article-card-preview">
           {item.excerpt && <MarkdownContent markdown={item.excerpt} className="article-card-preview-body" />}
-          <time className="article-card-preview-time">{formatWritingDate(item.createdAt || item.date || item.updatedAt)}</time>
+          <time className="article-card-preview-time">{formatWritingDate(publicationDate(item))}</time>
         </div>
       </div>
     </article>
@@ -348,7 +352,7 @@ function HomeFeed({ articles, enabled = true, loadError = false }) {
       return
     }
     homeSidebarRef.current.scrollTop = 0
-    homeSidebarRef.current.querySelector('.home-sidebar__close')?.focus()
+    homeSidebarRef.current.querySelector('[role=tab][aria-selected=true]')?.focus()
     sidebarWasOpenRef.current = true
   }, [homeSidebarOpen])
 
@@ -364,7 +368,7 @@ function HomeFeed({ articles, enabled = true, loadError = false }) {
         tabIndex={homeSidebarOpen ? -1 : undefined}
         aria-label={homeSidebarOpen ? '侧栏内容' : undefined}
       >
-        {homeSidebarOpen && (
+        {homeSidebarOpen && !mobile && (
           <button
             className="home-sidebar__close"
             type="button"
@@ -432,7 +436,7 @@ export function MobileHomeFeedOverlay() {
     return () => { active = false }
   }, [isOpen, content])
   return (
-    <div className="legacy-old-home--flat mobile-feed-overlay">
+    <div className="legacy-old-home legacy-old-home--flat mobile-feed-overlay">
       <HomeFeed articles={articles} loadError={failed && !articles} />
     </div>
   )
@@ -535,7 +539,8 @@ export function ArticleFlowHome() {
   if (!articles) return <section className="state" aria-busy="true"><p>{viewingPhotos ? '正在读取照片……' : '正在读取文章……'}</p></section>
 
   const sorted = sortArticles(articles)
-  const articleItems = sorted.filter((item) => contentType(item) === 'article')
+  const articleItems = sorted.filter(item => contentType(item) === 'article')
+    .sort((a, b) => new Date(publicationDate(b) || 0) - new Date(publicationDate(a) || 0))
   const photos = sorted.filter((item) => contentType(item) === 'photo')
   const totalPages = Math.max(1, Math.ceil(articleItems.length / ARTICLES_PER_PAGE))
   const requestedPage = Number.parseInt(homeParams.get('page') || '1', 10)
