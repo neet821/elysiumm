@@ -98,6 +98,45 @@ class ArticlesRoutesTest(unittest.TestCase):
         self.assertEqual([article["title"] for article in listing.json()["items"]], ["正常"])
         self.assertEqual(detail.status_code, 200)
 
+    def test_article_and_media_only_read_the_requested_note(self):
+        self.write("文章/公开.MD", "---\ntype: article\n---\n公开。")
+        self.write("文章/其他.md", "---\ntype: article\n---\n其他。")
+        self.write("文章/cover.png", b"image")
+        slug = quote("文章/公开", safe="")
+        with patch.object(ArticleStore, "_markdown_files", side_effect=AssertionError("scanned all notes")):
+            self.assertEqual(self.client.get(f"/api/articles/{slug}").status_code, 200)
+            self.assertEqual(self.client.get(f"/media/{slug}/cover.png").content, b"image")
+
+    def test_browser_revalidation_checks_publication_and_revision(self):
+        note = "文章/公开.md"
+        self.write(note, "---\ntype: article\n同步到网站: 是\n---\n初稿。")
+        path = "/api/articles/" + quote("文章/公开", safe="")
+        first = self.client.get(path)
+        original = {"If-None-Match": first.headers["etag"]}
+        self.assertEqual(first.headers["cache-control"], "private, no-cache")
+        unchanged = self.client.get(path, headers=original)
+        self.assertEqual(unchanged.status_code, 304)
+        self.assertEqual(unchanged.content, b"")
+
+        self.write(note, "---\ntype: article\n同步到网站: 是\n---\n修改。")
+        edited = self.client.get(path, headers=original)
+        self.assertEqual(edited.status_code, 200)
+        self.assertNotEqual(edited.headers["etag"], first.headers["etag"])
+        self.assertIn("修改", edited.json()["article"]["markdown"])
+
+        self.write(note, "---\ntype: article\n同步到网站: 否\n---\n修改。")
+        private = self.client.get(path, headers={"If-None-Match": edited.headers["etag"]})
+        self.assertEqual(private.status_code, 404)
+        self.assertEqual(private.headers["cache-control"], "no-store")
+
+    def test_article_lookup_does_not_follow_symlinks(self):
+        outside = self.media_root / "outside.md"
+        outside.write_text("---\ntype: article\n---\n私有。", encoding="utf-8")
+        link = self.content_root / "文章" / "链接.md"
+        link.parent.mkdir()
+        link.symlink_to(outside)
+        self.assertEqual(self.client.get("/api/articles/" + quote("文章/链接", safe="")).status_code, 404)
+
     def test_automatic_excerpt_uses_public_body(self):
         self.write(
             "记录/影片.md",

@@ -67,6 +67,12 @@ function articleType(item) {
   return item.type || (item.contentType === 'photo' ? 'image' : item.contentType)
 }
 
+function contentType(item) {
+  const mediaRecordTypes = ['movie', 'album', 'book', 'game']
+  if (mediaRecordTypes.some(type => [item.type, item.category, item.contentType].includes(type))) return 'record'
+  return item.contentType || (articleType(item) === 'image' ? 'photo' : articleType(item))
+}
+
 function articleHref(item) {
   return `/article/${encodeURIComponent(item.slug)}`
 }
@@ -333,6 +339,7 @@ export function ArticleFlowHome() {
     open: homeSidebarOpen && Boolean(articles) && !viewingPhotos,
   })
   const [selectedFeed, setSelectedFeed] = useState(null)
+  const mobile = useMobileLayout()
   const sidebarWasOpenRef = useRef(false)
   useEffect(() => {
     let active = true
@@ -370,9 +377,10 @@ export function ArticleFlowHome() {
   }, [content])
 
   useEffect(() => {
-    if (!articles) return undefined
+    if (!articles || viewingPhotos || (mobile && !homeSidebarOpen)) return undefined
+    if (selectedFeed === 'records' || (!selectedFeed && articles.some(item => contentType(item) === 'record'))) return undefined
     let active = true
-    const essays = articles.filter((item) => articleType(item) === 'essay')
+    const essays = articles.filter(item => contentType(item) === 'essay')
     Promise.all(essays.map(async (item) => {
       try {
         const path = `/api/articles/${encodeURIComponent(item.slug)}`
@@ -385,7 +393,7 @@ export function ArticleFlowHome() {
       } catch { return [item.slug, null] }
     })).then((entries) => { if (active) setFullEssays(Object.fromEntries(entries)) })
     return () => { active = false }
-  }, [articles, content])
+  }, [articles, content, homeSidebarOpen, mobile, selectedFeed, viewingPhotos])
 
   useEffect(() => {
     if (!articles || homeLabelLoadedRef.current) return undefined
@@ -432,12 +440,6 @@ export function ArticleFlowHome() {
   if (!articles) return <section className="state" aria-busy="true"><p>{viewingPhotos ? '正在读取照片……' : '正在读取文章……'}</p></section>
 
   const sorted = [...articles].sort((a, b) => new Date(b.createdAt || b.date || b.updatedAt || 0) - new Date(a.createdAt || a.date || a.updatedAt || 0))
-  const contentType = (item) => {
-    const mediaRecordTypes = ['movie', 'album', 'book', 'game']
-    if (mediaRecordTypes.includes(item.type) || mediaRecordTypes.includes(item.category) || mediaRecordTypes.includes(item.contentType)) return 'record'
-    if (item.contentType) return item.contentType
-    return articleType(item) === 'image' ? 'photo' : articleType(item)
-  }
   const fullEssayBySlug = fullEssays
   const articleItems = sorted.filter((item) => contentType(item) === 'article')
   const essays = sorted.filter((item) => contentType(item) === 'essay')

@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+from hashlib import sha256
 from urllib.parse import unquote
 
 from fastapi import APIRouter, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 
 from .store import ArticleForbiddenError, ArticleNotFoundError, ArticleStore, CATEGORY_LABELS, media_type_for
 
@@ -20,12 +21,23 @@ def _raw_suffix(request: Request, prefix: str) -> str:
 
 
 def _not_found() -> JSONResponse:
-    return JSONResponse(status_code=404, content={"error": "not_found"})
+    return JSONResponse(status_code=404, content={"error": "not_found"}, headers={"Cache-Control": "no-store"})
+
+
+def _public_content(request: Request, content: dict) -> Response:
+    response = JSONResponse(content)
+    etag = f'"{sha256(response.body).hexdigest()}"'
+    response.headers["ETag"] = etag
+    response.headers["Cache-Control"] = "private, no-cache"
+    tags = {tag.strip().removeprefix("W/") for tag in request.headers.get("If-None-Match", "").split(",")}
+    if etag in tags or "*" in tags:
+        return Response(status_code=304, headers={"ETag": etag, "Cache-Control": response.headers["Cache-Control"]})
+    return response
 
 
 @router.get("/api/articles")
-def list_articles():
-    return {"articles": ArticleStore.from_environment().list_articles()}
+def list_articles(request: Request):
+    return _public_content(request, {"articles": ArticleStore.from_environment().list_articles()})
 
 
 @router.get("/api/content")
@@ -58,7 +70,7 @@ def get_article(request: Request, slug: str):
         article = ArticleStore.from_environment().get_article(unquote(_raw_suffix(request, "/api/articles/")))
     except ArticleNotFoundError:
         return _not_found()
-    return {"article": article, "html": article["html"]}
+    return _public_content(request, {"article": article, "html": article["html"]})
 
 
 @router.get("/media/{remainder:path}")
