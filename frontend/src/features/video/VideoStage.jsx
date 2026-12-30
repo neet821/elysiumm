@@ -79,7 +79,7 @@ export default function VideoStage({ roomState, mobile = false }) {
   const playing = snapshot?.state === 'playing' && !needsUserGesture
 
   return (
-    <section className="min-w-0 space-y-3" aria-label="同步视频播放器">
+    <section className="video-stage-shell min-w-0 space-y-3" aria-label="同步视频播放器">
       <div
         ref={containerRef}
         className="relative aspect-video overflow-hidden rounded-2xl bg-black shadow-2xl"

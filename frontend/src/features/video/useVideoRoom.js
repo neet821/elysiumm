@@ -452,12 +452,20 @@ export function useVideoRoom({ navigate, roomId, user }) {
       )))
       setBuffers((previous) => ({ ...previous, [String(data.user_id)]: false }))
     })
+    const isRoomEvent = data => active && Number(data?.room_id) === numericRoomId
     socket.on('host_changed', (data) => {
-      if (active) setRoom((previous) => previous ? {
-        ...previous,
-        control_mode: data.control_mode,
-        host_user_id: data.new_host_id,
+      if (!isRoomEvent(data)) return
+      setRoom((previous) => previous ? {
+        ...previous, control_mode: data.control_mode, host_user_id: data.new_host_id,
       } : previous)
+    })
+    socket.on('room_settings_updated', data => {
+      if (isRoomEvent(data)) setRoom(previous => previous ? { ...previous, ...data.settings } : previous)
+    })
+    socket.on('member_kicked', data => {
+      if (!isRoomEvent(data)) return
+      setMembers(items => items.filter(item => !sameUserId(item.user_id, data.user_id)))
+      if (sameUserId(data.user_id, user.id)) navigate('/rooms/watch', { replace: true })
     })
     socket.on('new_message', (data) => {
       if (!active) return
@@ -1043,6 +1051,7 @@ export function useVideoRoom({ navigate, roomId, user }) {
     buffers,
     busy,
     canControl,
+    canModerate: isHost || user?.role === 'admin',
     currentItem,
     deleteSubtitle,
     deleteItem,

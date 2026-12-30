@@ -89,7 +89,7 @@ export default function RadioAdmin() {
 
   return (
     <section className="radio-admin">
-      <header className="admin-page-heading"><h2>侧栏电台</h2></header>
+      <header className="admin-page-heading"><h2>每日一曲</h2></header>
       {offline && <p role="alert">暂时连不上电台</p>}
       {track?.audio_url ? (
         <div className="radio-current">
@@ -99,22 +99,23 @@ export default function RadioAdmin() {
               <small>{track.playing ? '正在播放' : '已暂停'}</small>
               <h3>{track.title}</h3>
               <p>{[track.artist, track.album].filter(Boolean).join(' · ')}</p>
-              <Timeline duration={duration} position={current} disabled={busy} label="广播进度" onSeek={time => save('seek', time)} />
+              <Timeline duration={duration} position={current} disabled={busy} label="歌曲进度" onSeek={time => save('seek', time)} />
             </div>
           </div>
           <audio loop ref={preview} src={track.audio_url} preload="metadata" onLoadedMetadata={e => setLength(e.currentTarget.duration)} />
           <div>
             <Button disabled={busy} onClick={() => save('toggle')}>
-              {track.playing ? <Pause size={15}/> : <Play size={15}/>}{track.playing ? '暂停广播' : '继续广播'}
+              {track.playing ? <Pause size={15}/> : <Play size={15}/>}{track.playing ? '暂停播放' : '继续播放'}
             </Button>
             <Button variant="secondary" disabled={busy} onClick={() => save('restart')}><RotateCcw size={15}/>从头播放</Button>
             <Button variant="secondary" aria-pressed={monitor} onClick={() => setMonitor(!monitor)}>{monitor ? '停止监听' : '监听'}</Button>
             <Button variant="ghost"  disabled={busy} onClick={() => { if (window.confirm('从侧栏撤下这首歌？')) save('clear') }}>撤下</Button>
           </div>
         </div>
-      ) : track && <p>还没有歌曲</p>}
+      ) : track && <p>今天还没有选曲</p>}
       {message && <p role="alert">{message}</p>}
       <CatalogPicker busy={busy} choose={item => save('catalog', item)} />
+      <details className="daily-song-upload"><summary>上传音频</summary>
       <form onSubmit={e => { e.preventDefault(); if (file) save('replace') }}>
         <label>{track?.audio_url ? '更换歌曲' : '选择歌曲'}
           <input ref={picker} type="file" required accept="audio/*" disabled={busy} onChange={e => {
@@ -128,8 +129,9 @@ export default function RadioAdmin() {
         <label>同步歌词（可选）<input ref={lyrics} type="file" accept=".lrc" disabled={busy}/></label>
         <Input label="歌名" placeholder="默认读取歌曲信息" value={title} maxLength={160} onChange={e => setTitle(e.target.value)} />
         <Input label="音乐人" value={artist} maxLength={160} onChange={e => setArtist(e.target.value)} />
-        <Button type="submit" disabled={!file || busy}><Upload size={16}/>{busy ? '更新中…' : '上传并循环播放'}</Button>
+        <Button type="submit" disabled={!file || busy}><Upload size={16}/>{busy ? '更新中…' : '设为每日一曲'}</Button>
       </form>
+      </details>
     </section>
   )
 }

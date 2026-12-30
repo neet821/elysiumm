@@ -507,7 +507,7 @@ describe('ArticleFlowHome', () => {
     expect(css).toMatch(/\.home-sidebar\.home-sidebar--drawer-open\s*\{[^}]*top:\s*0;/s)
     expect(css).toMatch(/\.home-sidebar-backdrop\s*\{[^}]*top:\s*0;/s)
     expect(css).toMatch(/\.home-sidebar \.record-card\s*\{[^}]*width:\s*100%;[^}]*block-size:\s*5\.85rem;/s)
-    expect(css).toMatch(/\.record-card \.record-cover img\s*\{[^}]*object-fit:\s*contain;/s)
+    expect(css).toMatch(/\.record-card \.record-cover img\s*\{[^}]*inline-size:\s*100%;[^}]*block-size:\s*auto;/s)
     expect(css).toMatch(/\.legacy-old-home--flat \.home-sidebar\s*\{[^}]*margin-top:\s*2rem;/s)
     expect(css).toMatch(/\.legacy-old-home--flat \.home-sidebar\.home-sidebar--drawer-open\s*\{[^}]*margin-top:\s*0;/s)
     expect(css).toMatch(/\.legacy-old-home--flat \.home-sidebar\.home-sidebar--drawer-open\s*\{[^}]*display:\s*flex;[^}]*overflow:\s*hidden;/s)

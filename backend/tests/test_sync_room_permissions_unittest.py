@@ -1,6 +1,10 @@
+import asyncio
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import AsyncMock, patch
+
+from fastapi import HTTPException
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -11,6 +15,7 @@ import models  # noqa: E402
 import schemas  # noqa: E402
 import sync_room_crud  # noqa: E402
 from database import Base  # noqa: E402
+from routers import room_membership_routes, room_update_routes  # noqa: E402
 
 
 class SyncRoomPermissionsTest(unittest.TestCase):
@@ -88,6 +93,31 @@ class SyncRoomPermissionsTest(unittest.TestCase):
                 self.db, all_members_room, self.member, "change_media"
             )
         )
+
+    def test_shared_playback_does_not_allow_members_to_change_permissions(self):
+        room = self.create_room(control_mode="all_members")
+        sync_room_crud.join_room(self.db, room.id, self.member.id)
+        with self.assertRaises(HTTPException) as error:
+            asyncio.run(room_update_routes.update_sync_room(
+                room.id, schemas.SyncRoomUpdate(control_mode="host_only"), self.member, self.db
+            ))
+        self.assertEqual(error.exception.status_code, 403)
+        self.assertEqual(room.control_mode, "all_members")
+
+    def test_host_transfer_updates_room_and_notifies_members(self):
+        room = self.create_room()
+        sync_room_crud.join_room(self.db, room.id, self.member.id)
+        request = schemas.TransferHostRequest(new_host_user_id=self.member.id)
+        with patch.object(room_membership_routes.sio, "emit", new_callable=AsyncMock) as emit:
+            result = asyncio.run(room_membership_routes.transfer_room_host(
+                room.id, request, self.host, self.db
+            ))
+            self.assertEqual(result["new_host_id"], self.member.id)
+            emit.assert_awaited_once_with("host_changed", {
+                "room_id": room.id, "old_host_id": self.host.id,
+                "new_host_id": self.member.id, "control_mode": "host_only",
+            }, room=f"room_{room.id}")
+        self.assertEqual(room.host_user_id, self.member.id)
 
     def test_guest_cannot_control_or_manage_room(self):
         room = self.create_room()

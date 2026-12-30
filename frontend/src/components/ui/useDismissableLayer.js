@@ -46,6 +46,7 @@ export function useDismissableLayer({ containerRef, initialFocusRef, onDismiss, 
     initialTarget?.focus()
 
     const handleKeyDown = (event) => {
+      if (event.target instanceof Element && event.target.closest('dialog[open]')) return
       if (event.key === 'Escape') {
         event.preventDefault()
         event.stopPropagation()

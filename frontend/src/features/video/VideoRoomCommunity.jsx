@@ -1,12 +1,14 @@
-import { MessageCircle, Users } from 'lucide-react'
+import { MessageCircle } from 'lucide-react'
 import { useState } from 'react'
+import RoomMembers from '../rooms/RoomMembers.jsx'
 
 
 export default function VideoRoomCommunity({ roomState, panel }) {
   const {
     buffers,
     currentItem,
-    isHost,
+    canModerate,
+    room,
     kickMember,
     localReady,
     members,
@@ -20,27 +22,18 @@ export default function VideoRoomCommunity({ roomState, panel }) {
 
   return (
     <div className="grid min-w-0 gap-4 [overflow-wrap:anywhere] lg:grid-cols-2" aria-label="房间交流区">
-      <section hidden={Boolean(panel && panel !== 'members')} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
-        <h2 className="mb-3 flex items-center gap-2 font-semibold"><Users size={18} />在线成员</h2>
-        <ul className="grid gap-2 text-sm">
-          {members.map((member) => (
-            <li key={member.user_id} className="flex flex-wrap items-center justify-between gap-2">
-              <span className={member.is_online === false ? 'text-slate-400' : ''}>{member.username}</span>
-              <span className="text-xs text-slate-500">{currentItem?.source_type === 'legacy_local' ? (localReady[member.user_id]?.ready && localReady[member.user_id]?.item_id === currentItem.id ? '本地文件已准备' : '等待选择本地文件') : buffers[member.user_id] ? '缓冲中' : member.is_online === false ? '离线' : '在线'}</span>
-              {isHost && String(member.user_id) !== String(userId) && (
-                <span className="flex basis-full justify-end gap-2 text-xs">
-                  <button type="button" onClick={() => transferHost(member.user_id)} className="text-sky-700 dark:text-sky-300">转让房主</button>
-                  <button type="button" onClick={() => kickMember(member.user_id)} className="text-rose-600">移出房间</button>
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
-      </section>
+      <RoomMembers hidden={Boolean(panel && panel !== 'members')}
+        room={room} userId={userId} members={members} canModerate={canModerate}
+        transferHost={transferHost} kickMember={kickMember}
+        statusOf={member => {
+          if (currentItem?.source_type !== 'legacy_local') return buffers[member.user_id] ? '缓冲中' : '在线'
+          const readiness = localReady[member.user_id]
+          return readiness?.ready && readiness.item_id === currentItem.id ? '本地文件已准备' : '等待选择本地文件'
+        }} />
 
-      <section hidden={Boolean(panel && panel !== 'chat')} className="flex min-h-72 flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+      <section hidden={Boolean(panel && panel !== 'chat')} className="video-room-chat flex min-h-72 flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
         <h2 className="mb-3 flex items-center gap-2 font-semibold"><MessageCircle size={18} />聊天</h2>
-        <div className="min-h-40 max-h-72 flex-1 space-y-2 overflow-y-auto" aria-live="polite">
+        <div className="video-chat-messages min-h-40 max-h-72 flex-1 space-y-2 overflow-y-auto" aria-live="polite">
           {messages.map((message) => (
             <p key={message.id} className="rounded-lg bg-slate-100 px-3 py-2 text-sm dark:bg-slate-800">
               <strong>{message.username || message.user || '成员'}：</strong>{message.message || message.text}

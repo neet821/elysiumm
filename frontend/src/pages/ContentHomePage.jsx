@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { BookOpen, ChevronDown, Library, NotebookPen, Clapperboard, Disc3, Gamepad2, MessageSquare, ArrowLeft, X } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
@@ -7,7 +7,17 @@ import remarkGfm from 'remark-gfm'
 import { useHomeNavigation, useHomeSidebar } from '../contexts/HomeSidebarContext.jsx'
 import HomeNavigation from '../components/layout/HomeNavigation.jsx'
 import { useDismissableLayer } from '../components/ui/useDismissableLayer.js'
+import { usePublicContent } from '../contexts/PublicContentContext.jsx'
 import { useMobileLayout } from '../contexts/useMobileLayout.js'
+
+const ArticleMarkdown = lazy(() => import('./ArticleMarkdown.jsx'))
+
+function ReaderContent({ markdown, html, className }) {
+  if (!markdown) return <MarkdownContent html={html} className={className} />
+  return <Suspense fallback={<MarkdownContent markdown={markdown} className={className} />}>
+    <ArticleMarkdown markdown={markdown} className={className} />
+  </Suspense>
+}
 
 const CATEGORY_LABELS = { article: '文章', essay: '随笔', photo: '照片', record: '记录' }
 const RECORD_TYPES = {
@@ -106,7 +116,7 @@ function RecordTypeIcon({ type }) {
   )
 }
 
-function ArticleCover({ src, title, onError }) {
+function ArticleCover({ src, title, onError, className = 'article-card-cover article-card-cover--centered article-card-cover--compact' }) {
   const dialog = useRef(null)
   const [ready, setReady] = useState(false)
 
@@ -128,7 +138,7 @@ function ArticleCover({ src, title, onError }) {
   }
   return (
     <>
-      <button type="button" className="article-card-cover article-card-cover--centered article-card-cover--compact"
+      <button type="button" className={className}
         aria-label={`放大配图：${title}`} disabled={!ready} onClick={enlarge}>
         <img src={src} alt={title} loading="lazy" onLoad={() => setReady(true)} onError={onError} />
       </button>
@@ -210,7 +220,7 @@ function LegacyPhotoCard({ item }) {
 
 function RecordCard({ item, expanded, onToggle }) {
   const image = item.cover
-    ? <img src={coverUrl(item)} alt={item.title} loading="lazy" />
+    ? <ArticleCover key={item.cover} src={coverUrl(item)} title={item.title} className="record-cover-button" />
     : <span className="cover-missing">暂无封面</span>
   const review = String(item.review || '').trim()
   const reviewId = `record-review-${encodeURIComponent(item.slug)}`
@@ -307,7 +317,8 @@ export function ArticleFlowHome() {
     }
     window.scrollTo(0, homeScroll.current)
   }, [viewingPhotos])
-  const [articles, setArticles] = useState(null)
+  const content = usePublicContent()
+  const [articles, setArticles] = useState(() => content.read('home:articles') || null)
   const [fullEssays, setFullEssays] = useState({})
   const [homeLabel, setHomeLabel] = useState('')
   const [articleTitleScale, setArticleTitleScale] = useState(DEFAULT_ARTICLE_TITLE_SCALE)
@@ -325,13 +336,15 @@ export function ArticleFlowHome() {
   const sidebarWasOpenRef = useRef(false)
   useEffect(() => {
     let active = true
-    let hasLoaded = false
-    const refreshArticles = async () => {
+    let hasLoaded = Boolean(content.read('home:articles'))
+    const refreshArticles = async (refresh = false) => {
       try {
-        const response = await fetch('/api/articles')
-        if (!response.ok) throw new Error('服务器没有返回文章。')
-        const data = await response.json()
-        const items = await Promise.all((data.articles || []).map(enrichArticle))
+        const items = await content.request('home:articles', async () => {
+          const response = await fetch('/api/articles')
+          if (!response.ok) throw new Error('服务器没有返回文章。')
+          const data = await response.json()
+          return Promise.all((data.articles || []).map(enrichArticle))
+        }, { refresh })
         if (!active) return
         setArticles(items)
         setError('')
@@ -341,7 +354,7 @@ export function ArticleFlowHome() {
       }
     }
     const refreshIfVisible = () => {
-      if (document.visibilityState !== 'hidden') void refreshArticles()
+      if (document.visibilityState !== 'hidden') void refreshArticles(true)
     }
 
     void refreshArticles()
@@ -354,7 +367,7 @@ export function ArticleFlowHome() {
       window.removeEventListener('focus', refreshIfVisible)
       document.removeEventListener('visibilitychange', refreshIfVisible)
     }
-  }, [])
+  }, [content])
 
   useEffect(() => {
     if (!articles) return undefined
@@ -362,19 +375,27 @@ export function ArticleFlowHome() {
     const essays = articles.filter((item) => articleType(item) === 'essay')
     Promise.all(essays.map(async (item) => {
       try {
-        const response = await fetch(`/api/articles/${encodeURIComponent(item.slug)}`)
-        return [item.slug, response.ok ? ((await response.json()).article || null) : null]
+        const path = `/api/articles/${encodeURIComponent(item.slug)}`
+        const detail = await content.request(`${path}:${item.updatedAt || item.createdAt || ''}`, async () => {
+          const response = await fetch(path)
+          if (!response.ok) throw new Error('无法读取随笔')
+          return (await response.json()).article || null
+        }, { freshness: 60000 })
+        return [item.slug, detail]
       } catch { return [item.slug, null] }
     })).then((entries) => { if (active) setFullEssays(Object.fromEntries(entries)) })
     return () => { active = false }
-  }, [articles])
+  }, [articles, content])
 
   useEffect(() => {
     if (!articles || homeLabelLoadedRef.current) return undefined
     homeLabelLoadedRef.current = true
     let active = true
-    fetch('/api/homepage')
-      .then((response) => (response.ok ? response.json() : null))
+    content.request('home:settings', async () => {
+      const response = await fetch('/api/homepage')
+      if (!response.ok) throw new Error('无法读取首页设置')
+      return response.json()
+    })
       .then((data) => {
         if (!active) return
         setHomeLabel(data?.settings?.hero_prefix || '')
@@ -382,7 +403,7 @@ export function ArticleFlowHome() {
       })
       .catch(() => {})
     return () => { active = false }
-  }, [articles])
+  }, [articles, content])
 
   useEffect(() => {
     if (!homeSidebarOpen || !homeSidebarRef.current) {
@@ -533,24 +554,26 @@ export function LegacyArticlePage() {
   const location = useLocation()
   const mobile = useMobileLayout()
   const rawSlug = location.pathname.slice('/article/'.length)
-  const [article, setArticle] = useState(null)
+  const content = usePublicContent()
+  const path = `/api/articles/${rawSlug}`
+  const [article, setArticle] = useState(() => content.read(path) || null)
   const [error, setError] = useState('')
 
   useEffect(() => {
     let active = true
-    setArticle(null)
+    setArticle(content.read(path) || null)
     setError('')
-    fetch(`/api/articles/${rawSlug}`)
-      .then((response) => { if (!response.ok) throw new Error(response.status === 404 ? '找不到这篇文章。' : '服务器没有返回文章。'); return response.json() })
-      .then((data) => {
-        if (!active) return
-        const entry = data.article || data
-        if (!entry.title && !entry.markdown && !entry.html) throw new Error('找不到这篇文章。')
-        setArticle(entry)
-      })
+    content.request(path, async () => {
+      const response = await fetch(path)
+      if (!response.ok) throw new Error(response.status === 404 ? '找不到这篇文章。' : '服务器没有返回文章。')
+      const data = await response.json()
+      const entry = data.article || data
+      if (!entry.title && !entry.markdown && !entry.html) throw new Error('找不到这篇文章。')
+      return entry
+    }, { freshness: 30000 }).then((entry) => { if (active) setArticle(entry) })
       .catch((reason) => { if (active) setError(reason.message || '暂时无法打开') })
     return () => { active = false }
-  }, [rawSlug])
+  }, [path, content])
 
   if (error) return <section className="state"><h1>暂时无法打开</h1><p>{error}</p><Link to="/">返回首页</Link></section>
   if (!article) return <section className="state" aria-busy="true"><p>正在读取文章……</p></section>
@@ -564,7 +587,7 @@ export function LegacyArticlePage() {
         <header className="reader-header">
           <h1>{article.title}</h1>
         </header>
-        <MarkdownContent
+        <ReaderContent
           markdown={article.markdown}
           html={article.html}
           className="reader-body"
@@ -636,7 +659,7 @@ function ContentDetail({ article }) {
         <h1>{article.title}</h1>
         {article.excerpt && <p>{article.excerpt}</p>}
       </header>
-      <MarkdownContent markdown={article.markdown} html={article.html} className="content-reader__body" />
+      <ReaderContent markdown={article.markdown} html={article.html} className="content-reader__body" />
     </article>
   )
 }

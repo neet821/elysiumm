@@ -1,5 +1,6 @@
 """Room membership, moderation, and member-visible activity endpoints."""
 
+from datetime import datetime
 from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -12,6 +13,7 @@ import sync_room_crud
 from database import get_db
 from dependencies import get_current_user
 from websocket_server import sio
+from realtime.common import emit_room_presence
 
 
 router = APIRouter()
@@ -62,15 +64,26 @@ def join_sync_room_by_code(
 
 
 @router.post("/api/sync-rooms/{room_id}/leave")
-def leave_sync_room(
+async def leave_sync_room(
     room_id: int,
     current_user: models.User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     """离开房间"""
+    room = sync_room_crud.get_room_by_id(db, room_id)
+    old_host_id = room.host_user_id if room else None
+    old_control_mode = room.control_mode if room else None
     success = sync_room_crud.leave_room(db, room_id, current_user.id)
     if not success:
         raise HTTPException(status_code=404, detail="当前不在这个房间中")
+    if room:
+        db.refresh(room)
+        if (old_host_id, old_control_mode) != (room.host_user_id, room.control_mode):
+            await sio.emit("host_changed", {
+                "room_id": room_id, "old_host_id": old_host_id,
+                "new_host_id": room.host_user_id, "control_mode": room.control_mode,
+            }, room=f"room_{room_id}")
+        await emit_room_presence(db, room_id)
     return {"message": "已离开房间"}
 
 
@@ -97,7 +110,7 @@ def close_sync_room(
 
 
 @router.post("/api/sync-rooms/{room_id}/transfer-host")
-def transfer_room_host(
+async def transfer_room_host(
     room_id: int,
     new_host_data: schemas.TransferHostRequest,
     current_user: models.User = Depends(get_current_user),
@@ -110,16 +123,33 @@ def transfer_room_host(
 
     if room.host_user_id != current_user.id:
         raise HTTPException(status_code=403, detail="只有房主可以转让权限")
-    if not sync_room_crud.is_room_member(
-        db, room_id, new_host_data.new_host_user_id
-    ):
-        raise HTTPException(status_code=400, detail="新房主必须是房间成员")
-    if new_host_data.new_host_user_id == current_user.id:
+    target_id = new_host_data.new_host_user_id
+    if target_id == current_user.id:
         raise HTTPException(status_code=400, detail="不能转让给自己")
 
-    room.host_user_id = new_host_data.new_host_user_id
+    online_member = db.query(models.SyncRoomMember.id).filter(
+        models.SyncRoomMember.room_id == room_id,
+        models.SyncRoomMember.user_id == target_id,
+        models.SyncRoomMember.is_online.is_(True),
+    ).exists()
+    updated = db.query(models.SyncRoom).filter(
+        models.SyncRoom.id == room_id,
+        models.SyncRoom.host_user_id == current_user.id,
+        online_member,
+    ).update({
+        models.SyncRoom.host_user_id: target_id,
+        models.SyncRoom.updated_at: datetime.utcnow(),
+    }, synchronize_session=False)
+    if updated != 1:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="房主已变更，或目标成员已离线")
     db.commit()
-    new_host = crud.get_user_by_id(db, new_host_data.new_host_user_id)
+    db.refresh(room)
+    new_host = crud.get_user_by_id(db, target_id)
+    await sio.emit("host_changed", {
+        "room_id": room_id, "old_host_id": current_user.id,
+        "new_host_id": target_id, "control_mode": room.control_mode,
+    }, room=f"room_{room_id}")
     return {
         "message": f"房主已转让给 {new_host.username}",
         "new_host_id": new_host.id,
@@ -146,6 +176,8 @@ async def kick_member(
     if kick_data.target_user_id == current_user.id:
         raise HTTPException(status_code=400, detail="不能踢自己")
 
+    if kick_data.target_user_id == room.host_user_id:
+        raise HTTPException(status_code=400, detail="不能移出房主")
     success = sync_room_crud.remove_member(db, room_id, kick_data.target_user_id)
     if not success:
         raise HTTPException(status_code=404, detail="成员不在房间中")

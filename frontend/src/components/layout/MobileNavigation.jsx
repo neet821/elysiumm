@@ -1,10 +1,11 @@
-import { Camera, Film, Headphones, LayoutDashboard, Menu, Radio, UserRound, X } from 'lucide-react'
+import { Camera, Film, Headphones, Home, LayoutDashboard, Menu, Radio, UserRound, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 
 import { useHomeNavigation, useHomeSidebar } from '../../contexts/HomeSidebarContext.jsx'
+import { useHomeLiveStatus } from '../../contexts/useHomeLiveStatus.js'
 import ThemeToggle from '../ThemeToggle.jsx'
-import { Avatar, Dialog } from '../ui/index.js'
+import { Avatar, Drawer } from '../ui/index.js'
 
 const destinations = [
   { id: 'photos', path: '/photos', label: '照片', Icon: Camera },
@@ -18,6 +19,7 @@ export default function MobileNavigation({ activeView }) {
   const { isOpen, toggle } = useHomeSidebar()
   const { user, isAdmin, isAuthenticated } = useHomeNavigation()
   const [menuOpen, setMenuOpen] = useState(false)
+  const isLive = useHomeLiveStatus()
   const onHome = location.pathname === '/'
   const avatar = user?.avatar || user?.avatar_url
   const showMenu = onHome ? isOpen : menuOpen
@@ -28,13 +30,16 @@ export default function MobileNavigation({ activeView }) {
   return (
     <>
       <nav className="mobile-site-nav" aria-label="移动站点导航">
-        <Link className="mobile-site-nav__home" to={{ pathname: '/', search: location.state?.homeSearch || '' }}
-          aria-label="首页" aria-current={activeView === 'home' ? 'page' : undefined}>
+        <Link className="mobile-site-nav__avatar" to={isAuthenticated ? '/account' : '/login'}
+          aria-label={isAuthenticated ? '个人主页' : '登录'} aria-current={location.pathname === '/account' ? 'page' : undefined}>
           {isAuthenticated ? <Avatar name={user?.username || '用户'} src={avatar && !/^(?:https?:|data:|\/)/i.test(avatar) ? `/${avatar}` : avatar} size="sm" />
             : <UserRound size={19} aria-hidden="true" />}
         </Link>
+        <Link to={{ pathname: '/', search: location.state?.homeSearch || '' }} aria-label="首页"
+          aria-current={activeView === 'home' ? 'page' : undefined}><Home size={19} aria-hidden="true" /></Link>
         {destinations.map(({ id, path, label, Icon }) => (
-          <Link key={id} to={path} aria-label={label} aria-current={activeView === id ? 'page' : undefined}
+          <Link key={id} to={path} aria-label={label} className={id === 'live' && isLive ? 'mobile-site-nav__live' : undefined}
+            title={id === 'live' && isLive ? '正在直播' : undefined} aria-current={activeView === id ? 'page' : undefined}
             state={id === 'photos' ? { homeSearch: onHome ? location.search : location.state?.homeSearch } : undefined}>
             <Icon size={19} aria-hidden="true" />
           </Link>
@@ -48,11 +53,11 @@ export default function MobileNavigation({ activeView }) {
           </button>
         </div>
       </nav>
-      <Dialog open={menuOpen} onOpenChange={setMenuOpen} title="站点菜单" className="mobile-site-menu">
+      <Drawer slideOnClose side="right" open={menuOpen} onOpenChange={setMenuOpen} title="站点菜单" className="mobile-site-menu">
         <Link to="/" state={{ openHomeFeed: true }} onClick={closeMenu}><Menu size={17} aria-hidden="true" />最近和随笔</Link>
         <Link to={isAuthenticated ? '/account' : '/login'} onClick={closeMenu}><UserRound size={17} aria-hidden="true" />{isAuthenticated ? '个人账户' : '登录'}</Link>
         {isAdmin && <Link to="/admin/radio" onClick={closeMenu}><LayoutDashboard size={17} aria-hidden="true" />管理后台</Link>}
-      </Dialog>
+      </Drawer>
     </>
   )
 }

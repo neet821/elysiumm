@@ -38,7 +38,7 @@ describe('Elysium plain service shell', () => {
       renderShell({ initialPath: '/' })
       const nav = screen.getByRole('navigation', { name: '移动站点导航' })
       expect(within(nav).getAllByRole('link').map(link => link.getAttribute('aria-label'))).toEqual([
-        '首页', '照片', '观影房', '听歌房', '直播',
+        '个人主页', '首页', '照片', '观影房', '听歌房', '直播',
       ])
       fireEvent.click(within(nav).getByRole('link', { name: '观影房' }))
       await waitFor(() => expect(within(nav).getByRole('link', { name: '观影房' })).toHaveAttribute('aria-current', 'page'))

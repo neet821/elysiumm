@@ -78,7 +78,7 @@ export default function VideoRoomPage({ isDark = false }) {
         )}
 
         <div className="video-room-content grid content-start gap-4 xl:grid-cols-[minmax(0,1fr)_22rem] xl:grid-rows-[auto_1fr]">
-          <div className="min-w-0 xl:col-start-1 xl:row-start-1">
+          <div className="video-room-stage-wrap min-w-0 xl:col-start-1 xl:row-start-1">
             <VideoStage roomState={roomState} mobile={mobile} />
           </div>
           {mobile && (
@@ -96,10 +96,10 @@ export default function VideoRoomPage({ isDark = false }) {
               ))}
             </div>
           )}
-          <div data-testid="video-room-community" hidden={mobile && panel !== 'members' && panel !== 'chat'} className="order-3 min-w-0 xl:col-start-1 xl:row-start-2">
+          <div data-testid="video-room-community" hidden={mobile && panel !== 'members' && panel !== 'chat'} className="video-community-wrap order-3 min-w-0 xl:col-start-1 xl:row-start-2">
             <VideoRoomCommunity roomState={roomState} panel={mobile ? panel || 'closed' : undefined} />
           </div>
-          <div hidden={mobile && panel !== 'queue' && panel !== 'settings'} className="order-2 min-w-0 xl:col-start-2 xl:row-start-1 xl:row-span-2">
+          <div hidden={mobile && panel !== 'queue' && panel !== 'settings'} className="video-sidebar-wrap order-2 min-w-0 xl:col-start-2 xl:row-start-1 xl:row-span-2">
             <VideoRoomSidebar roomState={roomState} panel={mobile ? panel || 'closed' : undefined} />
           </div>
         </div>

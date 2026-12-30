@@ -1,7 +1,8 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render as renderView, screen, waitFor } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../src/utils/request.js', () => ({
@@ -33,6 +34,8 @@ vi.mock('../src/contexts/AuthContext', () => ({
 import { API_ENDPOINTS } from '../src/config.js'
 import LivePage from '../src/pages/LivePage.jsx'
 import apiClient from '../src/utils/request.js'
+
+const render = view => renderView(view, { wrapper: MemoryRouter })
 
 const liveCss = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
 
