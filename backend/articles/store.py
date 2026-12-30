@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import logging
 import os
+import stat as file_mode
 from datetime import datetime, timezone
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 from urllib.parse import unquote
@@ -73,6 +75,12 @@ def _article_sort_date(item: dict[str, Any]) -> datetime:
     return datetime.min.replace(tzinfo=timezone.utc)
 
 
+@lru_cache(maxsize=256)
+def _parse_file(file: Path, revision: tuple[int, ...]):
+    """Reuse parsed notes while the filesystem revision stays the same."""
+    return _parse_note(file.read_text(encoding="utf-8"), file.stem)
+
+
 class ArticleStore:
     def __init__(self, root_dir: str | Path, media_root: str | Path | None = None, include_root_files: bool = True):
         self.article_root = Path(root_dir).expanduser().resolve()
@@ -112,9 +120,11 @@ class ArticleStore:
         if _is_template_path(relative_path):
             return None
         try:
-            source = file.read_text(encoding="utf-8")
-            data, body, parsed_title, cover, excerpt = _parse_note(source, file.stem)
-            stat = file.stat()
+            stat = file.lstat()
+            if not file_mode.S_ISREG(stat.st_mode):
+                return None
+            revision = (stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
+            data, body, parsed_title, cover, excerpt = _parse_file(file, revision)
         except (OSError, ValueError, YAMLError):
             logger.warning("跳过无法读取或解析的笔记 %s", relative_path)
             return None
@@ -173,12 +183,27 @@ class ArticleStore:
         items = [item for file in self._markdown_files() if (item := self._read_record(file)) and item["published"]]
         return sorted(items, key=_article_sort_date, reverse=True)
 
-    def get_article(self, slug: str) -> dict[str, Any]:
-        self.list_articles()
-        record = self.cache.get(slug)
-        if not record:
+    def _find_record(self, slug: str) -> dict[str, Any]:
+        # Slugs are paths relative to the article root. Match the same visible
+        # directories and case-insensitive extension as the public listing.
+        parts = slug.split("/")
+        if any(not part or part.startswith(".") for part in parts):
             raise ArticleNotFoundError()
-        return render_article(record)
+        parent = self.article_root.joinpath(*parts[:-1])
+        try:
+            if parent.resolve(strict=True) != parent:
+                raise ArticleNotFoundError()
+            for file in parent.iterdir():
+                if file.stem == parts[-1] and file.suffix.lower() == ".md":
+                    item = self._read_record(file)
+                    if item and item["published"]:
+                        return self.cache[slug]
+        except (OSError, RuntimeError, ValueError):
+            pass
+        raise ArticleNotFoundError()
+
+    def get_article(self, slug: str) -> dict[str, Any]:
+        return render_article(self._find_record(slug))
 
     def _find_by_name(self, name: str) -> Path | None:
         for directory, dirnames, filenames in os.walk(self.article_root):
@@ -188,10 +213,7 @@ class ArticleStore:
         return None
 
     def resolve_media(self, slug: str, relative_path: str) -> Path:
-        self.list_articles()
-        record = self.cache.get(slug)
-        if not record:
-            raise ArticleNotFoundError()
+        record = self._find_record(slug)
         decoded = unquote(relative_path)
         if Path(decoded).suffix.lower() == ".md":
             raise ArticleForbiddenError()
