@@ -1,4 +1,4 @@
-
+import { useEffect, useState } from 'react'
 import { ArrowLeft, LayoutDashboard, Menu, Radio, DoorOpen, UserRound, X } from 'lucide-react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 
@@ -20,6 +20,17 @@ export function Header() {
   const { isOpen: homeSidebarOpen, toggle: toggleHomeSidebar } = useHomeSidebar()
   const isHome = location.pathname === '/'
   const accountTarget = isAuthenticated ? '/account' : '/login'
+  const [homeLabel, setHomeLabel] = useState('')
+
+  useEffect(() => {
+    if (!isHome || typeof fetch !== 'function') return undefined
+    let active = true
+    fetch('/api/homepage')
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => { if (active) setHomeLabel(data?.settings?.hero_prefix || '') })
+      .catch(() => {})
+    return () => { active = false }
+  }, [isHome])
 
   return (
     <header
@@ -28,9 +39,7 @@ export function Header() {
     >
       <div className="app-header__inner">
         <div className="app-header__leading">
-          <Link className="site-logo" to="/" aria-label="返回首页">
-            <img src="/brand/face-without-mouth.svg" alt="" />
-          </Link>
+          {isHome && homeLabel && <span className="app-header__home-label">{homeLabel}</span>}
           {isHome && (
             <button
               className="app-header__sidebar-toggle"

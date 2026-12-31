@@ -382,3 +382,29 @@ html.amll-room-embed #search-area #search-stack #search-mode-tabs button {
 html.amll-room-embed #search-area #search-stack #search-mode-tabs button[aria-selected=true] { background: #ffffff29 !important; }
 html.amll-room-embed #search-box::before, html.amll-room-embed #search-box::after,
 html.amll-room-embed #search-mode-tabs button::before, html.amll-room-embed #search-mode-tabs button::after { display: none !important; }
+
+.amll-volume { display:flex; align-items:center; gap:2px; }
+.amll-volume input {
+  appearance:none;
+  width:clamp(42px, 6vw, 90px);
+  height:24px;
+  margin:0 6px 0 0;
+  background:transparent;
+  cursor:pointer;
+}
+.amll-volume input::-webkit-slider-runnable-track { height:4px; border-radius:9px; background:#ffffff70; }
+.amll-volume input::-moz-range-track { height:4px; border-radius:9px; background:#ffffff70; }
+.amll-volume input::-webkit-slider-thumb {
+  appearance:none;
+  width:12px;
+  height:12px;
+  margin-top:-4px;
+  border-radius:50%;
+  background:white;
+}
+.amll-volume input::-moz-range-thumb { width:12px; height:12px; border:0; border-radius:50%; background:white; }
+.amll-volume input:focus-visible { outline:2px solid white; outline-offset:2px; }
+@media (orientation:portrait) {
+  .amll-volume input { width:clamp(36px, 12vw, 65px); }
+  .amll-stage nav { gap:clamp(2px, 2vw, 12px); }
+}
