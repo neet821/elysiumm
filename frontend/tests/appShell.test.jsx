@@ -134,7 +134,7 @@ describe('Elysium plain service shell', () => {
     }
   })
 
-  it('removes global chrome from the article reader and provides an icon-only home link for rooms', () => {
+  it('removes global chrome from the article reader and uses the listening-room rail for home navigation', () => {
     const { unmount } = renderShell({ initialPath: '/article/hello' })
     expect(screen.queryByRole('banner')).not.toBeInTheDocument()
     expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument()
@@ -142,9 +142,10 @@ describe('Elysium plain service shell', () => {
     unmount()
     const roomView = renderShell({ initialPath: '/rooms/music/9' })
     expect(screen.queryByRole('banner')).not.toBeInTheDocument()
-    const roomHomeLink = screen.getByRole('link', { name: '返回首页' })
+    const roomHomeLink = screen.getByRole('link', { name: '首页' })
     expect(roomHomeLink).toHaveAttribute('href', '/')
-    expect(roomHomeLink).toHaveTextContent('')
+    expect(roomHomeLink).toHaveTextContent('首页')
+    expect(screen.queryByRole('link', { name: '返回首页' })).not.toBeInTheDocument()
     expect(roomHomeLink.querySelector('svg')).toBeInTheDocument()
     expect(screen.queryByText(/Elysium/i)).not.toBeInTheDocument()
     expect(screen.queryByText('© 2026')).not.toBeInTheDocument()
