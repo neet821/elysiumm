@@ -4,7 +4,6 @@ import { Moon, Sun } from 'lucide-react'
 
 export default function ThemeToggle() {
   const { dark, toggleTheme } = useHomeSidebar()
-  const Icon = dark ? Sun : Moon
   const label = dark ? '切换到浅色模式' : '切换到深色模式'
   function switchMode(event) {
     if (!document.startViewTransition ||
@@ -24,8 +23,10 @@ export default function ThemeToggle() {
     })
   }
   return (
-    <button type="button" className="theme-toggle" onClick={switchMode} aria-label={label} title={label}>
-      <Icon size={18} aria-hidden="true" />
+    <button type="button" className="theme-toggle" data-dark={dark} aria-pressed={dark} onClick={switchMode} aria-label={label} title={label}>
+      <span className="theme-toggle__thumb" aria-hidden="true" />
+      <Sun size={15} aria-hidden="true" />
+      <Moon size={15} aria-hidden="true" />
     </button>
   )
 }

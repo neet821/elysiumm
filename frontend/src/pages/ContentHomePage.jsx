@@ -1,10 +1,11 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
-import { BookOpen, ChevronDown, Library, NotebookPen, Clapperboard, Disc3, Gamepad2, MessageSquare, ArrowLeft, X } from 'lucide-react'
+import { BookOpen, ChevronDown, Library, NotebookPen, Clapperboard, Disc3, Gamepad2, MessageSquare, ArrowLeft, LayoutDashboard, X } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
-import { useHomeSidebar } from '../contexts/HomeSidebarContext.jsx'
+import { useHomeNavigation, useHomeSidebar } from '../contexts/HomeSidebarContext.jsx'
+import ThemeToggle from '../components/ThemeToggle.jsx'
 import HomeNavigation from '../components/layout/HomeNavigation.jsx'
 import { useDismissableLayer } from '../components/ui/useDismissableLayer.js'
 import { usePublicContent } from '../contexts/PublicContentContext.jsx'
@@ -379,6 +380,9 @@ function HomeFeed({ articles, enabled = true, loadError = false }) {
             <X size={19} aria-hidden="true" />
           </button>
         )}
+        {mobile && <div className="mobile-sidebar-theme">
+          <MobileSidebarTheme />
+        </div>}
         <div className="feed-tabs" role="tablist" aria-label="记录和随笔" onKeyDown={event => {
           const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End']
           if (!keys.includes(event.key)) return
@@ -419,6 +423,14 @@ function HomeFeed({ articles, enabled = true, loadError = false }) {
       </aside>
     </>
   )
+}
+
+function MobileSidebarTheme() {
+  const { isAdmin } = useHomeNavigation()
+  return <>
+    {isAdmin && <Link className="mobile-sidebar-theme__admin" to="/admin/radio"><LayoutDashboard size={19} aria-hidden="true" />管理后台</Link>}
+    <ThemeToggle />
+  </>
 }
 
 export function MobileHomeFeedOverlay() {

@@ -1,10 +1,9 @@
-import { Camera, Film, Headphones, Home, Menu, Radio, UserRound, X } from 'lucide-react'
+import { Camera, Film, Headphones, Menu, Radio, UserRound, X } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 
 import { useHomeNavigation, useHomeSidebar } from '../../contexts/HomeSidebarContext.jsx'
 import { useHomeLiveStatus } from '../../contexts/useHomeLiveStatus.js'
-import ThemeToggle from '../ThemeToggle.jsx'
 import { Avatar } from '../ui/index.js'
 
 const MobileHomeFeedOverlay = lazy(() => import('../../pages/ContentHomePage.jsx')
@@ -37,7 +36,7 @@ export default function MobileNavigation({ activeView, musicRoomTarget = '/rooms
         <div className="mobile-site-nav__inner">
           <div className="mobile-site-nav__links">
             <Link to={{ pathname: '/', search: location.state?.homeSearch || '' }} aria-label="首页"
-              aria-current={activeView === 'home' ? 'page' : undefined}><Home size={18} aria-hidden="true" /></Link>
+              aria-current={activeView === 'home' ? 'page' : undefined} className="site-logo"><img src="/brand/face-without-mouth.svg" alt="" /></Link>
             {destinations.map(({ id, path, label, Icon }) => (
               <Link key={id} to={id === 'music' ? musicRoomTarget : path} data-music-room-joined={id === 'music' && musicRoomJoined || undefined} aria-label={label} className={id === 'live' && isLive ? 'mobile-site-nav__live' : undefined}
                 title={id === 'live' && isLive ? '正在直播' : id === 'music' && musicRoomJoined ? '返回正在参与的听歌房' : undefined} aria-current={activeView === id ? 'page' : undefined}
@@ -47,7 +46,6 @@ export default function MobileNavigation({ activeView, musicRoomTarget = '/rooms
             ))}
           </div>
           <div className="mobile-site-nav__controls">
-            <ThemeToggle />
             <Link className="mobile-site-nav__avatar" to={isAuthenticated ? '/account' : '/login'}
               aria-label={isAuthenticated ? '个人主页' : '登录'} aria-current={location.pathname === '/account' ? 'page' : undefined}>
               {isAuthenticated ? <Avatar name={user?.username || '用户'} src={avatar && !/^(?:https?:|data:|\/)/i.test(avatar) ? `/${avatar}` : avatar} size="sm" />
