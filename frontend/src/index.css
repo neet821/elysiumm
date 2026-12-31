@@ -4132,13 +4132,13 @@ body::before {
     input,
     textarea,
     select
-  ):not(:where(.music-room-player *)) {
+  ):not(:where(.music-room-player *, .station-info button)) {
   border-radius: 0 !important;
   box-shadow: none !important;
   transition: none !important;
 }
 .service-shell:not(.service-shell--legacy-review):not(.app-shell--home)
-  :where(.ui-button, button:not(.home-experience__mode-switch)) {
+  :where(.ui-button, button:not(.home-experience__mode-switch)):not(:where(.station-info button)) {
   background: var(--surface-page);
   border: 1px solid var(--night-field, #777);
   color: var(--text-primary);

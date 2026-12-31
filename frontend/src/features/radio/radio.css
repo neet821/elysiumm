@@ -51,7 +51,6 @@
   display:grid; place-items:center; flex:none; width:2rem; height:2rem; min-height:0;
   background:transparent; color:var(--text-primary); padding:0; cursor:pointer;
   border:1px solid var(--border-subtle); border-radius:999px;
-  transition:background-color 160ms var(--ease-standard),border-color 160ms var(--ease-standard),color 160ms var(--ease-standard);
 }
 .station-info button:hover:not(:disabled) { background:var(--ink-wash); border-color:var(--border-strong); color:var(--ink-blue) }
 .station-info button:focus-visible { outline:2px solid var(--ink-blue); outline-offset:2px }
