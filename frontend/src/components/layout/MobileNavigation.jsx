@@ -4,7 +4,6 @@ import { Link, useLocation } from 'react-router-dom'
 
 import { useHomeNavigation, useHomeSidebar } from '../../contexts/HomeSidebarContext.jsx'
 import { useHomeLiveStatus } from '../../contexts/useHomeLiveStatus.js'
-import ThemeToggle from '../ThemeToggle.jsx'
 import { Avatar } from '../ui/index.js'
 
 const MobileHomeFeedOverlay = lazy(() => import('../../pages/ContentHomePage.jsx')
@@ -47,7 +46,6 @@ export default function MobileNavigation({ activeView, musicRoomTarget = '/rooms
             ))}
           </div>
           <div className="mobile-site-nav__controls">
-            <ThemeToggle />
             <Link className="mobile-site-nav__avatar" to={isAuthenticated ? '/account' : '/login'}
               aria-label={isAuthenticated ? '个人主页' : '登录'} aria-current={location.pathname === '/account' ? 'page' : undefined}>
               {isAuthenticated ? <Avatar name={user?.username || '用户'} src={avatar && !/^(?:https?:|data:|\/)/i.test(avatar) ? `/${avatar}` : avatar} size="sm" />

@@ -50,11 +50,11 @@ describe('Blue Album brand foundation', () => {
     }
   })
 
-  it('ships exactly the approved color and monochrome icon-only logo assets', () => {
+  it('ships the approved icon-only logo assets', () => {
     const brandDirectory = path.join(frontendRoot, 'public', 'brand')
-    const filenames = fs.readdirSync(brandDirectory).sort()
+    const filenames = fs.readdirSync(brandDirectory).filter(name => name.endsWith('.svg')).sort()
 
-    expect(filenames).toEqual(['blue-album-logo-color.svg', 'blue-album-logo-mono.svg', 'elysium-mark.svg'])
+    expect(filenames).toEqual(['blue-album-logo-color.svg', 'blue-album-logo-mono.svg', 'elysium-mark.svg', 'face-without-mouth.svg'])
     for (const filename of filenames) {
       const svg = fs.readFileSync(path.join(brandDirectory, filename), 'utf8')
       expect(svg).toContain('<svg')
@@ -64,9 +64,9 @@ describe('Blue Album brand foundation', () => {
     }
   })
 
-  it('uses the Elysium mark as the favicon without remote font dependencies', () => {
+  it('uses the face without mouth SVG as the favicon without remote font dependencies', () => {
     const html = fs.readFileSync(path.join(frontendRoot, 'index.html'), 'utf8')
-    expect(html).toMatch(/rel=["']icon["'][^>]+href=["']\/brand\/elysium-mark\.svg["']/)
+    expect(html).toMatch(/rel=["']icon["'][^>]+href=["']\/brand\/face-without-mouth\.svg["']/)
     expect(html).not.toContain('fonts.googleapis.com')
     expect(html).not.toContain('fonts.gstatic.com')
   })

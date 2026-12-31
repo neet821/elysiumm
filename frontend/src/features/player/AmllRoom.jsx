@@ -259,9 +259,14 @@ export default function AmllRoom({ membersOpen, frame, track, roomState }) {
       <button ref={searchButton} type="button" onClick={() => togglePanel('search')} aria-label="搜索点歌" aria-expanded={searchOpen}><Search /></button>
       {current && <button className="amll-toggle" type="button" aria-label="切换歌词" aria-pressed={showLyrics}
         onClick={() => setShowLyrics(value => !value)}><Captions aria-hidden="true" /></button>}
-      <button type="button" onClick={() => changeVolume(volume ? 0 : previous.current)} aria-label={volume ? '静音' : '取消静音'}>
-        {volume ? <Volume2 /> : <VolumeX />}
-      </button>
+      <div className="amll-volume">
+        <button type="button" onClick={() => changeVolume(volume ? 0 : previous.current)} aria-label={volume ? '静音' : '取消静音'}>
+          {volume ? <Volume2 /> : <VolumeX />}
+        </button>
+        <input type="range" min="0" max="1" step=".01" value={volume}
+          aria-label="音量" aria-valuetext={Math.round(volume * 100) + '%'}
+          onChange={event => changeVolume(event.currentTarget.valueAsNumber)} />
+      </div>
       <button type="button" onClick={() => togglePanel('queue')} aria-label="打开听歌房歌单"><ListMusic /></button>
     </nav>
   </main>
