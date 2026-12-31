@@ -17,7 +17,7 @@ const destinations = [
   { id: 'live', path: '/live', label: '直播', Icon: Radio },
 ]
 
-export default function MobileNavigation({ activeView }) {
+export default function MobileNavigation({ activeView, musicRoomTarget = '/rooms/music', musicRoomJoined = false }) {
   const location = useLocation()
   const { isOpen, toggle } = useHomeSidebar()
   const { user, isAuthenticated } = useHomeNavigation()
@@ -39,8 +39,8 @@ export default function MobileNavigation({ activeView }) {
             <Link to={{ pathname: '/', search: location.state?.homeSearch || '' }} aria-label="首页"
               aria-current={activeView === 'home' ? 'page' : undefined}><Home size={18} aria-hidden="true" /></Link>
             {destinations.map(({ id, path, label, Icon }) => (
-              <Link key={id} to={path} aria-label={label} className={id === 'live' && isLive ? 'mobile-site-nav__live' : undefined}
-                title={id === 'live' && isLive ? '正在直播' : undefined} aria-current={activeView === id ? 'page' : undefined}
+              <Link key={id} to={id === 'music' ? musicRoomTarget : path} data-music-room-joined={id === 'music' && musicRoomJoined || undefined} aria-label={label} className={id === 'live' && isLive ? 'mobile-site-nav__live' : undefined}
+                title={id === 'live' && isLive ? '正在直播' : id === 'music' && musicRoomJoined ? '返回正在参与的听歌房' : undefined} aria-current={activeView === id ? 'page' : undefined}
                 state={id === 'photos' ? { homeSearch: onHome ? location.search : location.state?.homeSearch } : undefined}>
                 <Icon size={18} aria-hidden="true" />
               </Link>

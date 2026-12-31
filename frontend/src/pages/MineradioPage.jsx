@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { io } from 'socket.io-client'
 import { ArrowLeft, Maximize, Minimize, Users } from 'lucide-react'
@@ -22,14 +22,26 @@ import apiClient from '../utils/request'
 const currentQueueTrack = (queue) => queue.find((item) => item.status === 'playing') || null
 const REMOTE_MEDIA_EVENT_GRACE_MS = 300
 
-export default function MineradioPage() {
+export default function MineradioPage({ sessionRoomId, visible = true, onRoomEnd, onRoomJoined } = {}) {
   const [failedRoom, setFailedRoom] = useState(null)
-  const { roomId } = useParams()
+  const params = useParams()
+  const roomId = sessionRoomId ?? params.roomId
   const [membersOpen, setMembersOpen] = useState(false)
   const roomFrame = useRef(null)
   const [fullscreen, setFullscreen] = useState(false)
   const [expanded, setExpanded] = useState(false)
   const navigate = useNavigate()
+  const sessionCallbacks = useRef(null)
+
+  useLayoutEffect(() => {
+    sessionCallbacks.current = { navigate, visible, onRoomEnd, onRoomJoined }
+  }, [navigate, visible, onRoomEnd, onRoomJoined])
+
+  const endRoom = useCallback((destination) => {
+    const session = sessionCallbacks.current
+    session.onRoomEnd?.()
+    if (session.visible) session.navigate(destination, { replace: true })
+  }, [])
 
   useEffect(() => {
     const update = () => setFullscreen(document.fullscreenElement === roomFrame.current)
@@ -311,6 +323,7 @@ export default function MineradioPage() {
           is_playing: queueResponse.data.is_playing ?? detail.data.is_playing,
           playback_version: queueResponse.data.playback_version ?? detail.data.playback_version,
         })
+        sessionCallbacks.current.onRoomJoined?.(roomId)
         setMembers(detail.data.members || [])
         setQueue(queueResponse.data.queue || [])
         setMessages((messageHistory.data || []).reverse())
@@ -322,8 +335,9 @@ export default function MineradioPage() {
           setNotice('房间状态暂时无法同步，实时连接恢复后会自动重试')
         }
       } catch (error) {
+        if (!active) return
         setNotice(error.response?.data?.detail || error.message || '听歌房无法进入')
-        navigate('/music', { replace: true })
+        endRoom('/rooms/music')
       } finally {
         if (active) setLoading(false)
       }
@@ -386,7 +400,7 @@ export default function MineradioPage() {
     socket.on('member_kicked', data => {
       if (!inThisRoom(data)) return
       setMembers(items => items.filter(member => Number(member.user_id) !== Number(data.user_id)))
-      if (Number(data.user_id) === Number(userId)) navigate('/rooms/music', { replace: true })
+      if (Number(data.user_id) === Number(userId)) endRoom('/rooms/music')
     })
     socket.on('new_message', (data) => {
       setMessages((items) => (
@@ -447,7 +461,7 @@ export default function MineradioPage() {
       socket.disconnect()
       socketRef.current = null
     }
-  }, [acceptSnapshot, loadHistory, navigate, roomId, userId])
+  }, [acceptSnapshot, loadHistory, endRoom, roomId, userId])
 
   useEffect(() => {
     const restore = () => {
@@ -468,20 +482,7 @@ export default function MineradioPage() {
     } catch {
       // Navigation is still safe if the best-effort leave request fails.
     }
-    navigate('/rooms/music')
-  }
-
-  const enterRoom = async (targetRoomId) => {
-    if (String(targetRoomId) === String(roomId)) return
-    try {
-      await apiClient.post(API_ENDPOINTS.SYNC_ROOM_JOIN(targetRoomId))
-    } catch (error) {
-      if (error.response?.status !== 400) {
-        setNotice(error.response?.data?.detail || '加入房间失败')
-        return
-      }
-    }
-    navigate(`/rooms/music/${targetRoomId}`)
+    endRoom('/rooms/music')
   }
 
   const voteForTrack = async (itemId) => {
@@ -589,11 +590,7 @@ export default function MineradioPage() {
   }
 
   const handleRoomAction = async ({ action, ...payload }) => {
-    if (action === 'home') navigate('/')
-    else if (action === 'back') await leaveRoom()
-    else if (action === 'enter') await enterRoom(payload.roomId)
-    else if (action === 'leave') await leaveRoom()
-    else if (action === 'vote') await voteForTrack(payload.itemId)
+    if (action === 'vote') await voteForTrack(payload.itemId)
     else if (action === 'like') await likeTrack(payload.itemId)
     else if (action === 'vote-skip') await voteSkip()
     else if (action === 'force-skip' && (isHost || isAdmin)) await playNext()
@@ -625,6 +622,15 @@ export default function MineradioPage() {
       setNotice('控制权限更新失败')
     }
   }
+
+  const navigationArtwork = (resolvedCurrent || current)?.artwork_url
+  useEffect(() => {
+    const shell = roomFrame.current?.closest('.app-shell--music-room')
+    if (!visible || !shell || !navigationArtwork) return
+
+    shell.style.setProperty('--room-navigation-artwork', `url(${CSS.escape(navigationArtwork)})`)
+    return () => shell.style.removeProperty('--room-navigation-artwork')
+  }, [navigationArtwork, loading, room?.id, visible])
 
   const mineradioRoomState = {
     canControl,
@@ -660,7 +666,7 @@ export default function MineradioPage() {
         <span>{room.room_name}</span>
         <button type="button" className="music-room-heading__members" onClick={() => setMembersOpen(true)}
           aria-haspopup="dialog"><Users size={16} aria-hidden="true" />成员 {members.filter(member => member.is_online !== false).length}</button>
-        <button type="button" onClick={toggleFullscreen}
+        <button type="button" className="music-room-heading__fullscreen" onClick={toggleFullscreen}
           aria-label={fullscreen || expanded ? '退出全屏' : '全屏'} aria-pressed={fullscreen || expanded}>
           {fullscreen || expanded ? <Minimize size={17} /> : <Maximize size={17} />}
         </button>

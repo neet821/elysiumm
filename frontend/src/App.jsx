@@ -9,11 +9,9 @@ function App() {
   return (
     <AuthProvider>
       <Router future={{ v7_relativeSplatPath: true, v7_startTransition: true }}>
-        <AppShell>
-          <ErrorBoundary>
-            <AppRoutes />
-          </ErrorBoundary>
-        </AppShell>
+        <ErrorBoundary>
+          <AppRoutes Layout={AppShell} />
+        </ErrorBoundary>
       </Router>
     </AuthProvider>
   );

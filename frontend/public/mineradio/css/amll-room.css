@@ -34,7 +34,7 @@ body:has(.amll-stage) #blue-room-leave { display: none !important; }
   transform: scale(1.3);
   object-fit: cover;
   z-index: -2;
-  filter: blur(8vw) saturate(1.35) brightness(.76);
+  filter: blur(8vw) saturate(1.35) brightness(.66);
   opacity: .85;
 }
 .amll-stage:not(:has(.amll-lines)) { grid-template-columns: min(33vw, 56vh); justify-content: center; }
@@ -91,15 +91,16 @@ body:has(.amll-stage) #blue-room-leave { display: none !important; }
   font-weight: 750;
 }
 .amll-lines p { display: grid; place-items: center; height: 100%; opacity: .68; }
-.amll-stage nav { position: absolute; right: 3vw; bottom: max(6px, env(safe-area-inset-bottom)); gap: 5px; }
+.amll-stage nav { position: absolute; right: 3vw; bottom: calc(6px + env(safe-area-inset-bottom)); gap: 5px; }
 .amll-stage .amll-toggle { display: none; }
 @media (orientation: portrait) {
   .amll-stage, .amll-stage:not(:has(.amll-lines)) {
     grid-template-columns: min(84vw, 53vh);
     justify-content: center;
-    padding: 54px 0 max(54px, 9vh);
+    padding: 64px 0 max(64px, 8vh);
     gap: 0;
   }
+  .amll-stage nav button { width: 44px; height: 44px; }
   .amll-stage .amll-toggle { display: grid; }
   .amll-stage nav { left: 50%; right: auto; transform: translateX(-50%); gap: 5vw; }
   .amll-meta { font-size: clamp(19px, 5.1vw, 28px); }
@@ -107,7 +108,8 @@ body:has(.amll-stage) #blue-room-leave { display: none !important; }
   .amll-stage.show-lyrics {
     grid-template-columns: 90vw;
     grid-template-rows: auto minmax(0, 1fr);
-    padding-bottom: max(60px, 10vh);
+    padding-bottom: calc(60px + env(safe-area-inset-bottom));
+    row-gap: 12px;
   }
   .show-lyrics .amll-lines { display: block; height: 100%; --amll-lp-font-size: clamp(24px, 6vw, 40px); }
   .show-lyrics .amll-deck { display: grid; grid-template-columns: min(15vw, 80px) minmax(0,1fr); gap: 12px; }
@@ -115,16 +117,16 @@ body:has(.amll-stage) #blue-room-leave { display: none !important; }
   .show-lyrics .amll-deck > :is(progress,canvas,.amll-times) { display: none; }
 }
 @media (max-height: 480px) and (orientation: landscape) {
-  .amll-stage { grid-template-columns: 32vw 1fr; padding-block: 48px 42px; }
-  .amll-cover { width: 49vh; max-width: 100%; margin: auto; }
+  .amll-stage { grid-template-columns: min(32vw, 49vh, calc(100dvh - 150px)) minmax(0, 1fr); padding-block: 50px 46px; justify-content: center; }
+  .amll-times { margin-bottom: 0; }
   .amll-stage canvas { display: none; }
   .amll-meta { margin-block: 1vh; font-size: 16px; }
-  .amll-lines { height: calc(100dvh - 94px); }
+  .amll-lines { height: calc(100dvh - 96px); }
 }
 
 .amll-lines .amll-lyric-player.dom {
   font-size: var(--room-font, var(--amll-lp-font-size));
-  line-height: var(--room-leading);
+  line-height: var(--room-leading, 1.2);
 }
 body:has(.amll-stage) {
   --amll-surface: #ffffff29;
@@ -136,13 +138,13 @@ body:has(.amll-stage) {
 body.blue-album-room-mode:has(.amll-stage[data-search-open]) #search-area,
 body:has(.amll-stage) :is(#blue-room-panel.show, .amll-settings) {
   position: fixed !important;
-  top: max(58px, 12dvh) !important;
+  top: var(--amll-top, max(58px, 12dvh)) !important;
   right: var(--amll-panel-end) !important;
   left: var(--amll-panel-start) !important;
   bottom: auto !important;
   width: auto !important;
   height: auto !important;
-  max-height: calc(100dvh - max(58px, 12dvh) - 58px) !important;
+  max-height: calc(100dvh - var(--amll-top, max(58px, 12dvh)) - 58px - env(safe-area-inset-bottom)) !important;
   margin: 0 !important;
   transform: none !important;
   box-sizing: border-box;
@@ -246,7 +248,7 @@ body:has(.amll-stage) #blue-room-panel :is(.br-section-head,.br-section-head spa
   letter-spacing: normal;
   font: 500 14px/1.45 system-ui, sans-serif;
 }
-body:has(.amll-stage) #blue-room-panel .br-room-meta { flex-wrap: wrap; }
+body:has(.amll-stage) #blue-room-panel .br-room-meta { flex-wrap: wrap; color: #ffffffce; font-size: 14px; }
 body:has(.amll-stage) #blue-room-panel :is(.br-input, select) {
   color-scheme: dark;
   color: white;
@@ -255,15 +257,24 @@ body:has(.amll-stage) #blue-room-panel :is(.br-input, select) {
   background: #ffffff24;
 }
 .amll-settings { overflow: auto; }
-.amll-settings label {
+.amll-setting { margin-top: clamp(14px, 3vh, 30px); }
+.amll-setting__heading {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  margin-top: clamp(14px, 3vh, 30px);
+  align-items: center;
+  gap: 10px;
   font-size: clamp(16px, 1.4vw, 22px);
   font-weight: 650;
 }
-.amll-settings label span + span { color: #ffffffbd; font-variant-numeric: tabular-nums; }
+.amll-setting__heading span { margin-inline-start: auto; color: #ffffffbd; font-variant-numeric: tabular-nums; }
+.amll-stage .amll-setting__heading button {
+  width: auto;
+  height: 34px;
+  padding-inline: 12px;
+  border-radius: 999px;
+  background: #ffffff12;
+  font: 600 13px system-ui, sans-serif;
+}
+.amll-stage .amll-setting__heading button:is(:hover, [aria-pressed=true]) { background: #ffffff38; }
 .amll-settings input {
   appearance: none;
   width: 100%;
@@ -295,16 +306,50 @@ body:has(.amll-stage) #blue-room-panel :is(.br-btn,.br-chat-form button) {
 body:has(.amll-stage) #blue-room-panel :is(.br-row-main strong,.br-now strong,.br-tabs button,summary) {
   font: 650 16px/1.4 system-ui, sans-serif;
 }
-body:has(.amll-stage) #blue-room-panel .br-tabs { margin-block: 10px; }
+body:has(.amll-stage) #blue-room-panel .br-tabs { margin-block: 4px; }
+body:has(.amll-stage) #blue-room-panel .br-head > div { min-width: 0; }
+body:has(.amll-stage) #blue-room-panel .br-title,
+body:has(.amll-stage) #blue-room-panel .br-now :is(strong, small) {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+body:has(.amll-stage) #blue-room-panel .br-section:has(.br-queue-action) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+body:has(.amll-stage) #blue-room-panel .br-section:has(.br-queue-action) .br-section-head { justify-content: flex-start; gap: 8px; margin: 0; }
+body:has(.amll-stage) #blue-room-panel .br-queue-action { margin: 0; }
+body:has(.amll-stage) #blue-room-panel .br-list { grid-column: 1 / -1; min-width: 0; }
+body:has(.amll-stage) #blue-room-panel .br-section:has(.br-queue-action) .br-section-head b { display: none; }
+body:has(.amll-stage) #blue-room-panel .br-chat-form input { min-width: 0; font-size: 16px; height: 40px; padding-inline: 14px; }
+body:has(.amll-stage) #blue-room-panel .br-chat-form input::placeholder { color: #ffffffbd; }
+body:has(.amll-stage) #blue-room-panel .br-chat { overflow-wrap: anywhere; }
+@media (min-height: 500px) {
+  body:has(.amll-stage) #blue-room-panel.show[data-pane=chat] { height: 100% !important; }
+  body:has(.amll-stage) #blue-room-panel[data-pane=chat] :is(.br-body, .br-pane[data-content=chat], .br-section, .br-member-chat) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    margin: 0;
+  }
+  body:has(.amll-stage) #blue-room-panel .br-member-chat .br-list { flex: none; max-height: 18dvh; overflow-y: auto; }
+  body:has(.amll-stage) #blue-room-panel .br-chat { flex: 1; min-height: 0; max-height: none; }
+  body:has(.amll-stage) #blue-room-panel .br-chat .br-empty { margin: auto; }
+}
 body:has(.amll-stage) #blue-room-panel .br-row { padding-block: 12px; }
 body:has(.amll-stage) #blue-room-panel .br-row-main small { font-size: 13px; }
 body:has(.amll-stage) #blue-room-panel :is(.br-result-cover,.br-avatar) { width: 46px; height: 46px; }
 body:has(.amll-stage[data-members-open=true], .amll-stage[data-search-open=true], #blue-room-panel.show, .amll-settings) .amll-lines { visibility: hidden; }
 body:has(.amll-stage) :is(button, input, select, summary):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 @media (orientation: portrait) {
-  body:has(.amll-stage) { --amll-panel-start: 6%; --amll-panel-end: 6%; }
+  body:has(.amll-stage) { --amll-panel-start: 6%; --amll-panel-end: 6%; --amll-top: 64px; }
   body:has(.amll-stage[data-members-open=true], .amll-stage[data-search-open=true], #blue-room-panel.show, .amll-settings) .amll-deck { visibility: hidden; }
-  body:has(.amll-stage) .amll-stage::before { background: #10191e55; }
+  body:has(.amll-stage) .amll-stage::before { background: #10191e73; }
 }
 
 html.amll-room-embed body #search-area #search-stack #search-results :is(.search-result,.mobile-runtime-search-result) {
@@ -322,6 +367,9 @@ body:has(.amll-stage) #mobile-runtime-status {
 }
 
 html.amll-room-embed #search-area #search-stack #search-mode-tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   box-shadow: none !important;
   border: none !important;
   background: transparent !important;

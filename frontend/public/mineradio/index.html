@@ -22,7 +22,7 @@
     function loadRoomStyle() {
       if (!embeddedMusicRoom) return Promise.resolve()
       return new Promise(function (resolve, reject) {
-        var link = appendBootCss('css/amll-room.css?v=8')
+        var link = appendBootCss('css/amll-room.css?v=10')
         link.onload = resolve
         link.onerror = reject
       })

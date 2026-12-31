@@ -22,13 +22,14 @@ function homeNavigationView(pathname) {
   return undefined
 }
 
-export function AppShell({ children }) {
+export function AppShell({ children, musicRoomTarget, musicRoomJoined }) {
   const location = useLocation()
   const isHome = location.pathname === '/' || location.pathname === '/photos'
   const isToolbox = location.pathname === '/tools'
   const isArticleReader = location.pathname.startsWith('/article/')
   const isReading = isArticleReader || /^\/content\/[^/]+\/[^/]+/.test(location.pathname)
   const isRoomDetail = /^\/rooms\/(watch|music)\/[^/]+/.test(location.pathname)
+  const isMusicRoom = /^\/rooms\/music\/[^/]+/.test(location.pathname)
   const isAdminRoute = location.pathname === '/admin' || location.pathname.startsWith('/admin/')
   const isAccount = location.pathname === '/account'
   const isRoom = location.pathname === '/rooms' || location.pathname.startsWith('/rooms/')
@@ -39,7 +40,7 @@ export function AppShell({ children }) {
   const isTransferDomain = isTransferHost()
   const mobile = useMobileLayout() && !isTransferDomain && !location.pathname.startsWith('/transfer/')
   const mobileNav = mobile && !isReading && !isRoomDetail
-  const hasWideNavigation = !isTransferDomain && (isHome || isRoom || isLive)
+  const hasWideNavigation = !isTransferDomain && (isHome || isRoom || isLive || (isAccount && musicRoomJoined))
   const isAuthPage = location.pathname === '/login' || location.pathname === '/register'
   const auth = useAuth()
   const showHeader = !isTransferDomain && !isAuthPage && !isHome && !isArticleReader && !isRoom && !isLive && !isAccount && !isAdminRoute
@@ -48,8 +49,8 @@ export function AppShell({ children }) {
 
   useEffect(() => {
     setHomeSidebarOpen(location.pathname === '/' && Boolean(location.state?.openHomeFeed))
-    if (mobile && !isHome) window.scrollTo(0, 0)
-  }, [location.pathname, location.state?.openHomeFeed, mobile, isHome])
+    if (isMusicRoom || (mobile && !isHome)) window.scrollTo(0, 0)
+  }, [location.pathname, location.state?.openHomeFeed, mobile, isHome, isMusicRoom])
 
   const closeHomeSidebar = useCallback(() => setHomeSidebarOpen(false), [])
 
@@ -68,12 +69,12 @@ export function AppShell({ children }) {
       <HomeNavigationContext.Provider value={auth}>
         <HomeSidebarContext.Provider value={sidebarContext}>
           <PublicContentProvider>
-            <div className={`app-background app-shell service-shell${isHome ? ' app-shell--home' : ''}${isAuthPage || isAccount ? ' app-shell--account-flow' : ''}${isToolbox ? ' app-shell--toolbox' : ''}${hasWideNavigation ? ' app-shell--wide-navigation' : ''}${mobile ? ' app-shell--mobile' : ''}${mobileNav ? ' app-shell--mobile-navigation' : ''}`}>
+            <div className={`app-background app-shell service-shell${isHome ? ' app-shell--home' : ''}${isAuthPage || isAccount ? ' app-shell--account-flow' : ''}${isToolbox ? ' app-shell--toolbox' : ''}${hasWideNavigation ? ' app-shell--wide-navigation' : ''}${isMusicRoom ? ' app-shell--music-room' : ''}${mobile ? ' app-shell--mobile' : ''}${mobileNav ? ' app-shell--mobile-navigation' : ''}`}>
               <a className="skip-link" href="#main-content">跳到主要内容</a>
-              {mobileNav && <MobileNavigation activeView={homeNavigationView(location.pathname)} />}
-              {hasWideNavigation && !mobile && <HomeNavigation label={isHome ? undefined : ''} activeView={homeNavigationView(location.pathname)} className="home-nav--global" />}
+              {mobileNav && <MobileNavigation activeView={homeNavigationView(location.pathname)} musicRoomTarget={musicRoomTarget} musicRoomJoined={musicRoomJoined} />}
+              {hasWideNavigation && !mobile && <HomeNavigation label={isHome ? undefined : ''} activeView={homeNavigationView(location.pathname)} className="home-nav--global" compact={isMusicRoom} musicRoomTarget={musicRoomTarget} musicRoomJoined={musicRoomJoined} />}
               {!mobile && header}
-              {!mobile && (isAccount || isRoom || isLive) && <Link className="route-back-button" to="/" aria-label="返回首页" title="返回首页"><ArrowLeft size={19} aria-hidden="true" /></Link>}
+              {!mobile && !isMusicRoom && (isAccount || isRoom || isLive) && <Link className="route-back-button" to="/" aria-label="返回首页" title="返回首页"><ArrowLeft size={19} aria-hidden="true" /></Link>}
               <main className="app-shell__main" id="main-content" tabIndex={-1}>
                 {children}
               </main>

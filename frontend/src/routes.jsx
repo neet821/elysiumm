@@ -1,6 +1,7 @@
-import { lazy, Suspense } from 'react'
-import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { Navigate, Route, Routes, useMatch, useLocation, useParams } from 'react-router-dom'
 
+import { useAuth } from './contexts/AuthContext.jsx'
 import ProtectedRoute from './components/ProtectedRoute'
 import { THEME } from './theme'
 import { isTransferHost } from './config.js'
@@ -45,41 +46,75 @@ function TransferTokenRoute() {
   return isTransferHost() ? <TransferPage /> : <NotFoundPage styles={LIGHT_STYLES} />
 }
 
-const AppRoutes = () => (
-  <RouteSuspense>
-    <Routes>
-      <Route path="/" element={isTransferHost() ? withAuth(<AdminFilesPage />, true) : <ArticleFlowHome />} />
-      {!isTransferHost() && <Route path="/photos" element={<ArticleFlowHome />} />}
-      <Route path="/article/*" element={<LegacyArticlePage />} />
-      <Route path="/content/*" element={<ContentHomePage />} />
-      <Route path="/login" element={withUserProps(LoginPage)} />
-      <Route path="/register" element={withUserProps(RegisterPage)} />
-      <Route path="/rooms/music" element={withAuth(<MusicLobbyPage />)} />
-      <Route path="/rooms/music/:roomId" element={withAuth(<MineradioPage />)} />
-      <Route path="/rooms/watch" element={withAuth(withUserProps(SyncRoomList))} />
-      <Route path="/rooms/watch/:id" element={withAuth(withUserProps(SyncRoomPlayer))} />
-      <Route path="/live" element={<LivePage />} />
-      <Route path="/account" element={withAuth(withUserProps(AccountPage))} />
-      <Route path="/transfer/:token" element={<TransferPage />} />
-      <Route path="/:token" element={<TransferTokenRoute />} />
+function AppRoutes({ Layout }) {
+  const requestedRoomId = useMatch('/rooms/music/:roomId')?.params.roomId
+  const { isAuthenticated, loading } = useAuth()
+  const [retainedRoomId, setRetainedRoomId] = useState(null)
+  const [joinedRoomId, setJoinedRoomId] = useState(null)
+  const activeRoomId = isAuthenticated ? retainedRoomId ?? requestedRoomId : null
+  const roomTarget = activeRoomId ? `/rooms/music/${encodeURIComponent(activeRoomId)}` : '/rooms/music'
+  const roomVisible = Boolean(requestedRoomId && requestedRoomId === activeRoomId)
 
-      <Route path="/admin/*" element={withAuth(<AdminShell />, true)}>
-        <Route index element={<Navigate replace to="radio" />} />
-        <Route path="users" element={<AdminUsersPage />} />
-        <Route path="rooms" element={<SharedRoomListRedirect />} />
-        <Route path="files" element={<AdminFilesPage />} />
-        <Route path="radio" element={<RadioAdmin />} />
-        <Route path="music" element={<MusicProvidersAdminPage />} />
-        <Route path="services" element={withUserProps(AgentConsolePage)} />
-      </Route>
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setRetainedRoomId(null)
+      setJoinedRoomId(null)
+    } else if (requestedRoomId) {
+      setRetainedRoomId(previous => previous ?? requestedRoomId)
+    }
+  }, [isAuthenticated, requestedRoomId])
 
-      <Route path="/music" element={<LegacyRoomRedirect mode="music" />} />
-      <Route path="/music/rooms/:id" element={<LegacyRoomRedirect mode="music" />} />
-      <Route path="/tools/sync-room" element={<LegacyRoomRedirect mode="watch" />} />
-      <Route path="/tools/sync-room/:id" element={<LegacyRoomRedirect mode="watch" />} />
-      <Route path="*" element={withUserProps(NotFoundPage)} />
-    </Routes>
-  </RouteSuspense>
-)
+  function clearRoom() {
+    setRetainedRoomId(null)
+    setJoinedRoomId(null)
+  }
+
+  const pages = <>
+    {activeRoomId && !loading && (
+      <div hidden={!roomVisible} className="retained-music-room">
+        <RouteSuspense>
+          <MineradioPage key={activeRoomId} sessionRoomId={activeRoomId}
+            visible={roomVisible} onRoomEnd={clearRoom} onRoomJoined={setJoinedRoomId} />
+        </RouteSuspense>
+      </div>
+    )}
+    <RouteSuspense>
+      <Routes>
+        <Route path="/" element={isTransferHost() ? withAuth(<AdminFilesPage />, true) : <ArticleFlowHome />} />
+        {!isTransferHost() && <Route path="/photos" element={<ArticleFlowHome />} />}
+        <Route path="/article/*" element={<LegacyArticlePage />} />
+        <Route path="/content/*" element={<ContentHomePage />} />
+        <Route path="/login" element={withUserProps(LoginPage)} />
+        <Route path="/register" element={withUserProps(RegisterPage)} />
+        <Route path="/rooms/music" element={withAuth(<MusicLobbyPage />)} />
+        <Route path="/rooms/music/:roomId" element={withAuth(roomVisible ? null : <Navigate replace to={roomTarget} />)} />
+        <Route path="/rooms/watch" element={withAuth(withUserProps(SyncRoomList))} />
+        <Route path="/rooms/watch/:id" element={withAuth(withUserProps(SyncRoomPlayer))} />
+        <Route path="/live" element={<LivePage />} />
+        <Route path="/account" element={withAuth(withUserProps(AccountPage))} />
+        <Route path="/transfer/:token" element={<TransferPage />} />
+        <Route path="/:token" element={<TransferTokenRoute />} />
+
+        <Route path="/admin/*" element={withAuth(<AdminShell />, true)}>
+          <Route index element={<Navigate replace to="radio" />} />
+          <Route path="users" element={<AdminUsersPage />} />
+          <Route path="rooms" element={<SharedRoomListRedirect />} />
+          <Route path="files" element={<AdminFilesPage />} />
+          <Route path="radio" element={<RadioAdmin />} />
+          <Route path="music" element={<MusicProvidersAdminPage />} />
+          <Route path="services" element={withUserProps(AgentConsolePage)} />
+        </Route>
+
+        <Route path="/music" element={<LegacyRoomRedirect mode="music" />} />
+        <Route path="/music/rooms/:id" element={<LegacyRoomRedirect mode="music" />} />
+        <Route path="/tools/sync-room" element={<LegacyRoomRedirect mode="watch" />} />
+        <Route path="/tools/sync-room/:id" element={<LegacyRoomRedirect mode="watch" />} />
+        <Route path="*" element={withUserProps(NotFoundPage)} />
+      </Routes>
+    </RouteSuspense>
+  </>
+
+  return Layout ? <Layout musicRoomTarget={roomTarget} musicRoomJoined={Boolean(activeRoomId && activeRoomId === joinedRoomId)}>{pages}</Layout> : pages
+}
 
 export default AppRoutes

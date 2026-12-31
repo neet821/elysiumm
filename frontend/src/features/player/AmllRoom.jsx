@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom'
-import { useEffect, useRef, useState } from 'react'
-import { Disc3, Ellipsis, ListMusic, MicVocal, Search, Volume2, VolumeX, X } from 'lucide-react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { Captions, Disc3, Ellipsis, ListMusic, Search, Volume2, VolumeX, X } from 'lucide-react'
 import { LyricPlayer } from '@applemusic-like-lyrics/core'
 import lyricCss from '@applemusic-like-lyrics/core/style.css?inline'
 import { normalizeLyrics } from './playerTrack.js'
@@ -34,6 +34,7 @@ function Lyrics({ track, frame }) {
     const controller = new AbortController()
     const { signal } = controller
     let player
+    let observer
     let animation
     let last
     let paused
@@ -44,7 +45,7 @@ function Lyrics({ track, frame }) {
         if (paused) player.pause()
         else player.resume()
       }
-      player.setCurrentTime(Math.round((audio?.currentTime || 0) * 1000))
+      player.setCurrentTime(Math.round((audio?.currentTime || 0) * 1000), last == null)
       player.update(last == null ? 0 : now - last)
       last = now
       animation = requestAnimationFrame(render)
@@ -61,25 +62,44 @@ function Lyrics({ track, frame }) {
       if (signal.aborted) return
       const lines = lyricLines(data, duration)
       if (!lines.length) return setStatus('暂无歌词')
-      player = new LyricPlayer()
-      host.current.appendChild(player.getElement())
-      if (frame.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        player.setEnableScale(false)
-        player.setEnableSpring(false)
-        player.setEnableBlur(false)
-      }
-      player.setAlignPosition(.39)
-      player.setLyricLines(lines, Math.round((frame.audio?.currentTime || 0) * 1000))
-      animation = requestAnimationFrame(render)
+      // AMLL virtualizes its rows. A zero-sized viewport discards their measurements.
+      // Keep the fetched lines, but only mount a renderer while the panel has a size.
+      const element = host.current
+      observer = new ResizeObserver(([{ contentRect }]) => {
+        if (signal.aborted) return
+        if (!contentRect.width || !contentRect.height) {
+          disposePlayer()
+          return
+        }
+        if (player) return
+        player = new LyricPlayer()
+        element.appendChild(player.getElement())
+        if (frame.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          player.setEnableScale(false)
+          player.setEnableSpring(false)
+          player.setEnableBlur(false)
+        }
+        player.setAlignPosition(.39)
+        player.setLyricLines(lines, Math.round((frame.audio?.currentTime || 0) * 1000))
+        animation = requestAnimationFrame(render)
+      })
+      observer.observe(element)
+    }
+    function disposePlayer() {
+      cancelAnimationFrame(animation)
+      player?.getElement().remove()
+      player?.dispose()
+      player = undefined
+      last = undefined
+      paused = undefined
     }
     load().catch(() => {
       if (!signal.aborted) setStatus('歌词暂时无法加载')
     })
     return () => {
       controller.abort()
-      cancelAnimationFrame(animation)
-      player?.getElement().remove()
-      player?.dispose()
+      observer?.disconnect()
+      disposePlayer()
     }
   }, [frame, id, version, duration, provider, lyrics, translation])
 
@@ -127,13 +147,18 @@ function AudioMeter({ frame, duration }) {
   </>
 }
 
-function Setting({ label, min, max, step, value, display, change }) {
-  return <label>
-    <span>{label}</span><span aria-hidden="true">{display}</span>
-    <input type="range" aria-label={label} min={min} max={max} step={step} value={value}
+function Setting({ label, min, max, step, value, display, change, reset, automatic }) {
+  const inputId = useId()
+  return <div className="amll-setting">
+    <div className="amll-setting__heading">
+      <label htmlFor={inputId}>{label}</label>
+      <span aria-hidden="true">{display}</span>
+      {reset && <button type="button" aria-label={label + '自动'} aria-pressed={automatic} onClick={reset}>自动</button>}
+    </div>
+    <input id={inputId} type="range" min={min} max={max} step={step} value={value}
       style={{ '--fill': ((value - min) / (max - min)) * 100 + '%' }}
       onChange={event => change(event.currentTarget.valueAsNumber)} />
-  </label>
+  </div>
 }
 
 export default function AmllRoom({ membersOpen, frame, track, roomState }) {
@@ -157,8 +182,10 @@ export default function AmllRoom({ membersOpen, frame, track, roomState }) {
     frame.document.addEventListener('keydown', close, true)
     return () => frame.document.removeEventListener('keydown', close, true)
   }, [frame, searchOpen])
-  const [fontSize, setFontSize] = useState(0)
-  const [spacing, setSpacing] = useState(1.2)
+  const [fontSize, setFontSize] = useState(null)
+  const portrait = frame.matchMedia('(orientation: portrait)').matches
+  const defaultFontSize = Math.max(24, Math.min(portrait ? 40 : 62, Math.round(frame.innerWidth * (portrait ? .06 : .031))))
+  const [spacing, setSpacing] = useState(null)
   const [coverFailed, setCoverFailed] = useState(false)
   const current = track || roomState.queue?.find(item => item.status === 'playing')
   const cover = current?.artwork_url
@@ -189,7 +216,7 @@ export default function AmllRoom({ membersOpen, frame, track, roomState }) {
   return <main className={'amll-stage' + (showLyrics && current ? ' show-lyrics' : '')}
     data-members-open={Boolean(membersOpen)}
     data-search-open={searchOpen}
-    style={{ '--room-font': fontSize ? fontSize + 'px' : undefined, '--room-leading': spacing }}
+    style={{ '--room-font': fontSize ? fontSize + 'px' : undefined, '--room-leading': spacing ?? undefined }}
     onKeyDown={event => {
       if (event.key !== 'Escape' || !settings) return
       event.preventDefault()
@@ -222,15 +249,16 @@ export default function AmllRoom({ membersOpen, frame, track, roomState }) {
         <button type="button" aria-label="完成" onClick={() => setSettings(false)}><X size={18} /></button>
       </div>
       <Setting label="音量" min={0} max={1} step={.01} value={volume} display={Math.round(volume * 100) + '%'} change={changeVolume} />
-      <Setting label="歌词字号" min={16} max={56} step={1}
-        value={fontSize || Math.round(Math.min(56, Math.max(24, frame.innerWidth * .031)))}
-        display={fontSize || '自动'} change={setFontSize} />
-      <Setting label="行距" min={1.1} max={2} step={.05} value={spacing} display={spacing + '×'} change={setSpacing} />
+      <Setting label="歌词字号" min={16} max={62} step={1}
+        value={fontSize ?? defaultFontSize} display={fontSize ?? defaultFontSize}
+        change={setFontSize} reset={() => setFontSize(null)} automatic={fontSize === null} />
+      <Setting label="行距" min={1.1} max={2} step={.05} value={spacing ?? 1.2} display={(spacing ?? 1.2) + '×'}
+        change={setSpacing} reset={() => setSpacing(null)} automatic={spacing === null} />
     </section>}
     <nav aria-label="听歌房操作">
       <button ref={searchButton} type="button" onClick={() => togglePanel('search')} aria-label="搜索点歌" aria-expanded={searchOpen}><Search /></button>
       {current && <button className="amll-toggle" type="button" aria-label="切换歌词" aria-pressed={showLyrics}
-        onClick={() => setShowLyrics(value => !value)}><MicVocal /></button>}
+        onClick={() => setShowLyrics(value => !value)}><Captions aria-hidden="true" /></button>}
       <button type="button" onClick={() => changeVolume(volume ? 0 : previous.current)} aria-label={volume ? '静音' : '取消静音'}>
         {volume ? <Volume2 /> : <VolumeX />}
       </button>
