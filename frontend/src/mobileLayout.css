@@ -47,7 +47,19 @@
     background: none;
   }
   .app-shell.service-shell .mobile-site-nav :is(a[aria-current],button[aria-expanded="true"]) { color: var(--ink-blue); }
-  .mobile-site-nav__avatar .ui-avatar { width: 1.4rem; height: 1.4rem; }
+  .mobile-site-nav__avatar .ui-avatar {
+    --mobile-avatar-size: 1.4rem;
+    inline-size: var(--mobile-avatar-size);
+    block-size: var(--mobile-avatar-size);
+    place-items: center;
+  }
+  .mobile-site-nav__avatar :is(.ui-avatar__image, .ui-avatar__fallback) {
+    box-sizing: border-box;
+    inline-size: var(--mobile-avatar-size);
+    block-size: var(--mobile-avatar-size);
+    border-radius: 50%;
+    object-fit: cover;
+  }
   .mobile-route-heading { display: flex; gap: .4rem; align-items: center; margin-inline: .65rem; }
   .mobile-route-heading > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9rem; font-weight: 600; }
   .app-shell--mobile :is(.mobile-back, .legacy-old-home .back-link) {

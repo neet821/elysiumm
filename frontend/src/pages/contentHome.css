@@ -1948,6 +1948,7 @@ html:has(.cover-lightbox[open]) { overflow: hidden; }
 @media (min-width: 1101px) {
   .app-shell--home:has(.home-layout:not([hidden])) {
     --feed-edge: clamp(12px, 1vw, 20px);
+    --home-top: clamp(.5rem, 2.5dvh, 2rem);
     --feed-width: calc(280px + var(--home-gutter) - var(--feed-edge));
     height: 100dvh;
     overflow: clip;
@@ -1962,7 +1963,7 @@ html:has(.cover-lightbox[open]) { overflow: hidden; }
   }
   .legacy-old-home--flat:has(> .home-layout:not([hidden])) {
     height: 100%;
-    padding-block: clamp(.5rem, 2.5dvh, 2rem) 1dvh;
+    padding-block: var(--home-top) 1dvh;
     padding-right: var(--feed-edge);
   }
   .legacy-old-home--flat .home-layout {
@@ -2049,7 +2050,7 @@ html:has(.cover-lightbox[open]) { overflow: hidden; }
   }
   .home-sidebar .feed-tabs {
     width: 100%;
-    margin-bottom: .55rem;
+    margin-block: calc(var(--desktop-heading-center) - var(--home-top, 0px) - 22px) .55rem;
     border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 11%, transparent);
   }
   .legacy-old-home--flat .feed-tabs button {

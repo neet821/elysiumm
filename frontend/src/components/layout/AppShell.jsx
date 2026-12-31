@@ -1,5 +1,6 @@
 import { useColorMode } from '../../contexts/useColorMode.js'
 import Header from '../Header.jsx'
+import ThemeToggle from '../ThemeToggle.jsx'
 import Footer from '../Footer.jsx'
 import { ToastProvider } from '../ui/index.js'
 import { ArrowLeft } from 'lucide-react'
@@ -73,6 +74,9 @@ export function AppShell({ children, musicRoomTarget, musicRoomJoined }) {
               <a className="skip-link" href="#main-content">跳到主要内容</a>
               {mobileNav && <MobileNavigation activeView={homeNavigationView(location.pathname)} musicRoomTarget={musicRoomTarget} musicRoomJoined={musicRoomJoined} />}
               {hasWideNavigation && !mobile && <HomeNavigation label={isHome ? undefined : ''} activeView={homeNavigationView(location.pathname)} className="home-nav--global" compact={isMusicRoom} musicRoomTarget={musicRoomTarget} musicRoomJoined={musicRoomJoined} />}
+              {hasWideNavigation && !mobile && !isMusicRoom && (
+                <div className="desktop-theme-control"><ThemeToggle /></div>
+              )}
               {!mobile && header}
               {!mobile && !isMusicRoom && (isAccount || isRoom || isLive) && <Link className="route-back-button" to="/" aria-label="返回首页" title="返回首页"><ArrowLeft size={19} aria-hidden="true" /></Link>}
               <main className="app-shell__main" id="main-content" tabIndex={-1}>

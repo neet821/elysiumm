@@ -620,6 +620,7 @@ body:has(.app-shell--music-room) {
   }
   .app-shell--music-room .home-nav--global .home-nav__profile {
     flex: 0 0 var(--music-room-heading-height);
+    min-block-size: 0;
     padding: 0;
     border: 0;
   }

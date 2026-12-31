@@ -42,12 +42,23 @@ html.dark {
 }
 .service-shell .theme-toggle:hover { background: var(--ink-wash); color: var(--ink-blue); }
 .service-shell .theme-toggle:focus-visible { outline: 2px solid var(--ink-blue); }
+.desktop-theme-control,
 .home-nav__profile { display: none; }
 @media (min-width: 1101px) {
+  .app-shell--wide-navigation { --desktop-heading-center: calc(2rem + 20px); }
+  .app-shell--home .home-nav--global .home-nav__profile { min-block-size: calc(40px + 1.25rem + 1px); }
+  .desktop-theme-control {
+    display: block;
+    position: fixed;
+    inset: calc(var(--desktop-heading-center) - 18px) .875rem auto auto;
+    z-index: 75;
+    background: var(--surface-page);
+  }
   .home-nav--global .home-nav__profile {
     display: flex;
     align-items: center;
     gap: .45rem;
+    min-block-size: calc(36px + 1.25rem + 1px);
     padding-bottom: 1.25rem;
     border-bottom: 1px solid var(--border-subtle);
   }
