@@ -1,3 +1,5 @@
+import { createPortal } from 'react-dom'
+import AmllRoom from './AmllRoom.jsx'
 import { roomCatalog } from './roomCatalog.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
@@ -202,14 +204,15 @@ class MineradioFrameAdapter {
   }
 }
 
-export default function ClassicRoom({ track, onUnavailable, onAdapterReady, onEvent, onRoomAction, roomId, roomState }) {
+export default function ClassicRoom({ membersOpen, track, onUnavailable, onAdapterReady, onEvent, onRoomAction, roomId, roomState }) {
   const frameRef = useRef(null)
   const adapterRef = useRef(null)
   const callbacksRef = useRef({ onAdapterReady, onEvent, onRoomAction })
-  const [ready, setReady] = useState(false)
+  const [frame, setFrame] = useState(null)
+  const ready = Boolean(frame)
   const [roomSyncReady, setRoomSyncReady] = useState(false)
   const src = useMemo(() => `/mineradio/index.html?blue-room=${encodeURIComponent(roomId)}`, [roomId])
-  callbacksRef.current = { onAdapterReady, onEvent, onRoomAction, onUnavailable, track }
+  callbacksRef.current = { onAdapterReady, onEvent, onRoomAction, onUnavailable }
 
   const send = (type, payload = {}) => {
     frameRef.current?.contentWindow?.postMessage({ source: ROOM_SOURCE, type, payload }, window.location.origin)
@@ -225,11 +228,12 @@ export default function ClassicRoom({ track, onUnavailable, onAdapterReady, onEv
         callbacksRef.current.onUnavailable()
       } else if (message.type === 'ready') {
         clearTimeout(timeout)
-        event.source.roomCatalog = (path, signal) => roomCatalog(path, callbacksRef.current.track, signal)
+        // Only AMLL loads room lyrics. Keep the embedded catalog for song requests.
+        event.source.roomCatalog = (path, signal) => roomCatalog(path, null, signal)
         const adapter = new MineradioFrameAdapter(send)
         adapterRef.current?.destroy()
         adapterRef.current = adapter
-        setReady(true)
+        setFrame(event.source)
         setRoomSyncReady(false)
         callbacksRef.current.onAdapterReady?.(adapter)
         adapter.clear()
@@ -260,7 +264,7 @@ export default function ClassicRoom({ track, onUnavailable, onAdapterReady, onEv
   }, [])
 
   useEffect(() => {
-    setReady(false)
+    setFrame(null)
     setRoomSyncReady(false)
     const adapter = adapterRef.current
     if (!adapter) return
@@ -284,7 +288,12 @@ export default function ClassicRoom({ track, onUnavailable, onAdapterReady, onEv
   return (
     <div className="mineradio-room-embed">
       {!ready && <p role="status">正在加载播放器…</p>}
-      <iframe data-room-sync-ready={roomSyncReady ? 'true' : 'false'} allow="autoplay; fullscreen" ref={frameRef} src={src} title="Mineradio 原版房间播放器" />
+      {frame && createPortal(
+        <AmllRoom membersOpen={membersOpen} frame={frame} track={track} roomState={roomState} />,
+        frame.document.body,
+      )}
+      <iframe data-room-sync-ready={roomSyncReady ? 'true' : 'false'} style={{ visibility: ready ? undefined : 'hidden' }}
+        allow="autoplay; fullscreen" ref={frameRef} src={src} title="AMLL 听歌房播放器" />
     </div>
   )
 }

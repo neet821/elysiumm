@@ -101,7 +101,7 @@
     z-index: 100;
     background: #0005;
   }
-  .app-shell.service-shell .home-sidebar :is(.feed-tabs button, .record-cover-button, .record-review-toggle) {
+  .app-shell.service-shell .home-sidebar :is(.feed-tabs button, .record-cover-button, .record-review-toggle, .essay-toggle) {
     border: 0;
     background: transparent;
   }
@@ -205,7 +205,6 @@
     min-height: calc(100dvh - var(--mobile-nav-height));
   }
   .app-shell--mobile-navigation:has(.live-watch-page) .live-watch-page.broadcast { padding-block-start: .9rem; }
-  .app-shell--mobile .music-room-immersive { height: max(16rem, calc(100dvh - var(--mobile-nav-height) - 44px)); }
 
   .service-shell:has(.video-room-layout) .video-room-layout { width: 100%; padding: 0 0 .8rem; }
   .video-room-layout .video-room-toolbar {

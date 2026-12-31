@@ -42,7 +42,7 @@ export default function CatalogPicker({ busy, choose }) {
     {items.map(item => <div className="station-result" key={resultKey(item)}>
       {item.artwork_url && <img src={item.artwork_url} alt="" width="42" height="42"/>}
       <div><strong>{item.title}</strong><small>{item.artist} · {item.album}</small></div>
-      <Button type="button" variant="secondary" disabled={busy} onClick={() => choose(item)}>设为每日一曲</Button>
+      <Button type="button" variant="secondary" disabled={busy} onClick={() => choose(item)}>上架</Button>
     </div>)}
     {nextOffset > 0 && nextOffset <= 1000 && (
       <Button type="button" variant="secondary" disabled={loading || busy}

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { io } from 'socket.io-client'
-import { ArrowLeft, Users } from 'lucide-react'
+import { ArrowLeft, Maximize, Minimize, Users } from 'lucide-react'
 import { Drawer } from '../components/ui/index.js'
 import RoomMembers from '../features/rooms/RoomMembers.jsx'
 
@@ -26,7 +26,44 @@ export default function MineradioPage() {
   const [failedRoom, setFailedRoom] = useState(null)
   const { roomId } = useParams()
   const [membersOpen, setMembersOpen] = useState(false)
+  const roomFrame = useRef(null)
+  const [fullscreen, setFullscreen] = useState(false)
+  const [expanded, setExpanded] = useState(false)
   const navigate = useNavigate()
+
+  useEffect(() => {
+    const update = () => setFullscreen(document.fullscreenElement === roomFrame.current)
+    document.addEventListener('fullscreenchange', update)
+    return () => document.removeEventListener('fullscreenchange', update)
+  }, [])
+
+  useEffect(() => {
+    if (!expanded) return
+    const close = event => {
+      if (event.key === 'Escape' && !event.defaultPrevented && !membersOpen) setExpanded(false)
+    }
+    const playerDocument = roomFrame.current?.querySelector('iframe')?.contentDocument
+    window.addEventListener('keydown', close)
+    playerDocument?.addEventListener('keydown', close)
+    return () => {
+      window.removeEventListener('keydown', close)
+      playerDocument?.removeEventListener('keydown', close)
+    }
+  }, [expanded, membersOpen])
+
+  async function toggleFullscreen() {
+    if (expanded) return setExpanded(false)
+    if (document.fullscreenElement === roomFrame.current) {
+      await document.exitFullscreen()
+      return
+    }
+    try {
+      if (!roomFrame.current.requestFullscreen) return setExpanded(true)
+      await roomFrame.current.requestFullscreen()
+    } catch {
+      setExpanded(true)
+    }
+  }
   const { user } = useAuth()
   const userId = user?.id
   const playerAdapterRef = useRef(null)
@@ -615,16 +652,20 @@ export default function MineradioPage() {
   }
 
   return (
-    <>
-      <div className="mobile-route-heading music-room-heading">
+    <div className="music-room-player" ref={roomFrame} data-expanded={expanded}>
+      <div className="music-room-heading">
         <button className="mobile-back" type="button" onClick={leaveRoom} aria-label="返回听歌房列表">
           <ArrowLeft size={17} aria-hidden="true" />
         </button>
         <span>{room.room_name}</span>
         <button type="button" className="music-room-heading__members" onClick={() => setMembersOpen(true)}
           aria-haspopup="dialog"><Users size={16} aria-hidden="true" />成员 {members.filter(member => member.is_online !== false).length}</button>
+        <button type="button" onClick={toggleFullscreen}
+          aria-label={fullscreen || expanded ? '退出全屏' : '全屏'} aria-pressed={fullscreen || expanded}>
+          {fullscreen || expanded ? <Minimize size={17} /> : <Maximize size={17} />}
+        </button>
       </div>
-      <Drawer open={membersOpen} onOpenChange={setMembersOpen} title="房间管理">
+      <Drawer className="music-room-members" portalTarget={roomFrame.current} closeLabel="关闭房间管理" open={membersOpen} onOpenChange={setMembersOpen} title="房间管理">
         <RoomMembers room={room} userId={userId} members={members} canModerate={isAdmin}
           transferHost={id => moderate('transfer-host', { new_host_user_id: id })}
           kickMember={id => moderate('kick', { target_user_id: id })} />
@@ -651,12 +692,13 @@ export default function MineradioPage() {
             onEvent={handlePlayerEvent}
             onRoomAction={handleRoomAction}
             roomId={roomId}
+            membersOpen={membersOpen}
             roomState={mineradioRoomState}
             track={resolvedCurrent}
           />}
         </section>
 
       </div>
-    </>
+    </div>
   )
 }

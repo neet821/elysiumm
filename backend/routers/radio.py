@@ -1,4 +1,4 @@
-"""Small shared radio state used by the site rail.
+"""Published daily track used by the site rail.
 
 The state is deliberately kept outside the database.  A radio track is a
 runtime concern and a JSON file keeps it available across API workers without
@@ -13,7 +13,6 @@ import os
 import re
 import secrets
 import tempfile
-import time
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile, status
@@ -38,7 +37,6 @@ ALLOWED_AUDIO_TYPES = {
     "audio/ogg", "audio/wav", "audio/webm", "application/ogg",
 }
 MAX_RADIO_FILE_SIZE = min(int(getattr(config, "MAX_ADMIN_FILE_SIZE", 100 * 1024 * 1024)), 200 * 1024 * 1024)
-MAX_RADIO_POSITION_SECONDS = 365 * 24 * 60 * 60
 MAX_RADIO_LYRICS_SIZE = 128 * 1024
 RADIO_FILE_NAME = re.compile(r"^[a-f0-9]{32}(?:" + "|".join(re.escape(ext) for ext in sorted(ALLOWED_AUDIO_EXTENSIONS)) + r")$")
 RADIO_KEY = re.compile(r"^[a-f0-9]{32}$")
@@ -62,10 +60,6 @@ def _state_path() -> Path:
     return _root() / "state.json"
 
 
-def _now_ms() -> int:
-    return time.time_ns() // 1_000_000
-
-
 def _read_state() -> dict:
     try:
         state = json.loads(_state_path().read_text(encoding="utf-8"))
@@ -73,14 +67,6 @@ def _read_state() -> dict:
             raise ValueError
     except (OSError, ValueError, json.JSONDecodeError):
         state = {}
-    try:
-        position = max(0.0, float(state.get("position") or 0.0))
-    except (TypeError, ValueError):
-        position = 0.0
-    try:
-        updated_at_ms = int(state.get("updated_at_ms") or _now_ms())
-    except (TypeError, ValueError):
-        updated_at_ms = _now_ms()
     return {
         "title": str(state.get("title") or ""),
         "artist": str(state.get("artist") or ""),
@@ -88,9 +74,6 @@ def _read_state() -> dict:
         "duration": float(state.get("duration") or 0),
         "artwork": str(state.get("artwork") or ""),
         "audio_url": str(state.get("audio_url") or ""),
-        "playing": bool(state.get("playing", False)),
-        "position": position,
-        "updated_at_ms": updated_at_ms,
     }
 
 
@@ -120,8 +103,6 @@ class RadioUpdate(BaseModel):
     duration: float = Field(default=0, ge=0, le=86400)
     artist: str = Field(default="", max_length=160)
     audio_url: str = Field(default="", max_length=500)
-    playing: bool = False
-    position: float = Field(default=0.0, ge=0, le=MAX_RADIO_POSITION_SECONDS)
 
     @field_validator("title", "artist", "audio_url")
     @classmethod
@@ -157,12 +138,10 @@ def update_radio(payload: RadioUpdate, _admin=Depends(get_current_admin)):
         if state["audio_url"] != current["audio_url"]:
             raise HTTPException(409, "歌曲已更换")
         state["artwork"] = current["artwork"]
-    state["updated_at_ms"] = _now_ms()
     return _public_state_from_state(_write_state(state))
 
 
 def _public_state_from_state(state: dict) -> dict:
-    now = _now_ms()
     name = Path(state["audio_url"]).name
     cover = state.get("artwork", "")
     lyrics = ""
@@ -172,7 +151,7 @@ def _public_state_from_state(state: dict) -> dict:
             cover = f"/api/radio/cover/{key}"
         if (_upload_root() / name).with_suffix(".lrc").is_file():
             lyrics = f"/api/radio/lyrics/{key}"
-    return {**state, "cover_url": cover, "lyrics_url": lyrics, "position": round(state["position"], 3), "server_now_ms": now}
+    return {**state, "cover_url": cover, "lyrics_url": lyrics}
 
 
 async def _catalog_url(db, track_id: int, version: str | None = None):
@@ -213,8 +192,7 @@ async def choose_netease(
         "title": (selected["title"] or "")[:160], "artist": (selected["artist"] or "")[:160],
         "album": (selected["album"] or "")[:160], "duration": selected["duration_seconds"] or 0,
         "artwork": catalog_repository.safe_artwork_url(selected["artwork_url"]) or "",
-        "playing": True, "position": 0, "audio_url": _netease_station_url(track_id, version),
-        "updated_at_ms": _now_ms(),
+        "audio_url": _netease_station_url(track_id, version),
     }
     return _public_state_from_state(_write_state(state))
 

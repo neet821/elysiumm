@@ -4108,7 +4108,7 @@ body::before {
     .admin-dashboard__card,
     .live-hero,
     .live-state
-  ) {
+  ):not(:where(.music-room-player *)) {
   background: var(--surface-page) !important;
   border: 1px solid var(--night-line, #c8c8c8) !important;
   border-radius: 0 !important;
@@ -4121,7 +4121,7 @@ body::before {
     [class*="shadow"],
     [class*="backdrop"],
     [class*="gradient"]
-  ) {
+  ):not(:where(.music-room-player *)) {
   border-radius: 0 !important;
   box-shadow: none !important;
 }
@@ -4132,7 +4132,7 @@ body::before {
     input,
     textarea,
     select
-  ) {
+  ):not(:where(.music-room-player *)) {
   border-radius: 0 !important;
   box-shadow: none !important;
   transition: none !important;
@@ -4174,7 +4174,7 @@ body::before {
   color: var(--text-inverse);
 }
 .service-shell:not(.service-shell--legacy-review):not(.app-shell--home)
-  :where(input, textarea, select):not(:where(.broadcast *, .broadcast-admin *)) {
+  :where(input, textarea, select):not(:where(.broadcast *, .broadcast-admin *, .music-room-player *)) {
   background: var(--surface-page) !important;
   border: 1px solid var(--night-field, #888) !important;
   color: var(--text-primary) !important;

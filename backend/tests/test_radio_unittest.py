@@ -39,18 +39,15 @@ class RadioRouterTest(unittest.TestCase):
     def authorize_admin(self):
         self.app.dependency_overrides[get_current_admin] = lambda: object()
 
-    def test_public_state_defaults_and_preserves_saved_position(self):
-        self.assertEqual(self.client.get("/api/radio").status_code, 200)
+    def test_public_state_ignores_legacy_playback_settings(self):
         initial = self.client.get("/api/radio").json()
-        self.assertEqual(initial["position"], 0.0)
-        self.authorize_admin()
-        response = self.client.put(
-            "/api/admin/radio",
-            json={"title": "夜间电台", "artist": "测试", "playing": True, "position": 90001},
-        )
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["position"], 90001.0)
-        self.assertEqual(self.client.get("/api/radio").json()["position"], 90001.0)
+        self.assertEqual(initial["audio_url"], "")
+        radio._write_state({"title": "夜间电台", "playing": True, "position": 30})
+        legacy = self.client.get("/api/radio").json()
+        self.assertEqual(legacy["title"], "夜间电台")
+        self.assertNotIn("playing", legacy)
+        self.assertNotIn("position", legacy)
+        self.assertNotIn("server_now_ms", legacy)
 
     def test_admin_mutation_requires_authentication(self):
         response = self.client.put("/api/admin/radio", json={"title": "blocked"})
@@ -75,7 +72,7 @@ class RadioRouterTest(unittest.TestCase):
         self.assertEqual(self.client.get(audio_url, headers={"Range": "bytes=500-"}).status_code, 416)
         updated = self.client.put(
             "/api/admin/radio",
-            json={"audio_url": audio_url, "position": 90_001},
+            json={"audio_url": audio_url},
         )
         self.assertEqual(updated.status_code, 200)
         self.assertEqual(updated.json()["audio_url"], audio_url)
@@ -155,8 +152,9 @@ class RadioRouterTest(unittest.TestCase):
             self.assertNotIn("https://example.org/audio", str(state))
             self.assertEqual(self.client.get("/api/radio/netease/41").status_code, 404)
             self.assertEqual(self.client.get(state["audio_url"], follow_redirects=False).status_code, 307)
-            state["position"] = 22
-            self.assertEqual(self.client.put("/api/admin/radio", json=state).json()["position"], 22)
+            self.assertEqual(self.client.put("/api/admin/radio", json={"audio_url": ""}).status_code, 200)
+            self.assertEqual(self.client.get("/api/radio").json()["audio_url"], "")
+            self.assertEqual(self.client.get(state["audio_url"]).status_code, 404)
 
     def test_station_switch_preserves_explicit_provider_recording(self):
         from types import SimpleNamespace

@@ -1,94 +1,68 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Radio as Antenna } from 'lucide-react'
-import { useRadio, positionAt } from './useRadio'
+import { useRadio } from './useRadio'
 import RecordPlayer from './RecordPlayer'
 import './radio.css'
 
-function align(audio, track) {
-  if (!audio.duration) return
-  const time = positionAt(track, audio.duration)
-  if (Math.abs(time - audio.currentTime) > .25) audio.currentTime = time
-}
-
-export default function Radio({ admin }) {
+function Station({ track, offline }) {
   const audioRef = useRef(null)
-  const [listening, setListening] = useState(false)
-  const { track, offline } = useRadio(listening)
-  const [failed, setFailed] = useState(false)
+  const [playing, setPlaying] = useState(false)
   const [position, setPosition] = useState(0)
   const [length, setLength] = useState(0)
-  const [localRevision, setLocalRevision] = useState(null)
-  const local = localRevision != null && localRevision === track?.updated_at_ms
-  const duration = length || track?.duration || 0
+  const [failed, setFailed] = useState(false)
   const { pathname } = useLocation()
-  const url = track?.audio_url
-  const live = track?.playing && url
+  const url = track.audio_url
+
   useEffect(() => {
-    const media = window.matchMedia?.('(min-width: 1101px)')
-    function handleWidth() { if (!media.matches) setListening(false) }
-    media?.addEventListener?.('change', handleWidth)
-    return () => media?.removeEventListener?.('change', handleWidth)
-  }, [])
-  useEffect(() => {
-    if (/^\/rooms\/(watch|music)\//.test(pathname) || pathname === '/live') setListening(false)
+    if (/^\/rooms\/(watch|music)\//.test(pathname) || pathname === '/live') audioRef.current?.pause()
   }, [pathname])
-  useEffect(() => {
-    setFailed(false)
-    if (!url) setListening(false)
-    setPosition(0)
-    setLength(0)
-    setLocalRevision(null)
-  }, [url])
-  useEffect(() => {
+
+  async function toggle() {
     const audio = audioRef.current
-    if (!audio) return
-    if (!listening || !live) {
-      if (!audio.paused) audio.pause()
+    if (!audio.paused) {
+      audio.pause()
       return
     }
-    let active = true
-    if (!local) align(audio, track)
-    if (audio.paused) audio.play().catch(error => {
-      if (active && error.name !== 'AbortError') {
-        setFailed(true)
-        setListening(false)
-      }
-    })
-    return () => { active = false }
-  }, [track, listening, live, local])
-  function seek(time) {
-    const audio = audioRef.current
-    setLocalRevision(track.updated_at_ms)
-    setPosition(time)
-    audio.currentTime = time
-    setListening(true)
+    if (failed) audio.load()
+    setFailed(false)
+    try {
+      await audio.play()
+    } catch (error) {
+      if (error.name !== 'AbortError') setFailed(true)
+    }
   }
 
-  if (!track) return null
-  if (!url) return admin ? <Link className="radio-empty" to="/admin/radio"><Antenna size={16}/>设置每日一曲</Link> : (
-    <section className="rail-radio" aria-label="侧栏电台">
-      <RecordPlayer track={{ title: '暂无歌曲' }} status="每日一曲" position={0} duration={0} disabled />
-    </section>
+  function seek(time) {
+    const audio = audioRef.current
+    if (!Number.isFinite(audio.duration) || !Number.isFinite(time)) return
+    audio.currentTime = Math.max(0, Math.min(time, audio.duration))
+    setPosition(audio.currentTime)
+  }
+
+  const controls = (
+    <RecordPlayer track={track} position={position} duration={length || track.duration || 0}
+      playing={playing} disabled={!url} seekDisabled={!length} seek={seek} toggle={toggle}
+      status={failed ? '加载失败，点击播放重试' : offline ? '暂时无法更新选曲' : !url ? '每日一曲' : ''} />
   )
   return (
-    <section className="rail-radio" aria-label="侧栏电台">
-      <audio ref={audioRef} src={url} loop preload={track.duration ? "none" : "metadata"}
-        onLoadedMetadata={e => {
-          setLength(e.currentTarget.duration)
-          if (local) e.currentTarget.currentTime = position
-          else align(e.currentTarget, track)
-        }}
-        onTimeUpdate={({currentTarget: a}) => setPosition(a.currentTime)}
-        onError={() => { setListening(false); setFailed(true) }} />
-      <RecordPlayer key={url} track={track} position={position} duration={duration}
-        playing={listening && live} disabled={!live} seek={seek}
-        status={failed ? '加载失败，点击重试' : offline ? '连接中断' : !live ? '已暂停' : ''}
-        toggle={() => {
-          if (failed) audioRef.current.load()
-          setFailed(false)
-          setListening(!listening)
-        }} />
+    <section className="rail-radio" aria-label="每日电台">
+      {url && <audio ref={audioRef} src={url} preload="metadata"
+        onDurationChange={({ currentTarget }) => setLength(Number.isFinite(currentTarget.duration) ? currentTarget.duration : 0)}
+        onTimeUpdate={({ currentTarget }) => setPosition(currentTarget.currentTime)}
+        onPlaying={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onEnded={() => setPlaying(false)}
+        onError={() => { setPlaying(false); setFailed(true) }} />}
+      {controls}
     </section>
   )
+}
+
+const emptyTrack = { title: '暂无歌曲' }
+
+export default function Radio({ admin }) {
+  const { track, offline } = useRadio()
+  if (!track) return null
+  if (!track.audio_url && admin) return <Link className="radio-empty" to="/admin/radio">设置每日一曲</Link>
+  return <Station key={track.audio_url || 'empty'} track={track.audio_url ? track : emptyTrack} offline={offline} />
 }

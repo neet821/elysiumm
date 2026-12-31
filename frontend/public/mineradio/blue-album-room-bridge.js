@@ -408,6 +408,21 @@
     panel.id = 'blue-room-panel';
     panel.setAttribute('aria-label', '听歌房');
      panel.innerHTML = '<div class="br-head"><div style="flex:1"><div class="br-kicker">听歌房</div><div class="br-title" id="br-title">一起听</div><div class="br-sub" id="br-sub">房间播放由成员共同决定</div></div><div class="br-head-actions"><button class="br-icon" data-action="close" title="关闭">×</button></div></div><div class="br-body" id="br-body"></div>';
+    var tabs = document.createElement('nav');
+    tabs.className = 'br-tabs';
+    tabs.setAttribute('aria-label', '房间功能');
+    tabs.innerHTML = '<button type="button" data-pane="queue" aria-pressed="true">待播</button><button type="button" data-pane="chat" aria-pressed="false">聊天</button><button type="button" data-pane="details" aria-pressed="false">房间</button>';
+    panel.dataset.pane = 'queue';
+    panel.querySelector('.br-head').after(tabs);
+    tabs.addEventListener('click', function (event) {
+      var tab = event.target.closest('button[data-pane]');
+      if (!tab) return;
+      panel.dataset.pane = tab.dataset.pane;
+      tabs.querySelectorAll('button').forEach(function (item) {
+        item.setAttribute('aria-pressed', String(item === tab));
+      });
+      panel.querySelector('.br-body').scrollTop = 0;
+    });
     panel.addEventListener('click', handlePanelClick);
     panel.addEventListener('change', handlePanelChange);
     panel.addEventListener('submit', handlePanelSubmit);
@@ -426,6 +441,10 @@
         console.warn('[Mineradio room] search mode initialization failed', error);
       }
     }
+    var neteaseTab = document.getElementById('search-mode-netease');
+    var qqTab = document.getElementById('search-mode-qq');
+    if (neteaseTab) neteaseTab.textContent = '网易云音乐';
+    if (qqTab) qqTab.textContent = 'QQ 音乐';
     renderRoomUi();
   }
 
@@ -573,9 +592,13 @@
     var historyItems = (roomState.history || []).filter(function (item) { return item && item.event_type === 'track_changed' && item.summary; });
     var historyRows = historyItems.slice(0, 12).map(function (item) { var summary = item.summary || {}; return '<button class="br-row br-history-row" data-action="readd-history" data-history-id="' + Number(item.id) + '" type="button" aria-label="重新加入《' + esc(summary.title || '未命名歌曲') + '》"><span class="br-row-main"><strong>' + esc(summary.title || '未命名歌曲') + '</strong><small>' + esc(summary.artist || '') + ' · 点击重新加入歌单</small></span><small>' + esc(item.created_at || '') + '</small></button>'; }).join('');
     var historySection = '<details class="br-history-fold"><summary>历史听歌记录<span>' + historyItems.length + ' 条</span></summary><div class="br-card br-list">' + (historyRows || '<div class="br-empty">还没有播放记录</div>') + '</div></details>';
-    var core = roomMeta + '<div class="br-section"><div class="br-section-head">当前正在播放<span>' + playbackStatus + '</span></div><div class="br-card br-now">' + cover + '<div><strong>' + esc(current ? current.title : '等待第一首歌') + '</strong><small>' + esc(current ? current.artist : '使用搜索点歌') + '</small>' + currentReason + '</div></div></div><div class="br-section"><div class="br-section-head"><b>歌单</b><span>' + waiting.length + ' 首待播</span></div>' + queueAction + '<div class="br-list">' + queueRows + '</div></div><div class="br-section"><div class="br-section-head">在线成员与聊天<span>' + members.filter(function (m) { return m.is_online; }).length + ' 人在线</span></div><div class="br-card br-member-chat"><div class="br-list">' + memberRows + '</div><div class="br-chat">' + chatRows + '</div><form class="br-chat-form" data-form="chat"><input class="br-input" name="message" maxlength="500" placeholder="说点什么…" aria-label="聊天消息"><button class="br-btn" type="submit">发送</button></form></div></div>';
+    var nowPlaying = '<div class="br-section"><div class="br-section-head">当前正在播放<span>' + playbackStatus + '</span></div><div class="br-card br-now">' + cover + '<div><strong>' + esc(current ? current.title : '等待第一首歌') + '</strong><small>' + esc(current ? current.artist : '使用搜索点歌') + '</small>' + currentReason + '</div></div></div>';
+    var queueSection = '<div class="br-section"><div class="br-section-head"><b>待播</b><span>' + waiting.length + ' 首待播</span></div>' + queueAction + '<div class="br-list">' + queueRows + '</div></div>';
+    var chatSection = '<div class="br-section"><div class="br-section-head">聊天<span>' + members.filter(function (m) { return m.is_online; }).length + ' 人在线</span></div><div class="br-card br-member-chat"><div class="br-list">' + memberRows + '</div><div class="br-chat">' + chatRows + '</div><form class="br-chat-form" data-form="chat"><input class="br-input" name="message" maxlength="500" placeholder="说点什么…" aria-label="聊天消息"><button class="br-btn" type="submit">发送</button></form></div></div>';
     var adminSection = (isHost || isAdmin) ? '<details class="br-host-fold"><summary>' + (isAdmin && !isHost ? '管理员功能' : '房主管理') + '</summary><div class="br-host-fold-body">' + (current ? '<button class="br-btn primary" data-action="force-skip">立即切歌</button>' : '<div class="br-empty">当前没有正在播放的歌曲</div>') + '<label class="br-section-head" style="margin:0">切歌门槛<select class="br-input" data-setting="music_skip_vote_percent"><option value="30" ' + (threshold === 30 ? 'selected' : '') + '>30%</option><option value="50" ' + (threshold === 50 ? 'selected' : '') + '>50%</option><option value="70" ' + (threshold === 70 ? 'selected' : '') + '>70%</option></select></label></div></details>' : '';
-    return core + adminSection + historySection;
+    return '<div class="br-pane" data-content="queue">' + nowPlaying + queueSection + historySection + '</div>' +
+      '<div class="br-pane" data-content="chat">' + chatSection + '</div>' +
+      '<div class="br-pane" data-content="details">' + roomMeta + adminSection + '</div>';
   }
 
   function handlePanelChange(event) {
@@ -646,7 +669,7 @@
       if (!roomStartupReady) {
         roomStartupReady = true;
         if (typeof window.dismissSplash === 'function') window.dismissSplash({ instant: true });
-        window.setTimeout(toggleRoomPanel, 0);
+
       }
       if (roomState.notice && roomState.notice !== lastRoomNotice && window.showToast) {
         lastRoomNotice = roomState.notice;

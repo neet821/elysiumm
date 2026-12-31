@@ -540,7 +540,7 @@
     query = text(query).trim();
     if (!query) return;
     var request = ++state.searchRequest;
-    showToast('正在搜索');
+    if (!document.documentElement.classList.contains('amll-room-embed')) showToast('正在搜索');
     apiJson('/api/search?keywords=' + encodeURIComponent(query) + '&limit=18', { timeoutMs: 9000 }).then(function (payload) {
       if (request !== state.searchRequest) return;
       renderSearchResults(Array.isArray(payload && payload.songs) ? payload.songs : (Array.isArray(payload && payload.result) ? payload.result : []));

@@ -1,10 +1,17 @@
-import { expect, it } from 'vitest'
-import { positionAt } from '../src/features/radio/useRadio'
+import { act, renderHook, waitFor } from '@testing-library/react'
+import { afterEach, expect, it, vi } from 'vitest'
+import { useRadio } from '../src/features/radio/useRadio'
 
-it('includes clock correction, loops and holds the station position when paused', () => {
-  const track = { playing: true, position: 13, offset: 1200, updated_at_ms: 5000 }
-  expect(positionAt(track, 15, 6800)).toBe(1)
-  expect(positionAt(track, undefined, 6800)).toBe(16)
-  expect(positionAt({ ...track, playing: false }, 15, 6800)).toBe(13)
-  expect(positionAt(track, 15, 100)).toBe(13)
+afterEach(() => vi.unstubAllGlobals())
+
+it('loads the published song and refreshes when the tab regains focus', async () => {
+  const fetchTrack = vi.fn()
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ audio_url: '/uploads/radio/track.wav' }) })
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ audio_url: '' }) })
+  vi.stubGlobal('fetch', fetchTrack)
+  const { result } = renderHook(() => useRadio())
+  await waitFor(() => expect(result.current.track?.audio_url).toBe('/uploads/radio/track.wav'))
+  act(() => window.dispatchEvent(new Event('focus')))
+  await waitFor(() => expect(result.current.track?.audio_url).toBe(''))
+  expect(fetchTrack).toHaveBeenCalledTimes(2)
 })

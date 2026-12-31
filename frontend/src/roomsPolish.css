@@ -153,7 +153,7 @@
   position: relative;
   height: 100%;
   overflow: hidden;
-  background: #080a0d;
+  background: #475b62;
 }
 .mineradio-room-embed > iframe { display: block; border: 0; width: 100%; height: 100%; }
 .mineradio-room-embed > p { position: absolute; inset: 45% 0 auto; text-align: center; color: #cdd5de; pointer-events: none; }
@@ -440,17 +440,89 @@
   :is(.broadcast,.broadcast-admin) .live-player__controls { gap:.4rem; padding:.2rem .5rem }
 }
 
+.music-room-player {
+  position: relative;
+  isolation: isolate;
+  color: #fff;
+  background: #475b62;
+}
+.music-room-player:is(:fullscreen, [data-expanded="true"]) {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  z-index: 120;
+}
+.music-room-player::backdrop { background: #475b62; }
 .music-room-heading {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: .5rem;
-  min-block-size: 44px;
-  padding-inline: .65rem;
-  background: var(--room-panel);
+  min-block-size: 48px;
+  padding-inline: max(10px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-right));
+  background: linear-gradient(rgb(0 0 0 / 29%), transparent);
+  font-size: .9rem;
+  font-weight: 650;
 }
+.service-shell .music-room-player .music-room-heading button,
+.service-shell .music-room-player .music-room-members button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  padding: 0 .65rem;
+  min-width: 40px;
+  min-height: 40px;
+  border: 0;
+  border-radius: 999px;
+  color: #fff;
+  background: #ffffff17;
+  cursor: pointer;
+}
+.music-room-player :is(.music-room-heading, .music-room-members) button:hover { background: #ffffff2f; }
 .music-room-heading > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.music-room-heading__members { display: flex; align-items: center; gap: .3rem; margin-inline-start: auto; white-space: nowrap; }
-.music-room-immersive { height: max(16rem, calc(100dvh - 44px)); }
+.music-room-heading__members { margin-inline-start: auto; white-space: nowrap; }
+.music-room-immersive,
+.app-shell--mobile .music-room-player .music-room-immersive { height: 100dvh; }
+.music-room-player .ui-drawer__backdrop {
+  position: absolute;
+  padding: max(58px, 12dvh) 7% 58px 48%;
+  background: transparent !important;
+}
+.music-room-player .music-room-members {
+  align-self: flex-start;
+  border: 0;
+  height: fit-content;
+  max-height: 100%;
+  max-width: none;
+  color: #fff;
+  background: transparent;
+  box-shadow: none;
+  color-scheme: dark;
+}
+.music-room-members .room-member-list {
+  background: transparent;
+  border: 0;
+  padding: 0 0 .85rem;
+}
+.music-room-members .room-member-list li { border-top: 1px solid #ffffff29; padding-top: .55rem; }
+.music-room-members .ui-overlay__header { padding: 0 0 1.2rem; border: 0; }
+.music-room-members .ui-overlay__title { color: #fff; font-size: clamp(19px, 2vw, 27px); font-weight: 700; }
+.music-room-members .ui-overlay__body { padding: 0; }
+@media (orientation: portrait) {
+  .music-room-player .ui-drawer__backdrop { padding-inline: 4%; }
+}
+.music-room-members .room-member-list :is(p, li > span) { color: #ffffffc2; }
+.music-room-members select {
+  color: inherit;
+  background: #ffffff29;
+  border: 0;
+  border-radius: 24px;
+  padding: .5rem;
+}
 .daily-song-upload summary { cursor: pointer; color: var(--ink-blue); padding-block: .55rem; }
 
 @media (min-width: 1101px) and (min-height: 630px) {

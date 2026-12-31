@@ -17,11 +17,22 @@
       var mobileUa = /Android|iPhone|iPod|Windows Phone/i.test(ua)
       return iPadUa || iPadDesktopUa || mobileUa || window.innerWidth < 740
     }
+    var embeddedMusicRoom = new URLSearchParams(location.search).has('blue-room')
+    if (embeddedMusicRoom) document.documentElement.classList.add('amll-room-embed')
+    function loadRoomStyle() {
+      if (!embeddedMusicRoom) return Promise.resolve()
+      return new Promise(function (resolve, reject) {
+        var link = appendBootCss('css/amll-room.css?v=8')
+        link.onload = resolve
+        link.onerror = reject
+      })
+    }
     function appendBootCss(href) {
       var link = document.createElement('link')
       link.rel = 'stylesheet'
       link.href = href
       document.head.appendChild(link)
+      return link
     }
     function appendBootScript(src) {
       return new Promise(function (resolve, reject) {
@@ -34,20 +45,22 @@
     }
     function loadDesktopRuntime() {
       appendBootCss('css/index.css?v=20260827-desktop-runtime-1')
-      return appendBootScript('vendor/three.r128.min.js')
+      var roomStyle = loadRoomStyle()
+      return Promise.all([roomStyle, appendBootScript('vendor/three.r128.min.js')])
         .then(function () { return appendBootScript('js/webgl-fallback.js?v=20261229-webgl-fallback-1') })
         .then(function () { return appendBootScript('vendor/music-tempo.min.js') })
         .then(function () { return appendBootScript('vendor/gsap.min.js') })
         .then(function () { return appendBootScript('js/preload-mode.js') })
-        .then(function () { return appendBootScript('js/desktop.js') })
-        .then(function () { return appendBootScript('blue-album-room-bridge.js?v=20260827-room-history-3') })
+        .then(function () { return appendBootScript('js/desktop.js?v=amll-room-3') })
+        .then(function () { return appendBootScript('blue-album-room-bridge.js?v=amll-room-2') })
     }
     function loadMobileRuntime() {
       appendBootCss('css/mobile-runtime.css?v=20260827-mobile-runtime-5')
-      return appendBootScript('js/mobile-runtime.js?v=20260827-mobile-runtime-4')
+      var roomStyle = loadRoomStyle()
+      return Promise.all([roomStyle, appendBootScript('js/mobile-runtime.js?v=20260827-mobile-runtime-5')])
         .then(function () {
-          if (new URLSearchParams(location.search).get('blue-room')) {
-            return appendBootScript('blue-album-room-bridge.js?v=20260827-room-history-3')
+          if (embeddedMusicRoom) {
+            return appendBootScript('blue-album-room-bridge.js?v=amll-room-2')
           }
           return null
         })
@@ -66,6 +79,11 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootMineradioRuntime, { once: true })
     else bootMineradioRuntime()
   </script>
+  <style>
+    .amll-room-embed :is(#splash, #login-easter-achievement, #login-easter-unlock-cinematic) {
+      display: none !important;
+    }
+  </style>
 </head>
 
 <body>

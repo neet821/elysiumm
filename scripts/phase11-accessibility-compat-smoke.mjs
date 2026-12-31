@@ -129,7 +129,8 @@ async function main() {
     await waitForUrl(appBase)
 
     const radioState = expectOk(await api(appBase, '/api/radio'), 'FastAPI public radio state')
-    assert.equal(typeof radioState.playing, 'boolean', 'Radio state must expose playback status')
+    assert.equal(typeof radioState.audio_url, 'string', 'Radio must expose the published track URL')
+    assert.equal(radioState.playing, undefined, 'Radio playback must be local to each visitor')
     const articleList = expectOk(await api(appBase, '/api/articles'), 'FastAPI Articles list')
     assert(articleList.articles.some((article) => article.title === '原生文章验收'), 'FastAPI Articles data was not published')
 

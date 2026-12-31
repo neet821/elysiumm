@@ -5,10 +5,12 @@ import { useDismissableLayer } from './useDismissableLayer.js'
 export function Drawer({
   children,
   className,
+  closeLabel = '关闭导航',
   description,
   initialFocusRef,
   onOpenChange,
   open,
+  portalTarget,
   side = 'right',
   title,
 }) {
@@ -45,13 +47,13 @@ export function Drawer({
             <h2 className="ui-overlay__title" id={titleId}>{title}</h2>
             {description && <p className="ui-overlay__description" id={descriptionId}>{description}</p>}
           </div>
-          <button className="ui-overlay__close" type="button" aria-label="关闭导航" onClick={dismiss}>
+          <button className="ui-overlay__close" type="button" aria-label={closeLabel} onClick={dismiss}>
             <span aria-hidden="true">×</span>
           </button>
         </header>
         <div className="ui-overlay__body">{children}</div>
       </aside>
     </div>,
-    document.body,
+    portalTarget || document.body,
   )
 }

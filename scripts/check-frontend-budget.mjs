@@ -19,9 +19,9 @@ const budgets = {
   initialJavaScriptBytes: 360_000,
   initialJavaScriptGzipBytes: 120_000,
   // The existing application bundle is intentionally split into many route
-  // chunks and measures about 1.92 MB; keep a small headroom while retaining
+  // chunks and measures about 1.65 MB before the lazy AMLL player; keep a small headroom while retaining
   // the guard against accidental bundle growth.
-  totalJavaScriptBytes: 2_000_000,
+  totalJavaScriptBytes: 2_060_000,
   largestJavaScriptBytes: 600_000,
   // Keep the mobile navigation and viewing-room layout inside the shared CSS cap.
   totalCssBytes: 241_000,

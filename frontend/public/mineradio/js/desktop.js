@@ -16863,6 +16863,7 @@ async function analyzeMusicTempoInWorker(buffer, token) {
 }
 
 function scheduleBeatAnalysis(songId, audioUrl, token, song) {
+  if (document.documentElement.classList.contains('amll-room-embed')) return;
   if (!songId || !audioUrl) return;
   if ((typeof isMobile2dUi === 'function' && isMobile2dUi()) ||
       (typeof isMobileFxDevice === 'function' && isMobileFxDevice())) {
@@ -17058,6 +17059,7 @@ async function fetchBeatPrefetchAudioUrl(song) {
 }
 
 function scheduleQueueBeatPrefetch(fromIdx, delayMs, state) {
+  if (document.documentElement.classList.contains('amll-room-embed')) return;
   cancelBeatPrefetchTimer();
   if (!QUEUE_BEAT_AUDIO_PREFETCH_ENABLED) return;
   if (!playQueue.length || beatPrefetchBusy || localBeatAnalysis.active) return;
@@ -17890,6 +17892,7 @@ async function analyzeAudioBeats(audioUrl, durationSec, token, options) {
 
 // js/modules/03-beat/02-podcast-dj-analysis.js
 function schedulePodcastDjAnalysis(songKey, audioUrl, token, durationSec) {
+  if (document.documentElement.classList.contains('amll-room-embed')) return;
   cancelDjBeatAnalysisTimer();
   if (!songKey || !audioUrl) return;
   djBeatAnalysisTimer = setTimeout(function waitForDjStart() {
@@ -18673,6 +18676,7 @@ function applyPodcastDjProfileFromMap(map) {
 }
 
 function smoothPodcastDjMapHandoff(songKey, map, token) {
+  if (document.documentElement.classList.contains('amll-room-embed')) return;
   if (!map) return;
   showBeatChip('DJ 锁拍完成…');
   var apply = function () {
@@ -18706,6 +18710,7 @@ function smoothPodcastDjIntroHandoff(songKey, map, token) {
 
 // js/modules/03-beat/03-local-beat-cache-modal.js
 function showBeatChip(text) {
+  if (document.documentElement.classList.contains('amll-room-embed')) return;
   if (typeof isMobile2dUi === 'function' && isMobile2dUi()) {
     hideBeatChip();
     return;
@@ -19075,6 +19080,7 @@ async function startLocalBeatAnalysis(mode) {
 
 // js/modules/03-beat/04-beat-map-runtime.js
 function smoothBeatMapHandoff(songId, map, token, song) {
+  if (document.documentElement.classList.contains('amll-room-embed')) return;
   if (!map) return;
   showBeatChip('节奏缓冲中…');
   var wait = Math.max(260, Math.min(720, 340 + (beatPulse + beatCam.punch) * 260));
@@ -32689,8 +32695,9 @@ async function playQueueAt(idx, opts) {
         cancelBeatAnalysisTimer();
         beatMapToken++;
         var bmTok = beatMapToken;
-        if (typeof isMobileFxDevice === 'function' && isMobileFxDevice()) {
-          // 移动端 2D 播放器不启动离线节奏分析，避免分析链路阻塞首屏。
+        if (document.documentElement.classList.contains('amll-room-embed') ||
+            (typeof isMobileFxDevice === 'function' && isMobileFxDevice())) {
+          // AMLL 和移动端使用音频时钟，不需要离线镜头节拍。
           cancelDjBeatAnalysisTimer();
           djBeatMapToken++;
           resetDjBeatMapState();
@@ -32812,7 +32819,7 @@ async function playQueueAt(idx, opts) {
         applyNeteaseSourceMatchMetadata(song, data);
         if (typeof updateControlTrackInfo === 'function') updateControlTrackInfo(song);
       }
-      if (!opts.startupAutoplay && !opts.qualitySwitch && data && data.sourceMatch && !song.neteaseSourceMatchNotified && typeof showSourceFallbackNotice === 'function') {
+      if (!opts.startupAutoplay && !opts.qualitySwitch && data && data.sourceMatch && data.provider !== 'room' && !song.neteaseSourceMatchNotified && typeof showSourceFallbackNotice === 'function') {
         song.neteaseSourceMatchNotified = true;
         showSourceFallbackNotice('网易云已匹配可播音源', '已在网易云内切换到同一首歌的可播版本；歌词、封面、专辑和队列仍保持原曲。');
       }
@@ -48514,6 +48521,7 @@ function playLoginEasterEggAchievementChime() {
 }
 
 function showLoginEasterEggAchievement() {
+  if (document.documentElement.classList.contains('amll-room-embed')) return;
   var toast = document.getElementById('login-easter-achievement');
   if (!toast) return;
   if (loginEasterEggState.achievementTimer) window.clearTimeout(loginEasterEggState.achievementTimer);

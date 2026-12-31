@@ -354,10 +354,10 @@
   width: 1.3rem;
 }
 .legacy-old-home--flat .essay-card--compact.is-expanded .essay-toggle-icon { transform: rotate(180deg); }
-.legacy-old-home--flat .essay-toggle:hover,
-.legacy-old-home--flat .essay-toggle:focus-visible { outline: 1px solid var(--night-line, #aaa); outline-offset: 2px; }
-.legacy-old-home--flat .essay-toggle:hover .essay-toggle-icon,
-.legacy-old-home--flat .essay-toggle:focus-visible .essay-toggle-icon { background: var(--night-soft, #f0f0f0); color: var(--text-primary); }
+.legacy-old-home--flat .essay-toggle:focus-visible { text-decoration: underline; outline: 0; }
+@media (hover: hover) {
+  .legacy-old-home--flat .essay-toggle:hover { text-decoration: underline; }
+}
 
 .legacy-old-home--flat .essay-card--compact {
   padding: 10px 0 16px;
@@ -524,6 +524,9 @@
   .home-nav--global .home-nav__action--live-active:hover,
   .home-nav--global .home-nav__action--live-active:focus-visible {
     color: var(--accent-blue);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .home-nav--global .home-nav__action--live-active svg { animation: home-live-pulse 1.5s ease-in-out infinite; }
   }
   .home-nav--global .home-nav__action--live-active.home-nav__action--active { color: var(--accent-blue); }
   .home-nav--global .home-nav__sidebar-toggle,
@@ -1834,9 +1837,9 @@ html:has(.cover-lightbox[open]) { overflow: hidden; }
 }
 @media (min-width: 1101px) {
   .app-shell--wide-navigation .home-nav--global .home-nav__identity-name {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }
 @media (min-width: 1101px) and (max-width: 1270px) {

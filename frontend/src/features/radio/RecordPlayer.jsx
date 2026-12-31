@@ -1,34 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Disc3, Pause, Play } from 'lucide-react'
-
-export function parseLrc(text) {
-  const lines = []
-  for (const row of text.split(/\r?\n/)) {
-    const tags = [...row.matchAll(/\[(\d+):(\d{2}(?:\.\d+)?)\]/g)]
-    const words = row.slice(row.lastIndexOf(']') + 1).trim()
-    for (const match of tags) lines.push({ time: Number(match[1])*60 + Number(match[2]), text: words })
-  }
-  return lines.sort((a,b) => a.time-b.time)
-}
 
 const clock = t => Math.floor(t/60) + ':' + String(Math.floor(t%60)).padStart(2,'0')
 
-export default function RecordPlayer({ track, position, duration, playing, disabled, toggle, seek, status }) {
+export default function RecordPlayer({ track, position, duration, playing, disabled, seekDisabled, toggle, seek, status }) {
   const [draft, setDraft] = useState(null)
-  const [lines, setLines] = useState([])
-  useEffect(() => {
-    setLines([])
-    if (!track.lyrics_url) return
-    const abort = new AbortController()
-    fetch(track.lyrics_url, { signal: abort.signal }).then(r => r.ok ? r.text() : '')
-      .then(text => { if (!abort.signal.aborted) setLines(parseLrc(text)) }).catch(() => {})
-    return () => abort.abort()
-  }, [track.lyrics_url])
   const time = draft ?? position
   const progress = duration ? Math.min(1, time/duration) : 0
-  const line = lines.findLast(item => item.time <= time)?.text
-  const enabled = duration > 0 && !disabled
-  const subtitle = status || (playing && line) || track.artist || track.album
+  const enabled = duration > 0 && !disabled && !seekDisabled
+  const subtitle = status || track.artist || track.album
   return <>
     <div className="station-cover">
       {track.cover_url ? <img src={track.cover_url} alt={track.album || track.title}/> : <Disc3 size={30}/>}
@@ -50,7 +30,7 @@ export default function RecordPlayer({ track, position, duration, playing, disab
       <input type="range" min="0" max={duration || 1} step=".1" disabled={!enabled}
         aria-label="收听进度" aria-valuetext={clock(time)} value={time}
         onChange={e => setDraft(e.currentTarget.valueAsNumber)}
-        onPointerDown={e => e.currentTarget.setPointerCapture(e.pointerId)}
+        onPointerDown={e => e.currentTarget.setPointerCapture?.(e.pointerId)}
         onPointerUp={e => { seek(e.currentTarget.valueAsNumber); setDraft(null) }}
         onPointerCancel={() => setDraft(null)}
         onKeyUp={e => { if (draft !== null) { seek(e.currentTarget.valueAsNumber); setDraft(null) } }}
