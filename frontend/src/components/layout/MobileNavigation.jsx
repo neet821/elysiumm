@@ -60,7 +60,7 @@ export default function MobileNavigation({ activeView }) {
           </div>
         </div>
       </nav>
-      {!onHome && requestedFeed && <Suspense fallback={null}><MobileHomeFeedOverlay /></Suspense>}
+      {!onHome && isOpen && <Suspense fallback={null}><MobileHomeFeedOverlay /></Suspense>}
     </>
   )
 }
