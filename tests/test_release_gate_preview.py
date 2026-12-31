@@ -108,7 +108,7 @@ class ReleaseGatePreviewTest(unittest.TestCase):
                 self.assertIsNone(process.poll(), "preview exited before backend startup")
             finally:
                 if process.poll() is None:
-                    process.send_signal(signal.SIGINT)
+                    process.send_signal(signal.SIGTERM)
                     try:
                         process.wait(timeout=3)
                     except subprocess.TimeoutExpired:
@@ -165,7 +165,7 @@ class ReleaseGatePreviewTest(unittest.TestCase):
                 result = process
             finally:
                 if process.poll() is None:
-                    process.send_signal(signal.SIGINT)
+                    process.send_signal(signal.SIGTERM)
                     try:
                         process.wait(timeout=3)
                     except subprocess.TimeoutExpired:
