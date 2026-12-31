@@ -47,15 +47,15 @@
 .station-info :is(strong,small) { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; line-height:1.3 }
 .station-info strong { font-size:.82rem; font-weight:600; line-height:1.35 }
 .station-info small { margin-top:.15rem; font-size:.7rem; line-height:1.4; color:var(--text-muted) }
-.app-shell .home-nav--global .station-info button {
+.station-info button {
   display:grid; place-items:center; flex:none; width:2rem; height:2rem; min-height:0;
   background:transparent; color:var(--text-primary); padding:0; cursor:pointer;
   border:1px solid var(--border-subtle); border-radius:999px;
   transition:background-color 160ms var(--ease-standard),border-color 160ms var(--ease-standard),color 160ms var(--ease-standard);
 }
-.app-shell .home-nav--global .station-info button:hover:not(:disabled) { background:var(--ink-wash); border-color:var(--border-strong); color:var(--ink-blue) }
-.app-shell .home-nav--global .station-info button:focus-visible { outline:2px solid var(--ink-blue); outline-offset:2px }
-.app-shell .home-nav--global .station-info button:disabled { opacity:.55; cursor:default }
+.station-info button:hover:not(:disabled) { background:var(--ink-wash); border-color:var(--border-strong); color:var(--ink-blue) }
+.station-info button:focus-visible { outline:2px solid var(--ink-blue); outline-offset:2px }
+.station-info button:disabled { opacity:.55; cursor:default }
 .station-info button svg.lucide-play { margin-left:2px }
 .station-wave { position:relative; display:flex; align-items:center; gap:2px; height:clamp(24px,2.1vw,34px); margin:0; min-width:0; color:var(--text-muted) }
 .station-wave i { flex:1; min-width:1px; height:100%; opacity:.55; position:relative }
