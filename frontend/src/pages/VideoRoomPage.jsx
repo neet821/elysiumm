@@ -1,5 +1,5 @@
 import { usePageTitle } from '../components/layout/PageTitle.jsx'
-import { Copy, ListVideo, LogOut, MessageCircle, RefreshCw, Settings, Users } from 'lucide-react'
+import { ArrowLeft, Copy, ListVideo, LogOut, MessageCircle, RefreshCw, Settings, Users } from 'lucide-react'
 import { useState } from 'react'
 import { useMobileLayout } from '../contexts/useMobileLayout.js'
 import { useParams, useNavigate } from 'react-router-dom'
@@ -50,15 +50,21 @@ export default function VideoRoomPage({ isDark = false }) {
   return (
     <section className={`video-room-page ${isDark ? 'bg-slate-950 text-slate-100' : 'bg-slate-100 text-slate-900'} min-h-screen`}>
       <div className="video-room-layout mx-auto max-w-[1600px] p-4">
-        <header className="video-room-header">
-          <h1>{room.room_name}</h1>
-          <div role="toolbar" aria-label="观影房工具栏" className="video-room-toolbar">
+        <header className="video-room-toolbar">
+          <div className="video-room-toolbar__leading">
+            <button type="button" onClick={leave} aria-label="退出房间" title="退出房间">
+              {mobile ? <ArrowLeft size={19} /> : <LogOut size={19} />}
+            </button>
+            <h1 title={room.room_name}>{room.room_name}</h1>
+            <button type="button" aria-label="复制分享链接" title="复制分享链接" onClick={copyShareLink}>
+              <Copy size={17} /><span className="video-share-label">复制分享链接</span>
+            </button>
             {!mobile && <span className="video-room-permission">{room.control_mode === 'host_only' ? '房主控制' : '全员控制'}</span>}
+          </div>
+          <div className="video-room-toolbar__status" role="group" aria-label="观影房同步状态">
             {!mobile && <span className="video-room-online"><Users size={16} />{online}</span>}
             <span role="status" className="video-sync-state">{STATUS_LABELS[syncStatus] || STATUS_LABELS.connecting}</span>
-            <button type="button" aria-label="复制分享链接" title="复制分享链接" onClick={copyShareLink}><Copy size={18} /></button>
             <button type="button" onClick={resync} aria-label="重新同步" title="重新同步"><RefreshCw size={19} /></button>
-            <button type="button" onClick={leave} aria-label="退出房间" title="退出房间"><LogOut size={19} /></button>
           </div>
         </header>
 

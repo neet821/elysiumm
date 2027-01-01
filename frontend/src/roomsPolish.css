@@ -90,16 +90,7 @@
   box-sizing: border-box;
   max-width: none;
   width: var(--room-width);
-  padding-block: clamp(4.5rem, 8vh, 6rem) 2rem;
-}
-.video-room-layout > [role="toolbar"] {
-  background: var(--room-panel);
-  border-color: var(--room-line);
-  border-radius: .5rem;
-}
-.video-room-layout > [role="toolbar"] .rounded-full {
-  background: var(--room-panel-soft);
-  color: var(--room-muted);
+  padding-block: .6rem 1rem;
 }
 .video-room-layout .video-stage,
 .video-room-layout .video-sidebar,
@@ -467,6 +458,36 @@ body:has(.app-shell--music-room) {
   z-index: 120;
 }
 .music-room-player::backdrop { background: #475b62; }
+.music-room-heading {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  min-height: 48px;
+  padding-inline: max(10px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-right));
+  background: linear-gradient(rgb(0 0 0 / 29%), transparent);
+  font-size: .9rem;
+}
+.music-room-heading > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.music-room-heading__fullscreen { margin-inline-start: auto; }
+.service-shell .music-room-player .music-room-heading button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: white;
+  background: #ffffff17;
+  cursor: pointer;
+}
+.music-room-heading button:hover { background: #ffffff2f; }
+.music-room-player:is(:fullscreen, [data-expanded="true"]) .music-room-heading > :not(.music-room-heading__fullscreen) {
+  display: none;
+}
 .service-shell .music-room-player .music-room-members button {
   display: inline-flex;
   align-items: center;
@@ -531,7 +552,6 @@ body:has(.app-shell--music-room) {
     display: flex;
     flex-direction: column;
   }
-  .video-room-layout .video-room-toolbar { flex: none; min-height: 3rem; padding-block: .25rem; margin-block-end: .45rem; }
   .video-room-content {
     flex: 1;
     min-height: 0;
@@ -633,41 +653,69 @@ body:has(.app-shell--music-room) {
 
 .retained-music-room[hidden] { display: none; }
 
-.video-room-header { display: grid; gap: .15rem; padding: .15rem .65rem .35rem; }
-.video-room-header h1 {
-  margin: 0;
-  min-width: 0;
-  overflow-wrap: anywhere;
-  font-size: clamp(1rem, 2vw, 1.3rem);
-  font-weight: 650;
-}
-.video-room-header .video-room-toolbar {
+.video-room-toolbar,
+.video-room-toolbar__leading,
+.video-room-toolbar__status {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: .25rem .5rem;
-  min-height: 0;
-  margin: 0;
-  padding: 0;
-  color: var(--text-secondary);
-  font-size: .75rem;
+  gap: .55rem;
 }
+.video-room-toolbar {
+  flex: none;
+  justify-content: space-between;
+  min-height: 3rem;
+  margin-bottom: .55rem;
+  padding: .25rem .55rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: .75rem;
+  background: var(--room-panel);
+  color: var(--room-muted);
+  font-size: .8rem;
+}
+.video-room-toolbar__leading { min-width: 0; }
+.video-room-toolbar__status { flex: none; }
+.video-room-toolbar h1 {
+  min-width: 0;
+  overflow: hidden;
+  margin: 0;
+  color: var(--text-primary);
+  font-size: clamp(.94rem, 1.6vw, 1.15rem);
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.video-room-toolbar :is(.video-sync-state, .video-room-permission) { white-space: nowrap; }
 .video-room-toolbar .video-room-online { display: inline-flex; align-items: center; gap: .25rem; }
-.video-room-toolbar .video-sync-state { margin-inline-end: auto; }
 .service-shell .video-room-toolbar button,
 .service-shell .video-controls :is(.video-options-toggle, button:first-child, button:last-child) {
   display: inline-grid;
   place-items: center;
+  flex: none;
   width: 36px;
   min-width: 36px;
   height: 36px;
   min-height: 36px;
   padding: 0;
   border: 0;
-  border-radius: 50% !important;
+  border-radius: 50%;
 }
-.service-shell .video-room-toolbar button { color: var(--text-primary); background: var(--ink-wash); }
-.service-shell .video-room-toolbar button:hover { color: var(--ink-blue); }
+.service-shell .video-room-toolbar button { color: var(--text-primary); background: transparent; }
+.service-shell .video-room-toolbar button:hover { color: var(--ink-blue); background: var(--ink-wash); }
+.service-shell .video-room-toolbar button:has(.video-share-label) {
+  display: inline-flex;
+  gap: .35rem;
+  width: auto;
+  padding-inline: .55rem;
+  border-radius: 1rem;
+}
+.video-room-page .video-sidebar > section { border-radius: .75rem; }
+@media (max-width: 900px), (max-width: 1100px) and (pointer: coarse) {
+  .video-room-toolbar { gap: .2rem; margin: 0 .25rem .35rem; padding-inline: .25rem; }
+  .video-room-toolbar :is(.video-room-toolbar__leading, .video-room-toolbar__status) { gap: .2rem; }
+  .video-room-toolbar .video-share-label { display: none; }
+  .video-room-toolbar .video-sync-state { max-width: 7em; overflow: hidden; text-overflow: ellipsis; }
+  .service-shell .video-room-toolbar button:has(.video-share-label) { padding: 0; justify-content: center; border-radius: 50%; }
+}
 @media (max-width: 900px), (max-width: 1100px) and (pointer: coarse) {
   .service-shell .video-room-actions button {
     min-height: 38px;

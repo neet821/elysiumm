@@ -1,3 +1,4 @@
+import { ArrowLeft, Maximize, Minimize } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { io } from 'socket.io-client'
@@ -661,6 +662,16 @@ export default function MineradioPage({ sessionRoomId, visible = true, onRoomEnd
 
   return (
     <div className="music-room-player" ref={roomFrame} data-expanded={expanded}>
+      <div className="music-room-heading">
+        <button className="music-room-heading__exit" type="button" onClick={leaveRoom} aria-label="返回听歌房列表">
+          <ArrowLeft size={19} aria-hidden="true" />
+        </button>
+        <span>{room.room_name}</span>
+        <button type="button" className="music-room-heading__fullscreen" onClick={toggleFullscreen}
+          aria-label={fullscreen || expanded ? '退出全屏' : '全屏'} aria-pressed={fullscreen || expanded}>
+          {fullscreen || expanded ? <Minimize size={19} /> : <Maximize size={19} />}
+        </button>
+      </div>
       <Drawer className="music-room-members" portalTarget={roomFrame.current} closeLabel="关闭房间管理" open={membersOpen} onOpenChange={setMembersOpen} title="房间管理">
         <RoomMembers room={room} userId={userId} members={members} canModerate={isAdmin}
           transferHost={id => moderate('transfer-host', { new_host_user_id: id })}
@@ -690,9 +701,6 @@ export default function MineradioPage({ sessionRoomId, visible = true, onRoomEnd
             roomId={roomId}
             membersOpen={membersOpen}
             onOpenMembers={() => setMembersOpen(true)}
-            onToggleFullscreen={toggleFullscreen}
-            fullscreen={fullscreen || expanded}
-            onLeave={leaveRoom}
             roomState={mineradioRoomState}
             track={resolvedCurrent}
           />}

@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom'
 import { useEffect, useId, useRef, useState } from 'react'
-import { Captions, Disc3, Ellipsis, ListMusic, LogOut, Maximize, Minimize, Search, Users, Volume2, VolumeX, X } from 'lucide-react'
+import { Captions, Disc3, Ellipsis, ListMusic, Search, Users, Volume2, VolumeX, X } from 'lucide-react'
 import { LyricPlayer } from '@applemusic-like-lyrics/core'
 import lyricCss from '@applemusic-like-lyrics/core/style.css?inline'
 import { normalizeLyrics } from './playerTrack.js'
@@ -161,7 +161,7 @@ function Setting({ label, min, max, step, value, display, change, reset, automat
   </div>
 }
 
-export default function AmllRoom({ membersOpen, onOpenMembers, onToggleFullscreen, fullscreen, onLeave, frame, track, roomState }) {
+export default function AmllRoom({ membersOpen, onOpenMembers, frame, track, roomState }) {
   const [showLyrics, setShowLyrics] = useState(false)
   const volumeSlider = frame.document.getElementById('volume-slider')
   const [volume, setVolume] = useState(() => Number(volumeSlider?.value ?? 1))
@@ -251,10 +251,6 @@ export default function AmllRoom({ membersOpen, onOpenMembers, onToggleFullscree
       </div>
       <div className="amll-room-menu" role="group" aria-label="房间操作">
         <button type="button" onClick={() => { setSettings(false); onOpenMembers() }}><Users size={17} />成员</button>
-        <button type="button" onClick={() => { setSettings(false); onToggleFullscreen() }}>
-          {fullscreen ? <Minimize size={17} /> : <Maximize size={17} />}{fullscreen ? '退出全屏' : '全屏'}
-        </button>
-        <button type="button" onClick={onLeave}><LogOut size={17} />退出房间</button>
       </div>
       <Setting label="音量" min={0} max={1} step={.01} value={volume} display={Math.round(volume * 100) + '%'} change={changeVolume} />
       <Setting label="歌词字号" min={16} max={62} step={1}

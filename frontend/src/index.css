@@ -32,7 +32,7 @@
     --border-strong: rgba(42, 92, 141, 0.28);
     --border-active: #2a5c8d;
     --radius-control: 10px;
-    --radius-card: 0px;
+    --radius-card: 12px;
     --radius-dialog: 0px;
     --shadow-card: 0 18px 45px rgba(16, 42, 67, 0.12);
     --shadow-hover: 0 24px 58px rgba(16, 42, 67, 0.18);
@@ -2033,17 +2033,6 @@
   box-shadow: var(--shadow-card);
 }
 
-/* Panels and content containers are square; controls and circular identity elements keep their shape. */
-:where(article, section, aside, dialog, div, li):where(
-    .rounded,
-    .rounded-md,
-    .rounded-lg,
-    .rounded-xl,
-    .rounded-2xl,
-    .rounded-3xl
-  ):not(.rounded-full) {
-  border-radius: 0 !important;
-}
 .room-player-list li.is-current,
 .room-player-chat p {
   border-radius: 0;
@@ -4111,7 +4100,7 @@ body::before {
   ):not(:where(.music-room-player *)) {
   background: var(--surface-page) !important;
   border: 1px solid var(--night-line, #c8c8c8) !important;
-  border-radius: 0 !important;
+  border-radius: .75rem;
   box-shadow: none !important;
   color: var(--text-primary);
 }
@@ -4122,25 +4111,23 @@ body::before {
     [class*="backdrop"],
     [class*="gradient"]
   ):not(:where(.music-room-player *)) {
-  border-radius: 0 !important;
   box-shadow: none !important;
 }
 .service-shell:not(.service-shell--legacy-review):not(.app-shell--home)
   :where(
-    .ui-button,
-    button:not(.home-experience__mode-switch),
-    input,
+    input:not([type="range"], [type="checkbox"], [type="radio"]),
     textarea,
     select
-  ):not(:where(.music-room-player *, .station-info button)) {
-  border-radius: 0 !important;
+  ):not(:where(.music-room-player *)) {
+  border-radius: .5rem;
   box-shadow: none !important;
   transition: none !important;
 }
-.service-shell:not(.service-shell--legacy-review):not(.app-shell--home)
-  :where(.ui-button, button:not(.home-experience__mode-switch)):not(:where(.station-info button)) {
-  background: var(--surface-page);
-  border: 1px solid var(--night-field, #777);
+:where(.service-shell:not(.service-shell--legacy-review):not(.app-shell--home))
+  :where(.ui-button, button:not(.home-experience__mode-switch)):not(:where(.station-info button, .music-room-player *)) {
+  background: var(--night-soft, #eee);
+  border: 1px solid transparent;
+  border-radius: .55rem;
   color: var(--text-primary);
   cursor: pointer;
   min-height: 2.25rem;
@@ -4176,7 +4163,7 @@ body::before {
 .service-shell:not(.service-shell--legacy-review):not(.app-shell--home)
   :where(input, textarea, select):not(:where(.broadcast *, .broadcast-admin *, .music-room-player *)) {
   background: var(--surface-page) !important;
-  border: 1px solid var(--night-field, #888) !important;
+  border: 1px solid var(--border-subtle) !important;
   color: var(--text-primary) !important;
   min-height: 2.25rem;
   padding: 0.45rem 0.6rem;
@@ -4192,7 +4179,7 @@ body::before {
 }
 .service-shell:not(.service-shell--legacy-review):not(.app-shell--home)
   :where(.ui-tabs__tab) {
-  border-radius: 0 !important;
+  border-radius: .5rem;
   color: var(--night-ink, #333);
 }
 .service-shell:not(.service-shell--legacy-review):not(.app-shell--home)
@@ -5183,7 +5170,7 @@ body:has(.app-shell--home)::before {
   color: var(--text-inverse);
 }
 .service-shell :is(.auth-page, .video-sidebar, .room-lobby, .video-controls) :is(input:not([type="range"]), select, textarea) {
-  border-color: var(--night-field, #a9b5c2) !important;
+  border-color: var(--border-subtle) !important;
 }
 .service-shell :is(.auth-page, .video-sidebar, .room-lobby, .video-controls) :is(input, select, button, textarea):focus-visible {
   outline: 2px solid var(--border-active, #396c9c);
