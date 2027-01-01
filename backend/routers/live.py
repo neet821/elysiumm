@@ -1,13 +1,15 @@
 import hmac
+import secrets
 from datetime import datetime, timedelta
 
-from fastapi import APIRouter, Cookie, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 import live_stream_service
 import models
 import schemas
+import security
 from config import config as config
 from database import get_db
 from live_viewer_service import (
@@ -128,10 +130,37 @@ def list_live_messages(
     return [_message_payload(row) for row in reversed(rows)]
 
 
+def _guest_nickname(cookie: str | None, response: Response) -> str:
+    if cookie:
+        try:
+            payload = security.decode_token_payload(cookie)
+            number = payload.get("sub")
+            if (payload.get("type") == "live_guest" and isinstance(number, str)
+                    and len(number) == 8 and number.isascii() and number.isdigit()):
+                return f"访客{number}"
+        except HTTPException:
+            pass
+
+    number = str(10_000_000 + secrets.randbelow(90_000_000))
+    lifetime = timedelta(days=365)
+    response.set_cookie(
+        "blue_live_guest",
+        security.create_token({"sub": number}, lifetime, token_type="live_guest"),
+        max_age=int(lifetime.total_seconds()),
+        httponly=True,
+        secure=config.LIVE_COOKIE_SECURE,
+        samesite="lax",
+        path="/api/live/messages",
+    )
+    return f"访客{number}"
+
+
 @router.post("/api/live/messages", status_code=status.HTTP_201_CREATED)
 def create_live_message(
     payload: schemas.LiveMessageCreateRequest,
     request: Request,
+    response: Response,
+    blue_live_guest: str | None = Cookie(default=None),
     blue_live_session: str | None = Cookie(default=None),
     user: models.User | None = Depends(optional_current_user),
     db: Session = Depends(get_db),
@@ -166,7 +195,7 @@ def create_live_message(
         live_session_id=session_id,
         viewer_session_id=viewer_id,
         author_key=author_key,
-        nickname=user.username[:40] if user is not None else "访客",
+        nickname=user.username[:40] if user is not None else _guest_nickname(blue_live_guest, response),
         content=payload.content,
         created_at=now,
     )
