@@ -324,18 +324,30 @@
 }
 .broadcast-admin .admin-live__admin-messages .live-message-board {
   block-size: 100%;
-  grid-template-rows: auto auto minmax(0, 1fr);
-  gap: .5rem;
-  align-content: start;
+  display: flex;
+  flex-direction: column;
+  gap: .4rem;
+  padding: 0;
 }
 .broadcast-admin .admin-live__admin-messages .live-message-board ul {
-  grid-row: 3;
+  flex: 1;
   max-block-size: none;
   min-block-size: 0;
   align-content: start;
   overflow-y: auto;
   overscroll-behavior-y: contain;
 }
+.broadcast-admin .live-message-board form {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+}
+.broadcast-admin .live-message-board textarea {
+  min-height: 2.25rem;
+  height: 2.25rem;
+  padding: .35rem .45rem;
+  resize: none;
+}
+.broadcast-admin .live-message-board button { min-height: 2.25rem; padding: .35rem .55rem; }
 .broadcast-admin .admin-live__card--sessions {
   padding: .55rem .65rem;
   border: 1px solid var(--room-line);

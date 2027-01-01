@@ -89,7 +89,7 @@ describe('public live page', () => {
     )
   })
 
-  it('shows a refreshable standby illustration without idle controls', async () => {
+  it('shows a refreshable standby frame and a message composer', async () => {
     apiClient.get.mockResolvedValue({
       data: {
         ...liveStatus,
@@ -104,6 +104,7 @@ describe('public live page', () => {
     expect(screen.queryByLabelText('直播播放器')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: '刷新直播' })).toBeInTheDocument()
     expect(screen.queryByText('等待开播')).not.toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: '留言内容' })).toBeInTheDocument()
     expect(apiClient.post).not.toHaveBeenCalled()
   })
 

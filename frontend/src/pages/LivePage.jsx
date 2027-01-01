@@ -83,9 +83,9 @@ function MinimalWatchPage({ isLoading, isLive, liveSessionId, mediaUrl, retry, s
           <h1>{status?.title || '直播'}</h1>
           {!isLive && <button type="button" aria-label="刷新直播" onClick={retry}><RefreshCw size={17} /></button>}
         </header>
-        <div className={isLive && showMessages ? 'broadcast-stage with-chat' : 'broadcast-stage'}>
+        <div className={showMessages ? 'broadcast-stage with-chat' : 'broadcast-stage'}>
           {isLive ? <LivePlayer mediaUrl={mediaUrl} minimal onRefresh={retry} /> : <Standby />}
-          {isLive && showMessages && <LiveMessageBoard liveSessionId={liveSessionId} />}
+          {showMessages && <LiveMessageBoard key={liveSessionId ?? 'standby'} liveSessionId={liveSessionId} />}
         </div>
       </section>
     </main>

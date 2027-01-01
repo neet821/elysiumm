@@ -42,6 +42,7 @@ export default function LiveMessageBoard({ liveSessionId = null, readOnly = fals
   const [messages, setMessages] = useState([])
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
+  const [loadError, setLoadError] = useState('')
 
   useEffect(() => {
     const saved = readNickname(liveSessionId)
@@ -59,9 +60,10 @@ export default function LiveMessageBoard({ liveSessionId = null, readOnly = fals
     const load = async () => {
       try {
         await reload()
+        if (!cancelled) setLoadError('')
       } catch (requestError) {
         if (!cancelled && requestError?.response?.status !== 401) {
-          setError('留言加载失败，请稍后重试。')
+          setLoadError(requestError?.response?.status === 403 ? '当前没有留言权限。' : '留言加载失败，请稍后重试。')
         }
       }
     }
@@ -107,7 +109,7 @@ export default function LiveMessageBoard({ liveSessionId = null, readOnly = fals
       setError(
         requestError?.response?.status === 429
           ? '发送太快了，请稍后再试。'
-          : '留言发送失败，请稍后重试。',
+          : requestError?.response?.status === 403 ? '当前没有留言权限。' : '留言发送失败，请稍后重试。',
       )
     } finally {
       setSending(false)
@@ -119,7 +121,7 @@ export default function LiveMessageBoard({ liveSessionId = null, readOnly = fals
       <header>
         <h2>留言区</h2>
       </header>
-      {error && <p className="live-message-board__error" role="alert">{error}</p>}
+      {(error || loadError) && <p className="live-message-board__error" role="alert">{error || loadError}</p>}
       <ul tabIndex={readOnly ? 0 : undefined} aria-label={readOnly ? '留言记录' : undefined}>
         {messages.map((message) => (
           <li key={message.id}>

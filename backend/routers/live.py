@@ -1,6 +1,7 @@
+import hmac
 from datetime import datetime, timedelta
 
-from fastapi import APIRouter, Cookie, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Query, Request, status
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
@@ -85,17 +86,39 @@ def _message_payload(message: models.LiveMessage) -> dict:
     }
 
 
+def _message_context(
+    db: Session,
+    user: models.User | None,
+    cookie: str | None,
+    now: datetime,
+) -> tuple[int | None, str | None]:
+    session = _active_live_session(db)
+    if user is not None and user.role == "admin":
+        return (session.id if session else None), None
+    if session is not None:
+        viewer = _viewer_from_cookie(db, cookie)
+        _authorize_existing_viewer(db, viewer, now=now)
+        return viewer.live_session_id, viewer.id
+
+    decision = live_stream_service.authorize_viewer(
+        db, user=user, invite_token=None, now=now,
+    )
+    if not decision.allowed:
+        raise HTTPException(403, "没有直播间留言权限")
+    return None, None
+
+
 @router.get("/api/live/messages")
 def list_live_messages(
     limit: int = Query(80, ge=1, le=200),
     blue_live_session: str | None = Cookie(default=None),
+    user: models.User | None = Depends(optional_current_user),
     db: Session = Depends(get_db),
 ):
-    viewer = _viewer_from_cookie(db, blue_live_session)
-    _authorize_existing_viewer(db, viewer, now=datetime.utcnow())
+    session_id, _ = _message_context(db, user, blue_live_session, datetime.utcnow())
     rows = (
         db.query(models.LiveMessage)
-        .filter(models.LiveMessage.live_session_id == viewer.live_session_id)
+        .filter(models.LiveMessage.live_session_id == session_id)
         .order_by(models.LiveMessage.id.desc())
         .limit(limit)
         .all()
@@ -106,16 +129,29 @@ def list_live_messages(
 @router.post("/api/live/messages", status_code=status.HTTP_201_CREATED)
 def create_live_message(
     payload: schemas.LiveMessageCreateRequest,
+    request: Request,
     blue_live_session: str | None = Cookie(default=None),
+    user: models.User | None = Depends(optional_current_user),
     db: Session = Depends(get_db),
 ):
     now = datetime.utcnow()
-    viewer = _viewer_from_cookie(db, blue_live_session)
-    _authorize_existing_viewer(db, viewer, now=now)
+    session_id, viewer_id = _message_context(db, user, blue_live_session, now)
+    author_key = None
+    if viewer_id is not None:
+        author_filter = models.LiveMessage.viewer_session_id == viewer_id
+    else:
+        if user is not None:
+            author_key = f"user:{user.id}"
+        else:
+            digest = hmac.digest(
+                config.SECRET_KEY.encode(), _client_ip(request).encode(), "sha256",
+            ).hex()
+            author_key = f"guest:{digest}"
+        author_filter = models.LiveMessage.author_key == author_key
     recent_count = (
         db.query(func.count(models.LiveMessage.id))
         .filter(
-            models.LiveMessage.viewer_session_id == viewer.id,
+            author_filter,
             models.LiveMessage.created_at
             >= now - timedelta(seconds=MESSAGE_RATE_LIMIT_WINDOW_SECONDS),
         )
@@ -125,9 +161,10 @@ def create_live_message(
     if recent_count >= MESSAGE_RATE_LIMIT_COUNT:
         raise HTTPException(429, "发送过快，请稍后再试")
     message = models.LiveMessage(
-        live_session_id=viewer.live_session_id,
-        viewer_session_id=viewer.id,
-        nickname=payload.nickname,
+        live_session_id=session_id,
+        viewer_session_id=viewer_id,
+        author_key=author_key,
+        nickname=user.username[:40] if user is not None else payload.nickname,
         content=payload.content,
         created_at=now,
     )

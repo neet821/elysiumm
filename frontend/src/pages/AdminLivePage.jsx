@@ -247,9 +247,7 @@ export default function AdminLivePage() {
 
         <div className="admin-live__below-preview">
           <section className="admin-live__card admin-live__admin-messages" aria-label="管理员直播留言">
-            {preview.state === 'live' ? <LiveMessageBoard liveSessionId={preview.liveSessionId} readOnly /> : (
-              <div className="live-message-board"><header><h2>留言区</h2></header><p className="live-message-board__empty">暂无留言</p></div>
-            )}
+            <LiveMessageBoard key={preview.liveSessionId ?? 'standby'} liveSessionId={preview.liveSessionId} />
           </section>
           <section className="admin-live__card admin-live__audience-card" aria-label="在线人数">
             <header>
@@ -271,9 +269,6 @@ export default function AdminLivePage() {
                   refreshedAt={audienceRefreshedAt}
                 />
               )}
-              <p className="admin-live__attribution">
-                <a href="https://db-ip.com" target="_blank" rel="noreferrer">地区数据由 DB-IP 提供</a>
-              </p>
             </div>
           </section>
         </div>
