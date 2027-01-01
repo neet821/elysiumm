@@ -734,6 +734,11 @@ body:has(.app-shell--music-room) {
 
 .retained-music-room[hidden] { display: none; }
 
+[data-music-room-joined] > svg { color: var(--ink-blue); }
+@media (prefers-reduced-motion: no-preference) {
+  [data-music-room-joined] > svg { animation: home-live-pulse 1.5s ease-in-out infinite; }
+}
+
 .video-room-toolbar,
 .video-room-toolbar__leading,
 .video-room-toolbar__status {

@@ -1,5 +1,5 @@
-import { MemoryRouter, Outlet, useLocation } from 'react-router-dom'
-import { render, screen, waitFor } from '@testing-library/react'
+import { Link, MemoryRouter, Outlet, useLocation } from 'react-router-dom'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 
@@ -13,8 +13,15 @@ vi.mock('../src/pages/AgentConsolePage.jsx', () => ({ default: () => <div>Server
 vi.mock('../src/pages/AdminUsersPage.jsx', () => ({ default: () => <div>Admin users</div> }))
 vi.mock('../src/pages/MusicProvidersAdminPage.jsx', () => ({ default: () => <div>Music providers</div> }))
 vi.mock('../src/pages/SyncRoomList.jsx', () => ({ default: () => <div>Shared room list</div> }))
-vi.mock('../src/pages/MineradioPage.jsx', () => ({ default: () => <div>Music room</div> }))
-vi.mock('../src/pages/SyncRoomPlayer.jsx', () => ({ default: () => <div>Watch room</div> }))
+vi.mock('../src/pages/MineradioPage.jsx', () => ({
+  default: ({ sessionRoomId, onRoomJoined }) => <div data-testid={`music-player-${sessionRoomId}`}>
+    <button onClick={() => onRoomJoined(sessionRoomId)}>Join music {sessionRoomId}</button>
+  </div>,
+}))
+vi.mock('../src/pages/SyncRoomPlayer.jsx', () => ({
+  default: ({ onRoomJoined }) => <button onClick={onRoomJoined}>Join watch room</button>,
+}))
+vi.mock('../src/utils/request', () => ({ default: { post: vi.fn().mockResolvedValue({}) } }))
 vi.mock('../src/pages/LivePage.jsx', () => ({ default: () => <div>Live page</div> }))
 vi.mock('../src/pages/LoginPage.jsx', () => ({ default: () => <div>Login page</div> }))
 vi.mock('../src/pages/RegisterPage.jsx', () => ({ default: () => <div>Register page</div> }))
@@ -86,6 +93,33 @@ describe('current route contract', () => {
     authState = { isAdmin: false, isAuthenticated: true, loading: false, user: { id: 2 } }
     renderAppRoute('/admin/files')
     expect(await screen.findByRole('heading', { name: '无权访问此页面' })).toBeInTheDocument()
+  })
+
+  it('keeps the same player outside the room until a different room is joined', async () => {
+    render(
+      <MemoryRouter initialEntries={['/rooms/music/1']}>
+        <Link to="/live">Open live</Link>
+        <Link to="/rooms/music/2">Open second room</Link>
+        <Link to="/rooms/watch/3">Open watch room</Link>
+        <AppRoutes />
+      </MemoryRouter>,
+    )
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Join music 1' }))
+    const firstPlayer = screen.getByTestId('music-player-1')
+    fireEvent.click(screen.getByRole('link', { name: 'Open live' }))
+    expect(screen.getByTestId('music-player-1')).toBe(firstPlayer)
+    expect(firstPlayer).not.toBeVisible()
+
+    fireEvent.click(screen.getByRole('link', { name: 'Open second room' }))
+    expect(screen.getByTestId('music-player-1')).toBe(firstPlayer)
+    fireEvent.click(await screen.findByRole('button', { name: 'Join music 2' }))
+    expect(screen.queryByTestId('music-player-1')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('link', { name: 'Open watch room' }))
+    expect(screen.getByTestId('music-player-2')).not.toBeVisible()
+    fireEvent.click(await screen.findByRole('button', { name: 'Join watch room' }))
+    expect(screen.queryByTestId('music-player-2')).not.toBeInTheDocument()
   })
 
   it('renders the retained room and live destinations', async () => {

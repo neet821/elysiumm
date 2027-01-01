@@ -1,6 +1,6 @@
 import { usePageTitle } from '../components/layout/PageTitle.jsx'
 import { ArrowLeft, Copy, ListVideo, LogOut, MessageCircle, RefreshCw, Settings, Users } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useMobileLayout } from '../contexts/useMobileLayout.js'
 import { useParams, useNavigate } from 'react-router-dom'
 
@@ -20,7 +20,7 @@ const STATUS_LABELS = {
   syncing: '正在同步…',
 }
 
-export default function VideoRoomPage({ isDark = false }) {
+export default function VideoRoomPage({ isDark = false, onRoomJoined }) {
   const { id } = useParams()
   const mobile = useMobileLayout()
   const [panel, setPanel] = useState(null)
@@ -38,6 +38,10 @@ export default function VideoRoomPage({ isDark = false }) {
   }
 
   usePageTitle(room?.room_name || '观影房')
+  const joined = !loading && Boolean(room) && String(room.id) === id
+  useEffect(() => {
+    if (joined) onRoomJoined?.()
+  }, [joined, onRoomJoined])
 
   if (authLoading || loading || !room) {
     return (

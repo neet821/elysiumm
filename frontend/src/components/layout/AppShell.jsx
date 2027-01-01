@@ -67,14 +67,14 @@ export function AppShell({ children, musicRoomTarget, musicRoomJoined }) {
 
   return (
     <ToastProvider>
-      <HomeNavigationContext.Provider value={auth}>
+      <HomeNavigationContext.Provider value={{ ...auth, musicRoomTarget, musicRoomJoined }}>
         <HomeSidebarContext.Provider value={sidebarContext}>
           <PublicContentProvider>
             <div className={`app-background app-shell service-shell${isHome ? ' app-shell--home' : ''}${isAuthPage || isAccount ? ' app-shell--account-flow' : ''}${isToolbox ? ' app-shell--toolbox' : ''}${hasWideNavigation ? ' app-shell--wide-navigation' : ''}${isMusicRoom ? ' app-shell--music-room' : ''}${mobile ? ' app-shell--mobile' : ''}${mobileNav ? ' app-shell--mobile-navigation' : ''}`}>
               <PageTitle key={location.pathname} transferHost={isTransferDomain} />
               <a className="skip-link" href="#main-content">跳到主要内容</a>
               {mobileNav && <MobileNavigation activeView={homeNavigationView(location.pathname)} musicRoomTarget={musicRoomTarget} musicRoomJoined={musicRoomJoined} />}
-              {hasWideNavigation && !mobile && <HomeNavigation label={isHome ? undefined : ''} activeView={homeNavigationView(location.pathname)} className="home-nav--global" compact={isMusicRoom} musicRoomTarget={musicRoomTarget} musicRoomJoined={musicRoomJoined} />}
+              {hasWideNavigation && !mobile && <HomeNavigation label={isHome ? undefined : ''} activeView={homeNavigationView(location.pathname)} className="home-nav--global" compact={isMusicRoom} />}
               {!mobile && header}
               {!mobile && !isMusicRoom && (isAccount || isRoom || isLive) && <Link className="route-back-button" to="/" aria-label="返回首页" title="返回首页"><ArrowLeft size={19} aria-hidden="true" /></Link>}
               <main className="app-shell__main" id="main-content" tabIndex={-1}>

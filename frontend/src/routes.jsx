@@ -1,10 +1,11 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { Navigate, Route, Routes, useMatch, useLocation, useParams } from 'react-router-dom'
 
 import { useAuth } from './contexts/AuthContext.jsx'
 import ProtectedRoute from './components/ProtectedRoute'
 import { THEME } from './theme'
-import { isTransferHost } from './config.js'
+import { API_ENDPOINTS, isTransferHost } from './config.js'
+import apiClient from './utils/request'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 
@@ -50,34 +51,38 @@ function AppRoutes({ Layout }) {
   const requestedRoomId = useMatch('/rooms/music/:roomId')?.params.roomId
   const { isAuthenticated, loading } = useAuth()
   const [retainedRoomId, setRetainedRoomId] = useState(null)
-  const [joinedRoomId, setJoinedRoomId] = useState(null)
-  const activeRoomId = isAuthenticated ? retainedRoomId ?? requestedRoomId : null
+  const activeRoomId = isAuthenticated ? requestedRoomId ?? retainedRoomId : null
   const roomTarget = activeRoomId ? `/rooms/music/${encodeURIComponent(activeRoomId)}` : '/rooms/music'
-  const roomVisible = Boolean(requestedRoomId && requestedRoomId === activeRoomId)
+  const roomVisible = Boolean(isAuthenticated && requestedRoomId)
+  const mountedRoomIds = isAuthenticated ? [...new Set([retainedRoomId, requestedRoomId].filter(Boolean))] : []
 
   useEffect(() => {
-    if (!isAuthenticated) {
-      setRetainedRoomId(null)
-      setJoinedRoomId(null)
-    } else if (requestedRoomId) {
-      setRetainedRoomId(previous => previous ?? requestedRoomId)
-    }
-  }, [isAuthenticated, requestedRoomId])
+    if (!isAuthenticated) setRetainedRoomId(null)
+  }, [isAuthenticated])
 
-  function clearRoom() {
+  const joinMusicRoom = useCallback((roomId) => {
+    if (retainedRoomId && retainedRoomId !== roomId) {
+      void apiClient.post(API_ENDPOINTS.SYNC_ROOM_LEAVE(retainedRoomId)).catch(() => {})
+    }
+    setRetainedRoomId(roomId)
+  }, [retainedRoomId])
+
+  const stopMusicForVideo = useCallback(() => {
+    if (!retainedRoomId) return
     setRetainedRoomId(null)
-    setJoinedRoomId(null)
-  }
+    void apiClient.post(API_ENDPOINTS.SYNC_ROOM_LEAVE(retainedRoomId)).catch(() => {})
+  }, [retainedRoomId])
 
   const pages = <>
-    {activeRoomId && !loading && (
-      <div hidden={!roomVisible} className="retained-music-room">
+    {!loading && mountedRoomIds.map(roomId => (
+      <div key={roomId} hidden={roomId !== requestedRoomId} className="retained-music-room">
         <RouteSuspense>
-          <MineradioPage key={activeRoomId} sessionRoomId={activeRoomId}
-            visible={roomVisible} onRoomEnd={clearRoom} onRoomJoined={setJoinedRoomId} />
+          <MineradioPage sessionRoomId={roomId} visible={roomId === requestedRoomId}
+            onRoomEnd={() => setRetainedRoomId(current => current === roomId ? null : current)}
+            onRoomJoined={joinMusicRoom} />
         </RouteSuspense>
       </div>
-    )}
+    ))}
     <RouteSuspense>
       <Routes>
         <Route path="/" element={isTransferHost() ? withAuth(<AdminFilesPage />, true) : <ArticleFlowHome />} />
@@ -89,7 +94,7 @@ function AppRoutes({ Layout }) {
         <Route path="/rooms/music" element={withAuth(<MusicLobbyPage />)} />
         <Route path="/rooms/music/:roomId" element={withAuth(roomVisible ? null : <Navigate replace to={roomTarget} />)} />
         <Route path="/rooms/watch" element={withAuth(withUserProps(SyncRoomList))} />
-        <Route path="/rooms/watch/:id" element={withAuth(withUserProps(SyncRoomPlayer))} />
+        <Route path="/rooms/watch/:id" element={withAuth(<SyncRoomPlayer styles={LIGHT_STYLES} onRoomJoined={stopMusicForVideo} />)} />
         <Route path="/live" element={<LivePage />} />
         <Route path="/account" element={withAuth(withUserProps(AccountPage))} />
         <Route path="/transfer/:token" element={<TransferPage />} />
@@ -114,7 +119,7 @@ function AppRoutes({ Layout }) {
     </RouteSuspense>
   </>
 
-  return Layout ? <Layout musicRoomTarget={roomTarget} musicRoomJoined={Boolean(activeRoomId && activeRoomId === joinedRoomId)}>{pages}</Layout> : pages
+  return Layout ? <Layout musicRoomTarget={roomTarget} musicRoomJoined={Boolean(retainedRoomId)}>{pages}</Layout> : pages
 }
 
 export default AppRoutes
