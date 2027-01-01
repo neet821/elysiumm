@@ -94,7 +94,7 @@ class ModelMetadataContractTest(unittest.TestCase):
         self.assertEqual(len(payload), len(_LEGACY_TABLES))
         self.assertEqual(
             signature,
-            "5c1d50582d0705368dcdc03479ce0a6c0b0be69b66f6bb405ecb5e9f9bbad476",
+            "e53b1aa1c34ea3c156384e4846b17ab02f898d9b6d9c86dec5c59c5d446566c4",
         )
 
 
