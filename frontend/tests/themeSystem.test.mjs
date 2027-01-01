@@ -13,6 +13,8 @@ assert.match(appearance, /html\.dark\s*\{\s*color-scheme: dark/);
 assert.match(css, /--surface-page:\s*#fff/i, "formal pages must use a white surface");
 assert.match(css, /--text-primary:\s*#111/i, "formal pages must use black text");
 assert.match(css, /--shadow-card:\s*none/i, "formal pages must not use card shadows");
-assert.match(css, /--radius-card:\s*0/i, "formal pages must not use rounded cards");
+assert.match(css, /--radius-control:\s*6px\s*;/i, "controls use the shared compact radius");
+assert.match(css, /--radius-card:\s*var\(--radius-control\)/i, "cards use the shared compact radius");
+assert.match(css, /--radius-dialog:\s*var\(--radius-control\)/i, "dialogs use the shared compact radius");
 
 console.log("plain service theme checks passed");
