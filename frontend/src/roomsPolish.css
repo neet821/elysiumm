@@ -192,14 +192,20 @@
   gap:clamp(1.25rem,2.4vw,2.5rem);
 }
 .broadcast-standby {
+  display: grid;
+  place-items: center;
   width: 100%;
+  aspect-ratio: 16 / 9;
   margin: 0;
-  padding: .65rem 0;
-  border-block: 1px solid var(--room-line);
+  background: color-mix(in srgb, var(--ink-blue) 5%, var(--surface-page));
   color: var(--text-muted);
   font-size: .85rem;
 }
-.broadcast-stage > .live-player { max-width: calc(126dvh); margin-inline: auto; width: 100%; }
+.broadcast-stage > :is(.live-player, .broadcast-standby) {
+  max-width: 126dvh;
+  margin-inline: auto;
+  width: 100%;
+}
 .broadcast-stage:not(.with-chat) { justify-items:center }
 .broadcast-content:has(.broadcast-stage:not(.with-chat)) { max-width:126dvh }
 .broadcast-stage .live-player, .broadcast-admin .admin-live__preview { box-shadow:none; border:0; min-height:0 }
@@ -330,19 +336,6 @@
   overflow-y: auto;
   overscroll-behavior-y: contain;
 }
-.broadcast-admin[data-on-air="false"] .admin-live__below-preview { align-items: start; }
-.broadcast-admin[data-on-air="false"] .admin-live__below-preview > section {
-  block-size: auto;
-  grid-template-rows: none;
-}
-.broadcast-admin[data-on-air="false"] .admin-live__admin-messages .live-message-board {
-  block-size: auto;
-  grid-template-rows: auto;
-}
-.broadcast-admin[data-on-air="false"] :is(.live-message-board__empty, .admin-live__empty) {
-  padding: .3rem 0;
-  text-align: start;
-}
 .broadcast-admin .admin-live__card--sessions {
   padding: .55rem .65rem;
   border: 1px solid var(--room-line);
@@ -371,18 +364,9 @@
     grid-template-columns: minmax(0, 1fr) clamp(19rem, 29vw, 25rem);
   }
   .broadcast-admin .admin-live__grid {
-    max-block-size: max(22rem, calc(100dvh - 6rem));
-    overflow-y: auto;
-    scrollbar-gutter: stable;
-    overscroll-behavior-y: contain;
     padding: 0 .35rem .25rem .9rem;
     border-inline-start: 1px solid var(--room-line);
   }
-  .broadcast-admin .admin-live__preview > .live-player {
-    block-size: min(calc(100dvh - var(--monitor-panel-size) - 7rem), 56.25cqw);
-    min-block-size: 11rem;
-  }
-  .broadcast-admin .admin-live__preview { container-type: inline-size }
 }
 @media (max-width: 700px) {
   .broadcast-content, .admin-live.broadcast-admin { width: calc(100% - 2rem) }
@@ -581,7 +565,6 @@ body:has(.app-shell--music-room) {
 
   .admin-live.broadcast-admin {
     width: min(100% - 2rem, 116rem);
-    --monitor-panel-size: clamp(10rem, 27dvh, 18rem);
     grid-template-columns: minmax(0, 1fr) clamp(20rem, 29vw, 30rem);
   }
   .broadcast-content { width: min(100% - 2rem, 108rem); }
@@ -767,4 +750,51 @@ body:has(.app-shell--music-room) {
 @keyframes room-nav-arrive {
   from { opacity: .72; }
   to { opacity: 1; }
+}
+
+@media (min-width: 1101px) {
+  .admin-live.broadcast-admin {
+    box-sizing: border-box;
+    block-size: 100dvh;
+    grid-template-rows: auto auto minmax(0, 1fr);
+    align-items: stretch;
+    align-content: stretch;
+    row-gap: 0;
+    overflow: hidden;
+  }
+  .broadcast-admin > .broadcast-heading { grid-row: 1; margin-bottom: .75rem; }
+  .broadcast-admin > .admin-live__error { grid-row: 2; margin-bottom: .5rem; }
+  .broadcast-admin :is(.admin-live__monitor, .admin-live__grid) { grid-row: 3; min-height: 0; }
+  .broadcast-admin .admin-live__monitor {
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+  }
+  .broadcast-admin .admin-live__preview {
+    flex: none;
+    height: min(56.25cqw, calc(100% - 10rem));
+  }
+  .broadcast-admin .admin-live__preview > :is(.broadcast-standby, .live-player) {
+    height: 100%;
+    aspect-ratio: auto;
+  }
+  .broadcast-admin .admin-live__below-preview { flex: 1; min-height: 0; }
+  .broadcast-admin .admin-live__below-preview > section { min-height: 0; block-size: auto; }
+  .broadcast-admin .admin-live__grid {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding-bottom: 0;
+  }
+  .broadcast-admin .admin-live__grid > section { min-height: 0; }
+  .broadcast-admin .admin-live__grid > :not(.admin-live__card--sessions) {
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+  .broadcast-admin .admin-live__card--wide { max-height: 30%; }
+  .broadcast-admin .admin-live__card--sessions {
+    flex: 1 0 5.5rem;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .broadcast-admin .admin-live__sessions { max-block-size: none; }
 }
