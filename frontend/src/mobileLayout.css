@@ -30,7 +30,7 @@
   }
   .mobile-site-nav__links,
   .mobile-site-nav__controls { display: flex; align-items: center; }
-  .app-shell.service-shell .mobile-site-nav :is(a, button) {
+  .app-shell.service-shell .mobile-site-nav :is(a, button:not(.theme-toggle)) {
     display: grid;
     place-items: center;
     block-size: 44px;
@@ -39,11 +39,6 @@
     border-radius: 5px;
     background: none;
     color: var(--text-primary);
-  }
-  .app-shell.service-shell .mobile-site-nav__controls > button.theme-toggle {
-    inline-size:3.5rem;
-    block-size:1.875rem;
-    background:var(--surface-card-muted);
   }
   .mobile-site-nav__inner { --mobile-control-width: clamp(1.875rem, 9vw, 2.625rem); }
   .app-shell.service-shell .mobile-site-nav :is(a[aria-current],button[aria-expanded="true"]) { color: var(--ink-blue); }

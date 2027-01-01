@@ -195,7 +195,7 @@ class LiveRoutesTest(unittest.TestCase):
             json={"nickname": "观众A", "content": "你好"},
         )
         self.assertEqual(first.status_code, 201, first.text)
-        self.assertEqual(first.json()["nickname"], "访客")
+        self.assertRegex(first.json()["nickname"], r"^访客[0-9]{8}$")
         self.assertEqual(first.json()["content"], "你好")
         self.assertNotIn(self.raw_invite, first.text)
 
@@ -203,11 +203,13 @@ class LiveRoutesTest(unittest.TestCase):
         self.assertEqual(listed.status_code, 200, listed.text)
         self.assertEqual(len(listed.json()), 1)
         self.assertEqual(listed.json()[0]["content"], "你好")
+        self.assertEqual(listed.json()[0]["nickname"], first.json()["nickname"])
 
-        self.client.post(
+        second = self.client.post(
             "/api/live/messages",
             json={"nickname": "观众A", "content": "第二条"},
         )
+        self.assertEqual(second.json()["nickname"], first.json()["nickname"])
         self.client.post(
             "/api/live/messages",
             json={"nickname": "观众A", "content": "第三条"},
