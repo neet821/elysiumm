@@ -89,7 +89,7 @@ describe('public live page', () => {
     )
   })
 
-  it('shows a refreshable standby illustration without idle controls', async () => {
+  it('shows a refreshable standby frame and a message composer', async () => {
     apiClient.get.mockResolvedValue({
       data: {
         ...liveStatus,
@@ -104,7 +104,24 @@ describe('public live page', () => {
     expect(screen.queryByLabelText('直播播放器')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: '刷新直播' })).toBeInTheDocument()
     expect(screen.queryByText('等待开播')).not.toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: '留言内容' })).toBeInTheDocument()
     expect(apiClient.post).not.toHaveBeenCalled()
+  })
+
+  it('shows only the configured broadcast notes in the standby view', async () => {
+    apiClient.get.mockResolvedValue({ data: {
+      ...liveStatus,
+      status: 'waiting',
+      announcement: '今晚一起看',
+      next_broadcast: '  ',
+    } })
+
+    render(<LivePage />)
+
+    expect(await screen.findByText('今晚一起看')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '本场公告' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: '下次开播预告' })).not.toBeInTheDocument()
+    expect(screen.queryByText('最近更新')).not.toBeInTheDocument()
   })
 
   it('does not place a home link inside the live player page', async () => {
@@ -200,7 +217,7 @@ describe('public live page', () => {
     expect(apiClient.get).not.toHaveBeenCalled()
   })
 
-  it('opens the public minimal watch page for an administrator watch link', async () => {
+  it('includes chat in the administrator watch link', async () => {
     window.history.replaceState({}, '', '/live?watch=1')
     apiClient.get.mockResolvedValue({ data: liveStatus })
     apiClient.post.mockResolvedValue({
@@ -215,7 +232,7 @@ describe('public live page', () => {
 
     expect(await screen.findByLabelText('直播播放器')).toBeInTheDocument()
     expect(screen.queryByTestId('inline-admin-live')).not.toBeInTheDocument()
-    expect(screen.queryByLabelText('直播留言')).not.toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: '留言内容' })).toBeInTheDocument()
     expect(screen.queryByText('直播中')).not.toBeInTheDocument()
   })
 
@@ -228,19 +245,20 @@ describe('public live page', () => {
     expect(screen.queryByTestId('inline-admin-live')).not.toBeInTheDocument()
   })
 
-  it('shows only the centered not-started state on the administrator watch page', async () => {
+  it('keeps the chat composer on the administrator watch page during standby', async () => {
     window.history.replaceState({}, '', '/live?watch=1')
     apiClient.get.mockResolvedValue({ data: { ...liveStatus, status: 'ended' } })
 
     render(<LivePage />)
 
     expect(await screen.findByText('未开播')).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: '留言内容' })).toBeInTheDocument()
     expect(screen.getByRole('main')).toHaveClass('live-watch-page')
     expect(screen.queryByText('直播已结束')).not.toBeInTheDocument()
     expect(screen.queryByText('感谢观看，下一次开播时这里会出现新的画面。')).not.toBeInTheDocument()
   })
 
-  it('lets viewers set a nickname and send a live message', async () => {
+  it('lets guests send a live message without entering a nickname', async () => {
     const user = userEvent.setup()
     apiClient.get.mockResolvedValue({ data: liveStatus })
     apiClient.post
@@ -257,7 +275,7 @@ describe('public live page', () => {
           id: 1,
           live_session_id: 3,
           viewer_session_id: 'viewer-1',
-          nickname: '小蓝',
+          nickname: '访客',
           content: '开播啦',
           created_at: '2026-07-28T08:00:00Z',
         },
@@ -266,20 +284,17 @@ describe('public live page', () => {
     render(<LivePage />)
 
     await screen.findByLabelText('直播播放器')
-    await user.type(screen.getByLabelText('昵称'), '小蓝')
     await user.type(screen.getByLabelText('留言内容'), '开播啦')
     await user.click(screen.getByRole('button', { name: '发送留言' }))
 
     expect(apiClient.post).toHaveBeenCalledWith(
       API_ENDPOINTS.LIVE_MESSAGES,
       {
-        nickname: '小蓝',
         content: '开播啦',
       },
       { skipAuthRedirect: true },
     )
-    expect(screen.getByLabelText('昵称')).toBeDisabled()
-    expect(window.localStorage.getItem('blue_live_nickname:3')).toBe('小蓝')
+    expect(screen.queryByLabelText('昵称')).not.toBeInTheDocument()
   })
 
   it('keeps the live page white and does not add a message-board mask', () => {

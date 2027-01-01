@@ -195,7 +195,7 @@ class LiveRoutesTest(unittest.TestCase):
             json={"nickname": "观众A", "content": "你好"},
         )
         self.assertEqual(first.status_code, 201, first.text)
-        self.assertEqual(first.json()["nickname"], "观众A")
+        self.assertEqual(first.json()["nickname"], "访客")
         self.assertEqual(first.json()["content"], "你好")
         self.assertNotIn(self.raw_invite, first.text)
 
@@ -217,6 +217,36 @@ class LiveRoutesTest(unittest.TestCase):
             json={"nickname": "观众A", "content": "第四条"},
         )
         self.assertEqual(blocked.status_code, 429, blocked.text)
+
+    def test_administrator_can_post_to_active_chat_without_viewer_cookie(self):
+        token = security.create_access_token({"sub": self.admin.username})
+        response = self.client.post(
+            "/api/live/messages",
+            headers={"Authorization": f"Bearer {token}"},
+            json={"nickname": "自填昵称", "content": "直播间公告"},
+        )
+        self.assertEqual(response.status_code, 201, response.text)
+        self.assertEqual(response.json()["live_session_id"], self.session.id)
+        self.assertEqual(response.json()["nickname"], self.admin.username)
+
+    def test_standby_messages_follow_access_settings_and_stay_out_of_live_sessions(self):
+        self.session.status = "ended"
+        self.db.commit()
+        payload = {"content": "等开播"}
+        self.assertEqual(self.client.post("/api/live/messages", json=payload).status_code, 403)
+
+        self.setting.access_mode = "public"
+        self.db.commit()
+        posted = self.client.post("/api/live/messages", json=payload)
+        self.assertEqual(posted.status_code, 201, posted.text)
+        self.assertIsNone(posted.json()["live_session_id"])
+        self.assertEqual(self.client.get("/api/live/messages").json()[0]["content"], "等开播")
+
+        self.session.status = "live"
+        self.db.commit()
+        opened = self.client.post("/api/live/session", json={})
+        self.assertEqual(opened.status_code, 201, opened.text)
+        self.assertEqual(self.client.get("/api/live/messages").json(), [])
 
     def test_recording_callback_is_loopback_only_and_indexes_managed_file(self):
         recording_root = Path(tmp.name) / "recordings"

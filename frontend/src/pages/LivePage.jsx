@@ -1,5 +1,7 @@
-import { Clock3, LogIn, RefreshCw, ShieldCheck } from 'lucide-react'
+import { Clock3, Link2, LogIn, RefreshCw, ShieldCheck } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { copyText } from './roomShareUtils.js'
 
 import LiveMessageBoard from '../features/live/LiveMessageBoard'
 import Standby from '../features/live/Standby'
@@ -67,7 +69,55 @@ function StatePanel({ state, retry }) {
 }
 
 
-function MinimalWatchPage({ isLoading, isLive, liveSessionId, mediaUrl, retry, showMessages, state, status }) {
+const liveAccessLabels = { public: '公开观看', allowlist: '限指定用户观看', invite: '凭邀请观看' }
+
+function LiveRoomDetails({ isLive, state, status }) {
+  const [shareFeedback, setShareFeedback] = useState('')
+  const accessLabel = liveAccessLabels[status?.access_mode]
+  const description = status?.description?.trim()
+  const announcement = status?.announcement?.trim()
+  const nextBroadcast = status?.next_broadcast?.trim()
+  const started = status?.started_at ? new Date(status.started_at) : null
+  const startedLabel = started && Number.isFinite(started.getTime())
+    ? started.toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+    : null
+  const broadcastLabel = isLive ? '已开播' : state === 'ended' ? '已结束' : '待开播'
+
+  async function share() {
+    try {
+      await copyText(new URL('/live?watch=1', window.location.origin).href)
+      setShareFeedback('已复制')
+    } catch {
+      setShareFeedback('复制失败')
+    }
+  }
+
+  return (
+    <section className="broadcast-details" aria-label="直播间信息">
+      <div className="broadcast-details__bar">
+        <span className="broadcast-details__state" data-live={Boolean(isLive)}>{broadcastLabel}</span>
+        {accessLabel && <span>{accessLabel}</span>}
+        {startedLabel && <time dateTime={started.toISOString()}>{isLive ? '开播于' : '上次开播'} {startedLabel}</time>}
+        {status?.access_mode === 'public' && (
+          <button type="button" className="broadcast-details__share" onClick={share}>
+            <Link2 size={16} aria-hidden="true" />分享直播间
+          </button>
+        )}
+        {shareFeedback && <span role="status">{shareFeedback}</span>}
+      </div>
+      {description && <p className="broadcast-details__description">{description}</p>}
+      {announcement && <section className="broadcast-details__note">
+        <h2>本场公告</h2><p>{announcement}</p>
+      </section>}
+      {nextBroadcast && <section className="broadcast-details__note">
+        <h2>下次开播预告</h2><p>{nextBroadcast}</p>
+      </section>}
+    </section>
+  )
+}
+
+
+function MinimalWatchPage({ isLoading, isLive, liveSessionId, mediaUrl, retry, state, status }) {
   if (isLoading) {
     return <main className="live-watch-page"><div className="live-watch-page__status" role="status">正在连接直播间…</div></main>
   }
@@ -83,20 +133,23 @@ function MinimalWatchPage({ isLoading, isLive, liveSessionId, mediaUrl, retry, s
           <h1>{status?.title || '直播'}</h1>
           {!isLive && <button type="button" aria-label="刷新直播" onClick={retry}><RefreshCw size={17} /></button>}
         </header>
-        <div className={isLive && showMessages ? 'broadcast-stage with-chat' : 'broadcast-stage'}>
-          {isLive ? <LivePlayer mediaUrl={mediaUrl} minimal onRefresh={retry} /> : <Standby />}
-          {isLive && showMessages && <LiveMessageBoard liveSessionId={liveSessionId} />}
+        <div className="broadcast-stage with-chat">
+          <div className="broadcast-video-column">
+            {isLive ? <LivePlayer mediaUrl={mediaUrl} minimal onRefresh={retry} /> : <Standby />}
+            <LiveRoomDetails isLive={isLive} state={state} status={status} />
+          </div>
+          <LiveMessageBoard key={liveSessionId ?? 'standby'} />
         </div>
       </section>
     </main>
   )
 }
 
-function PublicLivePage({ showMessages = true }) {
+function PublicLivePage() {
   const { liveSessionId, mediaUrl, retry, state, status } = useLiveSession()
   const isLoading = state === 'loading' || state === 'authorizing'
   const isLive = state === 'live' && mediaUrl
-  return <MinimalWatchPage isLoading={isLoading} isLive={isLive} liveSessionId={liveSessionId} mediaUrl={mediaUrl} retry={retry} showMessages={showMessages} state={state} status={status} />
+  return <MinimalWatchPage isLoading={isLoading} isLive={isLive} liveSessionId={liveSessionId} mediaUrl={mediaUrl} retry={retry} state={state} status={status} />
 }
 
 export default function LivePage() {
@@ -107,5 +160,5 @@ export default function LivePage() {
     return <section className="live-state" role="status" aria-live="polite"><p>正在确认账户…</p></section>
   }
 
-  return isAdmin && !isWatchPage ? <AdminLivePage /> : <PublicLivePage showMessages={!isWatchPage} />
+  return isAdmin && !isWatchPage ? <AdminLivePage /> : <PublicLivePage />
 }

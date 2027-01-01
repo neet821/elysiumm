@@ -271,10 +271,7 @@ describe('live administrator workspace', () => {
     const anonymousRow = screen.getByRole('row', { name: /198\.51\.100\.20/ })
     expect(within(anonymousRow).getByText('未登录访客')).toBeInTheDocument()
     expect(within(anonymousRow).getByText('中国 · 广东省 · 广州市')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: '地区数据由 DB-IP 提供' })).toHaveAttribute(
-      'href',
-      'https://db-ip.com',
-    )
+    expect(screen.queryByRole('link', { name: '地区数据由 DB-IP 提供' })).not.toBeInTheDocument()
     expect(document.body).not.toHaveTextContent('/srv/blue-live/recordings')
   })
 

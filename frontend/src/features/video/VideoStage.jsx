@@ -82,7 +82,7 @@ export default function VideoStage({ roomState, mobile = false }) {
     <section className="video-stage-shell min-w-0 space-y-3" aria-label="同步视频播放器">
       <div
         ref={containerRef}
-        className="relative aspect-video overflow-hidden rounded-2xl bg-black shadow-2xl"
+        className="relative aspect-video overflow-hidden bg-black"
       >
         {currentItem?.playback_url ? (
           <video

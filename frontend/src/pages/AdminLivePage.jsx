@@ -116,7 +116,8 @@ export default function AdminLivePage() {
   }, [audienceRefreshTick, preview.liveSessionId])
 
   useEffect(() => {
-    if (data.settings) setForm({ ...data.settings })
+    if (!data.settings) return
+    setForm(current => current?.revision === data.settings.revision ? current : { ...data.settings })
   }, [data.settings])
 
   useEffect(() => {
@@ -165,6 +166,8 @@ export default function AdminLivePage() {
         access_mode: form.access_mode,
         cover_url: form.cover_url || null,
         description: form.description,
+        announcement: form.announcement || '',
+        next_broadcast: form.next_broadcast || '',
         latency_mode: form.latency_mode,
         recording_enabled: form.recording_enabled,
         revision: form.revision,
@@ -247,9 +250,7 @@ export default function AdminLivePage() {
 
         <div className="admin-live__below-preview">
           <section className="admin-live__card admin-live__admin-messages" aria-label="管理员直播留言">
-            {preview.state === 'live' ? <LiveMessageBoard liveSessionId={preview.liveSessionId} readOnly /> : (
-              <div className="live-message-board"><header><h2>留言区</h2></header><p className="live-message-board__empty">暂无留言</p></div>
-            )}
+            <LiveMessageBoard key={preview.liveSessionId ?? 'standby'} />
           </section>
           <section className="admin-live__card admin-live__audience-card" aria-label="在线人数">
             <header>
@@ -271,9 +272,6 @@ export default function AdminLivePage() {
                   refreshedAt={audienceRefreshedAt}
                 />
               )}
-              <p className="admin-live__attribution">
-                <a href="https://db-ip.com" target="_blank" rel="noreferrer">地区数据由 DB-IP 提供</a>
-              </p>
             </div>
           </section>
         </div>
@@ -290,6 +288,16 @@ export default function AdminLivePage() {
                   <input id="admin-live-title" value={form.title || ''} maxLength={160} onChange={(event) => setForm({ ...form, title: event.target.value })} />
                 </label>
               </div>
+              <label className="admin-live__field admin-live__public-note">
+                <span>本场公告</span>
+                <textarea value={form.announcement || ''} rows={2} maxLength={500}
+                  onChange={(event) => setForm({ ...form, announcement: event.target.value })} />
+              </label>
+              <label className="admin-live__field admin-live__public-note">
+                <span>下次开播预告</span>
+                <textarea value={form.next_broadcast || ''} rows={2} maxLength={500}
+                  onChange={(event) => setForm({ ...form, next_broadcast: event.target.value })} />
+              </label>
               <label className="admin-live__field">
                 <span>推流画质</span>
                 <select value={form.stream_quality || 'balanced'} onChange={(event) => setForm({ ...form, stream_quality: event.target.value })}>

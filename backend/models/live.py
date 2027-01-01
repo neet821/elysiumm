@@ -40,6 +40,8 @@ class LiveSetting(Base):
     id = Column(Integer, primary_key=True)
     title = Column(String(160), nullable=False, default="Blue Album 直播")
     description = Column(Text, nullable=False, default="")
+    announcement = Column(Text, nullable=True)
+    next_broadcast = Column(Text, nullable=True)
     cover_url = Column(String(500), nullable=True)
     access_mode = Column(String(20), nullable=False, default="public")
     viewing_enabled = Column(Boolean, nullable=False, default=True)
@@ -235,6 +237,7 @@ class LiveViewerSession(Base):
 class LiveMessage(Base):
     __tablename__ = "live_messages"
     __table_args__ = (
+        Index("ix_live_messages_author_created", "author_key", "created_at"),
         Index(
             "ix_live_messages_session_created",
             "live_session_id",
@@ -246,13 +249,14 @@ class LiveMessage(Base):
     live_session_id = Column(
         Integer,
         ForeignKey("live_sessions.id", ondelete="CASCADE"),
-        nullable=False,
+        nullable=True,
     )
     viewer_session_id = Column(
         String(36),
         ForeignKey("live_viewer_sessions.id", ondelete="SET NULL"),
         nullable=True,
     )
+    author_key = Column(String(72), nullable=True)
     nickname = Column(String(40), nullable=False)
     content = Column(String(300), nullable=False)
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)

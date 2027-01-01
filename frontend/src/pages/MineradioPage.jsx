@@ -1,7 +1,8 @@
+import { ArrowLeft, Maximize, Minimize } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { io } from 'socket.io-client'
-import { ArrowLeft, Maximize, Minimize, Users } from 'lucide-react'
+import { usePageTitle } from '../components/layout/PageTitle.jsx'
 import { Drawer } from '../components/ui/index.js'
 import RoomMembers from '../features/rooms/RoomMembers.jsx'
 
@@ -649,6 +650,8 @@ export default function MineradioPage({ sessionRoomId, visible = true, onRoomEnd
     userId,
   }
 
+  usePageTitle(visible && room ? room.room_name : null)
+
   if (loading || !room) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-300">
@@ -660,15 +663,13 @@ export default function MineradioPage({ sessionRoomId, visible = true, onRoomEnd
   return (
     <div className="music-room-player" ref={roomFrame} data-expanded={expanded}>
       <div className="music-room-heading">
-        <button className="mobile-back" type="button" onClick={leaveRoom} aria-label="返回听歌房列表">
-          <ArrowLeft size={17} aria-hidden="true" />
+        <button className="music-room-heading__exit" type="button" onClick={leaveRoom} aria-label="返回听歌房列表">
+          <ArrowLeft size={19} aria-hidden="true" />
         </button>
         <span>{room.room_name}</span>
-        <button type="button" className="music-room-heading__members" onClick={() => setMembersOpen(true)}
-          aria-haspopup="dialog"><Users size={16} aria-hidden="true" />成员 {members.filter(member => member.is_online !== false).length}</button>
         <button type="button" className="music-room-heading__fullscreen" onClick={toggleFullscreen}
           aria-label={fullscreen || expanded ? '退出全屏' : '全屏'} aria-pressed={fullscreen || expanded}>
-          {fullscreen || expanded ? <Minimize size={17} /> : <Maximize size={17} />}
+          {fullscreen || expanded ? <Minimize size={19} /> : <Maximize size={19} />}
         </button>
       </div>
       <Drawer className="music-room-members" portalTarget={roomFrame.current} closeLabel="关闭房间管理" open={membersOpen} onOpenChange={setMembersOpen} title="房间管理">
@@ -699,6 +700,7 @@ export default function MineradioPage({ sessionRoomId, visible = true, onRoomEnd
             onRoomAction={handleRoomAction}
             roomId={roomId}
             membersOpen={membersOpen}
+            onOpenMembers={() => setMembersOpen(true)}
             roomState={mineradioRoomState}
             track={resolvedCurrent}
           />}

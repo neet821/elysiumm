@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom'
 import { useEffect, useId, useRef, useState } from 'react'
-import { Captions, Disc3, Ellipsis, ListMusic, Search, Volume2, VolumeX, X } from 'lucide-react'
+import { Captions, Disc3, Ellipsis, ListMusic, Search, Users, Volume2, VolumeX, X } from 'lucide-react'
 import { LyricPlayer } from '@applemusic-like-lyrics/core'
 import lyricCss from '@applemusic-like-lyrics/core/style.css?inline'
 import { normalizeLyrics } from './playerTrack.js'
@@ -161,7 +161,7 @@ function Setting({ label, min, max, step, value, display, change, reset, automat
   </div>
 }
 
-export default function AmllRoom({ membersOpen, frame, track, roomState }) {
+export default function AmllRoom({ membersOpen, onOpenMembers, frame, track, roomState }) {
   const [showLyrics, setShowLyrics] = useState(false)
   const volumeSlider = frame.document.getElementById('volume-slider')
   const [volume, setVolume] = useState(() => Number(volumeSlider?.value ?? 1))
@@ -214,6 +214,8 @@ export default function AmllRoom({ membersOpen, frame, track, roomState }) {
     setSearchOpen(next === 'search' && !searchOpen)
   }
   return <main className={'amll-stage' + (showLyrics && current ? ' show-lyrics' : '')}
+    data-empty={!current}
+    data-settings-open={settings}
     data-members-open={Boolean(membersOpen)}
     data-search-open={searchOpen}
     style={{ '--room-font': fontSize ? fontSize + 'px' : undefined, '--room-leading': spacing ?? undefined }}
@@ -230,7 +232,6 @@ export default function AmllRoom({ membersOpen, frame, track, roomState }) {
       </div>
       <div className="amll-meta">
         <div><strong>{current?.title || '等待点歌'}</strong><span>{current?.artist || roomState.room?.room_name}</span></div>
-        <button type="button" aria-label="播放设置" aria-expanded={settings} onClick={() => togglePanel('settings')}><Ellipsis /></button>
       </div>
       {current && <AudioMeter key={current.id} frame={frame} duration={Number(current.duration_seconds) || 0} />}
       {roomState.currentUnavailableReason && <small>{roomState.currentUnavailableReason}</small>}
@@ -247,6 +248,9 @@ export default function AmllRoom({ membersOpen, frame, track, roomState }) {
       <div className="amll-search-heading">
         <h2>播放设置</h2>
         <button type="button" aria-label="完成" onClick={() => setSettings(false)}><X size={18} /></button>
+      </div>
+      <div className="amll-room-menu" role="group" aria-label="房间操作">
+        <button type="button" onClick={() => { setSettings(false); onOpenMembers() }}><Users size={17} />成员</button>
       </div>
       <Setting label="音量" min={0} max={1} step={.01} value={volume} display={Math.round(volume * 100) + '%'} change={changeVolume} />
       <Setting label="歌词字号" min={16} max={62} step={1}
@@ -268,6 +272,8 @@ export default function AmllRoom({ membersOpen, frame, track, roomState }) {
           onChange={event => changeVolume(event.currentTarget.valueAsNumber)} />
       </div>
       <button type="button" onClick={() => togglePanel('queue')} aria-label="打开听歌房歌单"><ListMusic /></button>
+      <button type="button" aria-label="播放设置" aria-expanded={settings}
+        onClick={() => togglePanel('settings')}><Ellipsis /></button>
     </nav>
   </main>
 }

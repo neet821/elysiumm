@@ -408,3 +408,15 @@ html.amll-room-embed #search-mode-tabs button::before, html.amll-room-embed #sea
   .amll-volume input { width:clamp(36px, 12vw, 65px); }
   .amll-stage nav { gap:clamp(2px, 2vw, 12px); }
 }
+
+.amll-stage[data-empty="true"][data-settings-open="true"] .amll-deck { visibility: hidden; }
+.amll-room-menu { display: flex; flex-wrap: wrap; gap: .35rem; }
+.amll-room-menu button {
+  display: inline-flex;
+  gap: .35rem;
+  width: auto;
+  height: 36px;
+  padding-inline: .65rem;
+  border-radius: 18px;
+  background: var(--amll-surface);
+}
