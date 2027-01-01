@@ -201,7 +201,7 @@ describe('public live page', () => {
     expect(apiClient.get).not.toHaveBeenCalled()
   })
 
-  it('opens the public minimal watch page for an administrator watch link', async () => {
+  it('includes chat in the administrator watch link', async () => {
     window.history.replaceState({}, '', '/live?watch=1')
     apiClient.get.mockResolvedValue({ data: liveStatus })
     apiClient.post.mockResolvedValue({
@@ -216,7 +216,7 @@ describe('public live page', () => {
 
     expect(await screen.findByLabelText('直播播放器')).toBeInTheDocument()
     expect(screen.queryByTestId('inline-admin-live')).not.toBeInTheDocument()
-    expect(screen.queryByLabelText('直播留言')).not.toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: '留言内容' })).toBeInTheDocument()
     expect(screen.queryByText('直播中')).not.toBeInTheDocument()
   })
 
@@ -229,13 +229,14 @@ describe('public live page', () => {
     expect(screen.queryByTestId('inline-admin-live')).not.toBeInTheDocument()
   })
 
-  it('shows only the centered not-started state on the administrator watch page', async () => {
+  it('keeps the chat composer on the administrator watch page during standby', async () => {
     window.history.replaceState({}, '', '/live?watch=1')
     apiClient.get.mockResolvedValue({ data: { ...liveStatus, status: 'ended' } })
 
     render(<LivePage />)
 
     expect(await screen.findByText('未开播')).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: '留言内容' })).toBeInTheDocument()
     expect(screen.getByRole('main')).toHaveClass('live-watch-page')
     expect(screen.queryByText('直播已结束')).not.toBeInTheDocument()
     expect(screen.queryByText('感谢观看，下一次开播时这里会出现新的画面。')).not.toBeInTheDocument()

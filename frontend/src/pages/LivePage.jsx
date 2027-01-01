@@ -67,7 +67,7 @@ function StatePanel({ state, retry }) {
 }
 
 
-function MinimalWatchPage({ isLoading, isLive, liveSessionId, mediaUrl, retry, showMessages, state, status }) {
+function MinimalWatchPage({ isLoading, isLive, liveSessionId, mediaUrl, retry, state, status }) {
   if (isLoading) {
     return <main className="live-watch-page"><div className="live-watch-page__status" role="status">正在连接直播间…</div></main>
   }
@@ -83,20 +83,20 @@ function MinimalWatchPage({ isLoading, isLive, liveSessionId, mediaUrl, retry, s
           <h1>{status?.title || '直播'}</h1>
           {!isLive && <button type="button" aria-label="刷新直播" onClick={retry}><RefreshCw size={17} /></button>}
         </header>
-        <div className={showMessages ? 'broadcast-stage with-chat' : 'broadcast-stage'}>
+        <div className="broadcast-stage with-chat">
           {isLive ? <LivePlayer mediaUrl={mediaUrl} minimal onRefresh={retry} /> : <Standby />}
-          {showMessages && <LiveMessageBoard key={liveSessionId ?? 'standby'} liveSessionId={liveSessionId} />}
+          <LiveMessageBoard key={liveSessionId ?? 'standby'} liveSessionId={liveSessionId} />
         </div>
       </section>
     </main>
   )
 }
 
-function PublicLivePage({ showMessages = true }) {
+function PublicLivePage() {
   const { liveSessionId, mediaUrl, retry, state, status } = useLiveSession()
   const isLoading = state === 'loading' || state === 'authorizing'
   const isLive = state === 'live' && mediaUrl
-  return <MinimalWatchPage isLoading={isLoading} isLive={isLive} liveSessionId={liveSessionId} mediaUrl={mediaUrl} retry={retry} showMessages={showMessages} state={state} status={status} />
+  return <MinimalWatchPage isLoading={isLoading} isLive={isLive} liveSessionId={liveSessionId} mediaUrl={mediaUrl} retry={retry} state={state} status={status} />
 }
 
 export default function LivePage() {
@@ -107,5 +107,5 @@ export default function LivePage() {
     return <section className="live-state" role="status" aria-live="polite"><p>正在确认账户…</p></section>
   }
 
-  return isAdmin && !isWatchPage ? <AdminLivePage /> : <PublicLivePage showMessages={!isWatchPage} />
+  return isAdmin && !isWatchPage ? <AdminLivePage /> : <PublicLivePage />
 }
