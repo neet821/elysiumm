@@ -242,7 +242,7 @@ describe('public live page', () => {
     expect(screen.queryByText('感谢观看，下一次开播时这里会出现新的画面。')).not.toBeInTheDocument()
   })
 
-  it('lets viewers set a nickname and send a live message', async () => {
+  it('lets guests send a live message without entering a nickname', async () => {
     const user = userEvent.setup()
     apiClient.get.mockResolvedValue({ data: liveStatus })
     apiClient.post
@@ -259,7 +259,7 @@ describe('public live page', () => {
           id: 1,
           live_session_id: 3,
           viewer_session_id: 'viewer-1',
-          nickname: '小蓝',
+          nickname: '访客',
           content: '开播啦',
           created_at: '2026-07-28T08:00:00Z',
         },
@@ -268,20 +268,17 @@ describe('public live page', () => {
     render(<LivePage />)
 
     await screen.findByLabelText('直播播放器')
-    await user.type(screen.getByLabelText('昵称'), '小蓝')
     await user.type(screen.getByLabelText('留言内容'), '开播啦')
     await user.click(screen.getByRole('button', { name: '发送留言' }))
 
     expect(apiClient.post).toHaveBeenCalledWith(
       API_ENDPOINTS.LIVE_MESSAGES,
       {
-        nickname: '小蓝',
         content: '开播啦',
       },
       { skipAuthRedirect: true },
     )
-    expect(screen.getByLabelText('昵称')).toBeDisabled()
-    expect(window.localStorage.getItem('blue_live_nickname:3')).toBe('小蓝')
+    expect(screen.queryByLabelText('昵称')).not.toBeInTheDocument()
   })
 
   it('keeps the live page white and does not add a message-board mask', () => {

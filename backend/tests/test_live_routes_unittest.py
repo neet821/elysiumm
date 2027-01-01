@@ -195,7 +195,7 @@ class LiveRoutesTest(unittest.TestCase):
             json={"nickname": "观众A", "content": "你好"},
         )
         self.assertEqual(first.status_code, 201, first.text)
-        self.assertEqual(first.json()["nickname"], "观众A")
+        self.assertEqual(first.json()["nickname"], "访客")
         self.assertEqual(first.json()["content"], "你好")
         self.assertNotIn(self.raw_invite, first.text)
 
@@ -232,7 +232,7 @@ class LiveRoutesTest(unittest.TestCase):
     def test_standby_messages_follow_access_settings_and_stay_out_of_live_sessions(self):
         self.session.status = "ended"
         self.db.commit()
-        payload = {"nickname": "访客", "content": "等开播"}
+        payload = {"content": "等开播"}
         self.assertEqual(self.client.post("/api/live/messages", json=payload).status_code, 403)
 
         self.setting.access_mode = "public"

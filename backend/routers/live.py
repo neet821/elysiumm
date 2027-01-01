@@ -164,7 +164,7 @@ def create_live_message(
         live_session_id=session_id,
         viewer_session_id=viewer_id,
         author_key=author_key,
-        nickname=user.username[:40] if user is not None else payload.nickname,
+        nickname=user.username[:40] if user is not None else "访客",
         content=payload.content,
         created_at=now,
     )

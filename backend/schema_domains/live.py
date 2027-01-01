@@ -73,10 +73,9 @@ class LiveRecordingCompleteRequest(BaseModel):
 
 
 class LiveMessageCreateRequest(BaseModel):
-    nickname: str = Field(min_length=1, max_length=40)
     content: str = Field(min_length=1, max_length=300)
 
-    @field_validator("nickname", "content")
+    @field_validator("content")
     @classmethod
     def trim_non_empty(cls, value: str) -> str:
         normalized = value.strip()

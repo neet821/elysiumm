@@ -172,7 +172,7 @@ function MinimalWatchPage({ isLoading, isLive, liveSessionId, mediaUrl, retry, s
             {isLive ? <LivePlayer mediaUrl={mediaUrl} minimal onRefresh={retry} /> : <Standby />}
             <LiveRoomDetails isLive={isLive} state={state} status={status} />
           </div>
-          <LiveMessageBoard key={liveSessionId ?? 'standby'} liveSessionId={liveSessionId} />
+          <LiveMessageBoard key={liveSessionId ?? 'standby'} />
         </div>
       </section>
     </main>

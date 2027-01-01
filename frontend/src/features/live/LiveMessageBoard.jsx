@@ -1,54 +1,20 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import { API_ENDPOINTS } from '../../config'
-import { useOptionalAuth } from '../../contexts/AuthContext'
 import apiClient from '../../utils/request'
 
 
-const NICKNAME_KEY = 'blue_live_nickname'
-
-const nicknameKey = (liveSessionId) => (
-  liveSessionId ? `${NICKNAME_KEY}:${liveSessionId}` : NICKNAME_KEY
-)
-
-const readNickname = (liveSessionId) => {
-  try {
-    return window.localStorage?.getItem(nicknameKey(liveSessionId)) || ''
-  } catch {
-    return ''
-  }
-}
-
-const saveNickname = (liveSessionId, value) => {
-  try {
-    window.localStorage?.setItem(nicknameKey(liveSessionId), value)
-  } catch {
-    // Private browsing and embedded webviews may deny storage access.
-  }
-}
-
-const normalizeNickname = (value) => value.trim().slice(0, 40)
-const normalizeContent = (value) => value.trim().slice(0, 300)
 const formatTime = (value) => (
   value ? new Date(value).toLocaleTimeString('zh-CN', { hour12: false }) : '刚刚'
 )
 
 
-export default function LiveMessageBoard({ liveSessionId = null, readOnly = false }) {
-  const { isAuthenticated, user } = useOptionalAuth()
-  const [nickname, setNickname] = useState(() => readNickname(liveSessionId))
-  const [nicknameLocked, setNicknameLocked] = useState(() => Boolean(readNickname(liveSessionId)))
+export default function LiveMessageBoard({ readOnly = false }) {
   const [content, setContent] = useState('')
   const [messages, setMessages] = useState([])
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
   const [loadError, setLoadError] = useState('')
-
-  useEffect(() => {
-    const saved = readNickname(liveSessionId)
-    setNickname(saved)
-    setNicknameLocked(Boolean(saved))
-  }, [liveSessionId])
 
   const reload = useCallback(async () => {
     const response = await apiClient.get(API_ENDPOINTS.LIVE_MESSAGES, { skipAuthRedirect: true })
@@ -75,34 +41,19 @@ export default function LiveMessageBoard({ liveSessionId = null, readOnly = fals
     }
   }, [reload])
 
-  const trimmedNickname = useMemo(
-    () => normalizeNickname(nickname),
-    [nickname],
-  )
-  const trimmedContent = useMemo(
-    () => normalizeContent(content),
-    [content],
-  )
-
   const submit = async (event) => {
     event.preventDefault()
-    const authorNickname = isAuthenticated ? user?.username : trimmedNickname
-    if (!authorNickname || !trimmedContent) {
-      setError('请先填写昵称和留言内容。')
+    const trimmedContent = content.trim()
+    if (!trimmedContent) {
+      setError('请填写留言内容。')
       return
     }
     setSending(true)
     setError('')
     try {
       await apiClient.post(API_ENDPOINTS.LIVE_MESSAGES, {
-        nickname: authorNickname,
         content: trimmedContent,
       }, { skipAuthRedirect: true })
-      if (!isAuthenticated) {
-        saveNickname(liveSessionId, authorNickname)
-        setNickname(authorNickname)
-        setNicknameLocked(true)
-      }
       setContent('')
       await reload()
     } catch (requestError) {
@@ -136,16 +87,6 @@ export default function LiveMessageBoard({ liveSessionId = null, readOnly = fals
       </ul>
       {!readOnly && (
         <form onSubmit={submit}>
-          {!isAuthenticated && !nicknameLocked && (
-            <input
-              aria-label="昵称"
-              maxLength={40}
-              placeholder="你的昵称"
-              value={nickname}
-              onChange={(event) => setNickname(event.target.value)}
-            />
-          )}
-          {!isAuthenticated && nicknameLocked && <input aria-label="昵称" value={nickname} readOnly disabled />}
           <textarea
             aria-label="留言内容"
             maxLength={300}

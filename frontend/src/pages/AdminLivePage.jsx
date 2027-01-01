@@ -247,7 +247,7 @@ export default function AdminLivePage() {
 
         <div className="admin-live__below-preview">
           <section className="admin-live__card admin-live__admin-messages" aria-label="管理员直播留言">
-            <LiveMessageBoard key={preview.liveSessionId ?? 'standby'} liveSessionId={preview.liveSessionId} />
+            <LiveMessageBoard key={preview.liveSessionId ?? 'standby'} />
           </section>
           <section className="admin-live__card admin-live__audience-card" aria-label="在线人数">
             <header>
