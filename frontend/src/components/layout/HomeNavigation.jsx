@@ -66,12 +66,14 @@ export default function HomeNavigation({ label, activeView = 'home', className =
             {isAuthenticated ? <Avatar className="home-nav__avatar" name={user?.username} src={avatarUrl(user)} size="sm" /> : <UserRound size={19} />}
           </Link>}
         </div>
-        {globalRail && <div className={`home-nav__theme-row${isAdmin ? ' home-nav__theme-row--admin' : ''}`}>
+        {globalRail && <div aria-hidden={compact || undefined} className={`home-nav__theme-row${isAdmin ? ' home-nav__theme-row--admin' : ''}`}>
           {isAdmin && !compact && <Link className="home-nav__action home-nav__admin-action" to="/admin/radio" aria-label="打开管理员控制台" title="管理员控制台"><LayoutDashboard size={19} /><span className="home-nav__action-label">管理后台</span></Link>}
-          <ThemeToggle />
+          {!compact && <ThemeToggle />}
         </div>}
       </nav>
-      {!compact && globalRail && <RadioPlayer admin={isAdmin} />}
+      {globalRail && <div className="home-nav__station" aria-hidden={compact || undefined} inert={compact ? '' : undefined}>
+        <RadioPlayer admin={isAdmin} />
+      </div>}
     </div>
   )
 }

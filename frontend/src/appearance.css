@@ -28,32 +28,10 @@ html.dark {
   --night-ink: var(--text-primary);
   --night-field: #576474;
 }
-.service-shell .theme-toggle {
-  display: inline-grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  flex: none;
-  color: var(--text-secondary);
-  background: transparent;
-  border: 0;
-  padding: 0;
-  cursor: pointer;
-}
-.service-shell .theme-toggle:hover { background: var(--ink-wash); color: var(--ink-blue); }
-.service-shell .theme-toggle:focus-visible { outline: 2px solid var(--ink-blue); }
-.desktop-theme-control,
 .home-nav__profile { display: none; }
 @media (min-width: 1101px) {
   .app-shell--wide-navigation { --desktop-heading-center: calc(2rem + 20px); }
   .app-shell--home .home-nav--global .home-nav__profile { min-block-size: calc(40px + 1.25rem + 1px); }
-  .desktop-theme-control {
-    display: block;
-    position: fixed;
-    inset: calc(var(--desktop-heading-center) - 18px) .875rem auto auto;
-    z-index: 75;
-    background: var(--surface-page);
-  }
   .home-nav--global .home-nav__profile {
     display: flex;
     align-items: center;
@@ -70,7 +48,7 @@ html.dark {
   }
 }
 @media (max-width: 380px) {
-  .legacy-old-home--flat .home-nav__action, .legacy-old-home--flat .theme-toggle {
+  .legacy-old-home--flat .home-nav__action {
     width: min(2.25rem, 11vw);
   }
   .legacy-old-home--flat .home-nav__actions { gap: 0; }
@@ -87,34 +65,6 @@ html.dark :is(.text-slate-700, .text-slate-600, .text-gray-700, .text-gray-600) 
 html.dark :is(.text-slate-500, .text-gray-500) { color: var(--text-muted); }
 html.dark :is(.border-gray-200, .border-slate-200, .border-slate-300) { border-color: var(--border-subtle); }
 html.dark .service-shell .app-shell__main :is(input, textarea, select) { color-scheme: dark; }
-@media (prefers-reduced-motion: no-preference) {
-  html.switching-mode::view-transition-old(root),
-  html.switching-mode::view-transition-new(root) {
-    animation: none;
-    mix-blend-mode: normal;
-  }
-  html.switching-mode::view-transition-new(root) {
-    animation: reveal-palette 380ms cubic-bezier(.33,0,.18,1) both;
-  }
-}
-@keyframes reveal-palette {
-  from { clip-path: circle(0 at var(--switch-origin)); }
-  to { clip-path: circle(145vmax at var(--switch-origin)); }
-}
-
-.app-shell.service-shell button.theme-toggle {
-  display:inline-grid;
-  place-items:center;
-  width:36px;
-  height:36px;
-  min-height:36px;
-  padding:0;
-  background:transparent;
-  border:0;
-  color:var(--text-secondary);
-}
-.app-shell.service-shell button.theme-toggle:hover { color:var(--ink-blue); background:var(--ink-wash) }
-
 /* Theme switch */
 .app-shell.service-shell button.theme-toggle {
   position:relative;
@@ -127,7 +77,7 @@ html.dark .service-shell .app-shell__main :is(input, textarea, select) { color-s
   min-height:0;
   padding:0 .15rem;
   border:0;
-  border-radius:999px;
+  border-radius:999px !important;
   box-shadow:none;
   background:var(--surface-card-muted);
   color:var(--text-muted);
@@ -148,8 +98,6 @@ html.dark .service-shell .app-shell__main :is(input, textarea, select) { color-s
 @media (prefers-reduced-motion:reduce) {
   .theme-toggle__thumb { transition:none; }
 }
-.site-logo { display:inline-flex; align-items:center; justify-content:center; flex:none; }
-.site-logo img { display:block; width:1.65rem; height:1.65rem; filter:none; }
 @media (min-width:1101px) {
   .home-nav--global .home-nav__theme-row {
     display:flex;
@@ -173,24 +121,3 @@ html.dark .service-shell .app-shell__main :is(input, textarea, select) { color-s
     min-height:2.75rem;
   }
 }
-@media (max-width:900px), (max-width:1100px) and (pointer:coarse) {
-  .app-shell.service-shell .mobile-site-nav__controls > button.theme-toggle {
-    width:3.5rem;
-    height:1.875rem;
-    min-height:0;
-    border-radius:999px;
-    background:var(--surface-card-muted);
-  }
-  .mobile-site-nav .site-logo img { width:1.4rem; height:1.4rem; }
-}
-
-.home-nav--global .home-nav__theme-row,
-.mobile-sidebar-theme {
-  display:flex;
-  align-items:center;
-  gap:.5rem;
-}
-.mobile-sidebar-theme { justify-content:flex-start; padding-block:.5rem; }
-.mobile-sidebar-theme:has(a) { justify-content:space-between; }
-
-.mobile-sidebar-theme__admin { display:inline-flex; align-items:center; gap:.5rem; color:var(--text-primary); }

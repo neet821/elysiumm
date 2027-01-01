@@ -1,4 +1,5 @@
-import { ArrowLeft, Copy, ListVideo, LogOut, MessageCircle, RefreshCw, Settings, Users } from 'lucide-react'
+import { usePageTitle } from '../components/layout/PageTitle.jsx'
+import { Copy, ListVideo, LogOut, MessageCircle, RefreshCw, Settings, Users } from 'lucide-react'
 import { useState } from 'react'
 import { useMobileLayout } from '../contexts/useMobileLayout.js'
 import { useParams, useNavigate } from 'react-router-dom'
@@ -36,6 +37,8 @@ export default function VideoRoomPage({ isDark = false }) {
     }
   }
 
+  usePageTitle(room?.room_name || '观影房')
+
   if (authLoading || loading || !room) {
     return (
       <section className="video-room-page flex min-h-screen items-center justify-center bg-slate-950 text-slate-300">
@@ -47,29 +50,17 @@ export default function VideoRoomPage({ isDark = false }) {
   return (
     <section className={`video-room-page ${isDark ? 'bg-slate-950 text-slate-100' : 'bg-slate-100 text-slate-900'} min-h-screen`}>
       <div className="video-room-layout mx-auto max-w-[1600px] p-4">
-        <div
-          role="toolbar"
-          aria-label="观影房工具栏"
-          className="video-room-toolbar mb-4 flex min-h-16 max-w-[1600px] flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm dark:border-slate-700 dark:bg-slate-900"
-        >
-          <div className="flex min-w-0 items-center gap-3">
-            <button type="button" onClick={leave} className={mobile ? 'mobile-back' : 'rounded-lg p-2'} aria-label="退出房间">{mobile ? <ArrowLeft size={17} /> : <LogOut size={18} />}</button>
-            <div className="min-w-0">
-              <h1 className="truncate text-lg font-bold">{room.room_name}</h1>
-              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                <button type="button" className="inline-flex items-center gap-1 rounded-md border border-sky-700 bg-sky-600 px-2 py-1 font-semibold text-white shadow-sm hover:bg-sky-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-700" aria-label="复制分享链接" onClick={copyShareLink}><Copy size={13} /><span className="video-share-label">复制分享链接</span></button>
-                <span className="video-room-permission">{room.control_mode === 'host_only' ? '房主控制' : '全员控制'}</span>
-              </div>
-            </div>
+        <header className="video-room-header">
+          <h1>{room.room_name}</h1>
+          <div role="toolbar" aria-label="观影房工具栏" className="video-room-toolbar">
+            {!mobile && <span className="video-room-permission">{room.control_mode === 'host_only' ? '房主控制' : '全员控制'}</span>}
+            {!mobile && <span className="video-room-online"><Users size={16} />{online}</span>}
+            <span role="status" className="video-sync-state">{STATUS_LABELS[syncStatus] || STATUS_LABELS.connecting}</span>
+            <button type="button" aria-label="复制分享链接" title="复制分享链接" onClick={copyShareLink}><Copy size={18} /></button>
+            <button type="button" onClick={resync} aria-label="重新同步" title="重新同步"><RefreshCw size={19} /></button>
+            <button type="button" onClick={leave} aria-label="退出房间" title="退出房间"><LogOut size={19} /></button>
           </div>
-          <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
-            {!mobile && <span className="flex items-center gap-1 text-sm"><Users size={16} />{online}</span>}
-            <span role="status" className="video-sync-state rounded-full bg-slate-200 px-3 py-1 text-xs dark:bg-slate-800">
-              {STATUS_LABELS[syncStatus] || STATUS_LABELS.connecting}
-            </span>
-            <button type="button" onClick={resync} className="rounded-lg p-2" aria-label="重新同步"><RefreshCw size={17} /></button>
-          </div>
-        </div>
+        </header>
 
         {notice && (
           <div className="mb-4">

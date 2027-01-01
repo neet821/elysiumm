@@ -204,7 +204,7 @@ class MineradioFrameAdapter {
   }
 }
 
-export default function ClassicRoom({ membersOpen, track, onUnavailable, onAdapterReady, onEvent, onRoomAction, roomId, roomState }) {
+export default function ClassicRoom({ membersOpen, onOpenMembers, onToggleFullscreen, fullscreen, onLeave, track, onUnavailable, onAdapterReady, onEvent, onRoomAction, roomId, roomState }) {
   const frameRef = useRef(null)
   const adapterRef = useRef(null)
   const callbacksRef = useRef({ onAdapterReady, onEvent, onRoomAction })
@@ -289,7 +289,8 @@ export default function ClassicRoom({ membersOpen, track, onUnavailable, onAdapt
     <div className="mineradio-room-embed">
       {!ready && <p role="status">正在加载播放器…</p>}
       {frame && createPortal(
-        <AmllRoom membersOpen={membersOpen} frame={frame} track={track} roomState={roomState} />,
+        <AmllRoom membersOpen={membersOpen} onOpenMembers={onOpenMembers}
+          onToggleFullscreen={onToggleFullscreen} fullscreen={fullscreen} onLeave={onLeave} frame={frame} track={track} roomState={roomState} />,
         frame.document.body,
       )}
       <iframe data-room-sync-ready={roomSyncReady ? 'true' : 'false'} style={{ visibility: ready ? undefined : 'hidden' }}

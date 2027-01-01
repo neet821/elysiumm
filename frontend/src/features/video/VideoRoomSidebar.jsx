@@ -99,122 +99,126 @@ export default function VideoRoomSidebar({ roomState, panel }) {
 
   return (
     <aside className="video-sidebar grid min-w-0 grid-cols-1 gap-4 xl:grid-rows-[auto_auto_1fr]">
-      <section hidden={Boolean(panel && panel !== 'queue')} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
-        {canControl && <h2 className="mb-3 flex items-center gap-2 font-semibold"><Film size={18} />添加视频</h2>}
-        {canControl && (
-          <div className="mb-4 grid grid-cols-1 gap-2">
-            <div className="source-modes" role="group" aria-label="视频来源方式">
-              {[["url", "网络地址", Link2], ["kazumi", "网络搜索", Search], ["upload", "上传视频", Upload], ["local", "本地同步", Monitor]].map(([value, label, Icon]) => (
-                <button key={value} disabled={adding || busy} aria-pressed={sourceMode === value} type="button" onClick={() => setSourceMode(value)}>
-                  <Icon size={16} aria-hidden="true" />{label}
-                </button>
-              ))}
-            </div>
-            {sourceMode === 'kazumi' && <VideoKazumiSource
-              key={roomState.room.id}
-              roomId={roomState.room.id}
-              busy={busy}
-              addUrl={addUrl}
-            />}
-            {sourceMode === 'url' && <label className="text-xs text-slate-600 dark:text-slate-300">
-              <input
-                aria-label="视频网址"
-                value={url}
-                onChange={(event) => setUrl(event.target.value)}
-                placeholder="https://…"
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm dark:border-slate-600"
-              />
-              <span className="mt-1 block text-[11px] leading-5 text-slate-500 dark:text-slate-400">
-                支持 MP4、WebM、MOV、Ogg 和 HLS 文件直链，不支持普通视频网页。
-              </span>
-            </label>}
-            {sourceMode === 'url' && <AddToQueue disabled={busy || !url.trim()} onClick={async () => {
-              if (await addUrl(url.trim())) setUrl('')
-            }} />}
-            {['upload', 'local'].includes(sourceMode) && (
-              <>
-                <label className="queue-file">
-                  <Upload size={16} aria-hidden="true" />
-                  <span className="min-w-0 truncate">{sourceMode === 'upload'
-                    ? files[0]?.name || '选择视频（可多选）' : localFile?.name || '选择本地视频'}</span>
-                  {sourceMode === 'upload' && files.length > 1 && <span className="shrink-0">共 {files.length} 个</span>}
-                  <input key={sourceMode} className="sr-only" type="file" multiple={sourceMode === 'upload'}
-                    aria-label={sourceMode === 'upload' ? '上传视频' : '登记本地视频'}
-                    accept={sourceMode === 'upload' ? 'video/mp4,video/webm,video/quicktime,video/ogg,.m4v' : 'video/*,.mkv,.m4v,.mov,.ogv'}
-                    disabled={busy || adding}
-                    onChange={(event) => {
-                      const picked = Array.from(event.target.files || [])
-                      if (picked.length && sourceMode === 'upload') setFiles(picked)
-                      else if (picked.length) setLocalFile(picked[0])
-                      event.target.value = ''
-                    }} />
-                </label>
-                <p className="text-xs leading-5 text-slate-500">{sourceMode === 'upload'
-                  ? '上传到服务器，房间成员可直接播放。' : '每个人选择同一份视频。只上传文件指纹，视频留在本机。'}</p>
-                <AddToQueue disabled={busy || adding || (sourceMode === 'upload' ? !files.length : !localFile)} onClick={addFiles} />
-              </>
-            )}
-            {uploadProgress?.active && (
-              <div className="grid gap-1" aria-live="polite">
-                <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
-                  <span>正在上传视频</span>
-                  <span>{uploadProgress.percent}%</span>
-                </div>
-                <progress
-                  aria-label="视频上传进度"
-                  aria-valuemax="100"
-                  aria-valuemin="0"
-                  aria-valuenow={uploadProgress.percent}
-                  className="h-2 w-full accent-sky-600"
-                  max="100"
-                  value={uploadProgress.percent}
-                />
-                <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                  {formatBytes(uploadProgress.loaded)} / {formatBytes(uploadProgress.total)}
-                </span>
+      <section hidden={Boolean(panel && panel !== 'queue')} className="video-sidebar-library rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+        <div className="video-source-tools">
+          {canControl && <h2 className="mb-3 flex items-center gap-2 font-semibold"><Film size={18} />添加视频</h2>}
+          {canControl && (
+            <div className="mb-4 grid grid-cols-1 gap-2">
+              <div className="source-modes" role="group" aria-label="视频来源方式">
+                {[["url", "网络地址", Link2], ["kazumi", "网络搜索", Search], ["upload", "上传视频", Upload], ["local", "本地同步", Monitor]].map(([value, label, Icon]) => (
+                  <button key={value} disabled={adding || busy} aria-pressed={sourceMode === value} type="button" onClick={() => setSourceMode(value)}>
+                    <Icon size={16} aria-hidden="true" />{label}
+                  </button>
+                ))}
               </div>
-            )}
-          </div>
-        )}
-        <VideoQueue roomState={roomState} />
-        {isHost && roomState.sourceStatus && (
-          <RoomSourcePicker key={roomState.sourceStatus.key} status={roomState.sourceStatus}
-            busy={busy} choose={roomState.chooseRoomSource} />
-        )}
-        {currentItem?.source_type === 'legacy_local' && !currentItem.playback_url && (
-          <label className="mb-4 flex cursor-pointer items-center justify-center gap-2 border border-amber-400 bg-amber-50 px-3 py-3 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
-            选择房间要求的本地视频
-            <input className="sr-only" type="file" accept="video/*,.mkv,.m4v,.mov,.ogv" disabled={busy} onChange={(event) => event.target.files?.[0] && chooseLocalVideo(currentItem, event.target.files[0])} />
-          </label>
-        )}
-        {canControl && currentItem && (
-          <div className="mt-4 border-t border-slate-200 pt-3 dark:border-slate-700">
-            <p className="mb-2 text-xs font-medium">添加字幕</p>
-            <div className="grid grid-cols-2 gap-2">
-              <input aria-label="字幕名称" value={subtitleLabel} onChange={(event) => setSubtitleLabel(event.target.value)} className="rounded-lg border border-slate-300 bg-transparent px-2 py-1 text-xs dark:border-slate-600" />
-              <input aria-label="字幕语言" value={subtitleLanguage} onChange={(event) => setSubtitleLanguage(event.target.value)} className="rounded-lg border border-slate-300 bg-transparent px-2 py-1 text-xs dark:border-slate-600" />
+              {sourceMode === 'kazumi' && <VideoKazumiSource
+                key={roomState.room.id}
+                roomId={roomState.room.id}
+                busy={busy}
+                addUrl={addUrl}
+              />}
+              {sourceMode === 'url' && <label className="text-xs text-slate-600 dark:text-slate-300">
+                <input
+                  aria-label="视频网址"
+                  value={url}
+                  onChange={(event) => setUrl(event.target.value)}
+                  placeholder="https://…"
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm dark:border-slate-600"
+                />
+                <span className="mt-1 block text-[11px] leading-5 text-slate-500 dark:text-slate-400">
+                  支持 MP4、WebM、MOV、Ogg 和 HLS 文件直链，不支持普通视频网页。
+                </span>
+              </label>}
+              {sourceMode === 'url' && <AddToQueue disabled={busy || !url.trim()} onClick={async () => {
+                if (await addUrl(url.trim())) setUrl('')
+              }} />}
+              {['upload', 'local'].includes(sourceMode) && (
+                <>
+                  <label className="queue-file">
+                    <Upload size={16} aria-hidden="true" />
+                    <span className="min-w-0 truncate">{sourceMode === 'upload'
+                      ? files[0]?.name || '选择视频（可多选）' : localFile?.name || '选择本地视频'}</span>
+                    {sourceMode === 'upload' && files.length > 1 && <span className="shrink-0">共 {files.length} 个</span>}
+                    <input key={sourceMode} className="sr-only" type="file" multiple={sourceMode === 'upload'}
+                      aria-label={sourceMode === 'upload' ? '上传视频' : '登记本地视频'}
+                      accept={sourceMode === 'upload' ? 'video/mp4,video/webm,video/quicktime,video/ogg,.m4v' : 'video/*,.mkv,.m4v,.mov,.ogv'}
+                      disabled={busy || adding}
+                      onChange={(event) => {
+                        const picked = Array.from(event.target.files || [])
+                        if (picked.length && sourceMode === 'upload') setFiles(picked)
+                        else if (picked.length) setLocalFile(picked[0])
+                        event.target.value = ''
+                      }} />
+                  </label>
+                  <p className="text-xs leading-5 text-slate-500">{sourceMode === 'upload'
+                    ? '上传到服务器，房间成员可直接播放。' : '每个人选择同一份视频。只上传文件指纹，视频留在本机。'}</p>
+                  <AddToQueue disabled={busy || adding || (sourceMode === 'upload' ? !files.length : !localFile)} onClick={addFiles} />
+                </>
+              )}
+              {uploadProgress?.active && (
+                <div className="grid gap-1" aria-live="polite">
+                  <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
+                    <span>正在上传视频</span>
+                    <span>{uploadProgress.percent}%</span>
+                  </div>
+                  <progress
+                    aria-label="视频上传进度"
+                    aria-valuemax="100"
+                    aria-valuemin="0"
+                    aria-valuenow={uploadProgress.percent}
+                    className="h-2 w-full accent-sky-600"
+                    max="100"
+                    value={uploadProgress.percent}
+                  />
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {formatBytes(uploadProgress.loaded)} / {formatBytes(uploadProgress.total)}
+                  </span>
+                </div>
+              )}
             </div>
-            <label className="mt-2 flex cursor-pointer items-center justify-center rounded-lg border border-slate-300 px-2 py-2 text-xs dark:border-slate-600">
-              选择 SRT / VTT
-              <input
-                className="sr-only"
-                type="file"
-                accept=".srt,.vtt,text/vtt,application/x-subrip"
-                onChange={(event) => event.target.files?.[0] && uploadSubtitle(
-                  currentItem.id,
-                  event.target.files[0],
-                  subtitleLabel,
-                  subtitleLanguage,
-                )}
-              />
+          )}
+        </div>
+        <VideoQueue roomState={roomState} />
+        <div className="video-source-tools">
+          {isHost && roomState.sourceStatus && (
+            <RoomSourcePicker key={roomState.sourceStatus.key} status={roomState.sourceStatus}
+              busy={busy} choose={roomState.chooseRoomSource} />
+          )}
+          {currentItem?.source_type === 'legacy_local' && !currentItem.playback_url && (
+            <label className="mb-4 flex cursor-pointer items-center justify-center gap-2 border border-amber-400 bg-amber-50 px-3 py-3 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
+              选择房间要求的本地视频
+              <input className="sr-only" type="file" accept="video/*,.mkv,.m4v,.mov,.ogv" disabled={busy} onChange={(event) => event.target.files?.[0] && chooseLocalVideo(currentItem, event.target.files[0])} />
             </label>
-            {session.selected_subtitle_id && (
-              <button type="button" onClick={() => deleteSubtitle(session.selected_subtitle_id)} className="mt-2 w-full rounded-lg px-2 py-1 text-xs text-rose-600">
-                删除当前字幕
-              </button>
-            )}
-          </div>
-        )}
+          )}
+          {canControl && currentItem && (
+            <div className="mt-4 border-t border-slate-200 pt-3 dark:border-slate-700">
+              <p className="mb-2 text-xs font-medium">添加字幕</p>
+              <div className="grid grid-cols-2 gap-2">
+                <input aria-label="字幕名称" value={subtitleLabel} onChange={(event) => setSubtitleLabel(event.target.value)} className="rounded-lg border border-slate-300 bg-transparent px-2 py-1 text-xs dark:border-slate-600" />
+                <input aria-label="字幕语言" value={subtitleLanguage} onChange={(event) => setSubtitleLanguage(event.target.value)} className="rounded-lg border border-slate-300 bg-transparent px-2 py-1 text-xs dark:border-slate-600" />
+              </div>
+              <label className="mt-2 flex cursor-pointer items-center justify-center rounded-lg border border-slate-300 px-2 py-2 text-xs dark:border-slate-600">
+                选择 SRT / VTT
+                <input
+                  className="sr-only"
+                  type="file"
+                  accept=".srt,.vtt,text/vtt,application/x-subrip"
+                  onChange={(event) => event.target.files?.[0] && uploadSubtitle(
+                    currentItem.id,
+                    event.target.files[0],
+                    subtitleLabel,
+                    subtitleLanguage,
+                  )}
+                />
+              </label>
+              {session.selected_subtitle_id && (
+                <button type="button" onClick={() => deleteSubtitle(session.selected_subtitle_id)} className="mt-2 w-full rounded-lg px-2 py-1 text-xs text-rose-600">
+                  删除当前字幕
+                </button>
+              )}
+            </div>
+          )}
+        </div>
       </section>
 
       {isHost && (

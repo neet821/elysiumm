@@ -41,11 +41,11 @@
     color: var(--text-primary);
   }
   .app-shell.service-shell .mobile-site-nav__controls > button.theme-toggle {
-    inline-size: var(--mobile-control-width);
-    block-size: 44px;
-    color: var(--text-primary);
-    background: none;
+    inline-size:3.5rem;
+    block-size:1.875rem;
+    background:var(--surface-card-muted);
   }
+  .mobile-site-nav__inner { --mobile-control-width: clamp(1.875rem, 9vw, 2.625rem); }
   .app-shell.service-shell .mobile-site-nav :is(a[aria-current],button[aria-expanded="true"]) { color: var(--ink-blue); }
   .mobile-site-nav__avatar .ui-avatar {
     --mobile-avatar-size: 1.4rem;
@@ -219,29 +219,6 @@
   .app-shell--mobile-navigation:has(.live-watch-page) .live-watch-page.broadcast { padding-block-start: .9rem; }
 
   .service-shell:has(.video-room-layout) .video-room-layout { width: 100%; padding: 0 0 .8rem; }
-  .video-room-layout .video-room-toolbar {
-    display: flex;
-    min-height: 44px;
-    flex-wrap: nowrap;
-    gap: .25rem;
-    margin: 0;
-    padding: 0 .4rem;
-    border: 0;
-    border-radius: 0;
-  }
-  .video-room-toolbar h1 { font-size: .92rem; }
-  .video-room-toolbar .video-sync-state {
-    max-width: 6.6rem;
-    padding: .2rem .3rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .video-room-toolbar :is(.video-share-label, .video-room-permission) { display: none; }
-  .video-room-toolbar :is(div.flex, div.min-w-0) { display: contents; }
-  .video-room-toolbar h1 { flex: 1; min-width: 0; }
-  .video-room-toolbar .video-sync-state { margin-inline-start: auto; }
-  .video-room-toolbar button:not(.mobile-back) { min-width: 40px; min-height: 40px; justify-content: center; padding: 0; }
   .video-room-content { gap: .55rem; }
   .video-room-content [hidden] { display: none !important; }
   .video-room-content .aspect-video {

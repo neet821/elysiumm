@@ -1,3 +1,4 @@
+import PageTitle from './PageTitle.jsx'
 import { useColorMode } from '../../contexts/useColorMode.js'
 import Header from '../Header.jsx'
 import Footer from '../Footer.jsx'
@@ -70,6 +71,7 @@ export function AppShell({ children, musicRoomTarget, musicRoomJoined }) {
         <HomeSidebarContext.Provider value={sidebarContext}>
           <PublicContentProvider>
             <div className={`app-background app-shell service-shell${isHome ? ' app-shell--home' : ''}${isAuthPage || isAccount ? ' app-shell--account-flow' : ''}${isToolbox ? ' app-shell--toolbox' : ''}${hasWideNavigation ? ' app-shell--wide-navigation' : ''}${isMusicRoom ? ' app-shell--music-room' : ''}${mobile ? ' app-shell--mobile' : ''}${mobileNav ? ' app-shell--mobile-navigation' : ''}`}>
+              <PageTitle key={location.pathname} transferHost={isTransferDomain} />
               <a className="skip-link" href="#main-content">跳到主要内容</a>
               {mobileNav && <MobileNavigation activeView={homeNavigationView(location.pathname)} musicRoomTarget={musicRoomTarget} musicRoomJoined={musicRoomJoined} />}
               {hasWideNavigation && !mobile && <HomeNavigation label={isHome ? undefined : ''} activeView={homeNavigationView(location.pathname)} className="home-nav--global" compact={isMusicRoom} musicRoomTarget={musicRoomTarget} musicRoomJoined={musicRoomJoined} />}

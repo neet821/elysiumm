@@ -1,11 +1,11 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
-import { BookOpen, ChevronDown, Library, NotebookPen, Clapperboard, Disc3, Gamepad2, MessageSquare, ArrowLeft, LayoutDashboard, X } from 'lucide-react'
+import { BookOpen, ChevronDown, Library, NotebookPen, Clapperboard, Disc3, Gamepad2, MessageSquare, X } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
-import { useHomeNavigation, useHomeSidebar } from '../contexts/HomeSidebarContext.jsx'
-import ThemeToggle from '../components/ThemeToggle.jsx'
+import { useHomeSidebar } from '../contexts/HomeSidebarContext.jsx'
+import { usePageTitle } from '../components/layout/PageTitle.jsx'
 import HomeNavigation from '../components/layout/HomeNavigation.jsx'
 import { useDismissableLayer } from '../components/ui/useDismissableLayer.js'
 import { usePublicContent } from '../contexts/PublicContentContext.jsx'
@@ -380,9 +380,6 @@ function HomeFeed({ articles, enabled = true, loadError = false }) {
             <X size={19} aria-hidden="true" />
           </button>
         )}
-        {mobile && <div className="mobile-sidebar-theme">
-          <MobileSidebarTheme />
-        </div>}
         <div className="feed-tabs" role="tablist" aria-label="记录和随笔" onKeyDown={event => {
           const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End']
           if (!keys.includes(event.key)) return
@@ -423,14 +420,6 @@ function HomeFeed({ articles, enabled = true, loadError = false }) {
       </aside>
     </>
   )
-}
-
-function MobileSidebarTheme() {
-  const { isAdmin } = useHomeNavigation()
-  return <>
-    {isAdmin && <Link className="mobile-sidebar-theme__admin" to="/admin/radio"><LayoutDashboard size={19} aria-hidden="true" />管理后台</Link>}
-    <ThemeToggle />
-  </>
 }
 
 export function MobileHomeFeedOverlay() {
@@ -481,9 +470,7 @@ export function ArticleFlowHome() {
     if (viewingPhotos) {
       homeScroll.current = window.scrollY
       window.scrollTo(0, 0)
-      const previousTitle = document.title
-      document.title = '照片'
-      return () => { document.title = previousTitle }
+      return
     }
     window.scrollTo(0, homeScroll.current)
   }, [viewingPhotos])
@@ -600,7 +587,6 @@ export function ArticleFlowHome() {
 
 export function LegacyArticlePage() {
   const location = useLocation()
-  const mobile = useMobileLayout()
   const rawSlug = location.pathname.slice('/article/'.length)
   const content = usePublicContent()
   const path = `/api/articles/${rawSlug}`
@@ -623,15 +609,14 @@ export function LegacyArticlePage() {
     return () => { active = false }
   }, [path, content])
 
+  usePageTitle(error ? '暂时无法打开' : article?.title || '文章')
+
   if (error) return <section className="state"><h1>暂时无法打开</h1><p>{error}</p><Link to="/">返回首页</Link></section>
   if (!article) return <section className="state" aria-busy="true"><p>正在读取文章……</p></section>
 
   return (
     <div className="legacy-old-home">
       <article className="reader reader--article">
-        <Link className="back-link mobile-back" to={{ pathname: '/', search: location.state?.homeSearch || '' }} aria-label="返回首页" title="返回首页">
-          {mobile ? <ArrowLeft size={17} aria-hidden="true" /> : '←'}
-        </Link>
         <header className="reader-header">
           <h1>{article.title}</h1>
         </header>
@@ -698,9 +683,6 @@ function ContentDetail({ article }) {
   const label = CATEGORY_LABELS[article.contentType] || article.contentType || ''
   return (
     <article className="content-reader">
-      <Link className="content-reader__back mobile-back" aria-label={`返回${label}`} to={`/content/${encodeURIComponent(article.contentType)}`}>
-        <ArrowLeft size={17} aria-hidden="true" /><span>返回{label}</span>
-      </Link>
       <header className="content-reader__header">
         <div className="content-reader__meta">{formatDate(article.date || article.createdAt || article.updatedAt)}{label && ` · ${label}`}</div>
         {article.cover && <img className="content-reader__cover" src={coverUrl(article)} alt="" />}
@@ -736,6 +718,8 @@ export default function ContentHomePage() {
       .catch((reason) => { if (active) setError(reason.message || '暂时无法打开') })
     return () => { active = false }
   }, [categoryId, articleSlug])
+
+  usePageTitle(error ? '暂时无法打开' : article?.title || CATEGORY_LABELS[categoryId] || '内容')
 
   if (error) return <section className="content-state"><h1>暂时无法打开</h1><p>{error}</p><Link to="/">返回首页</Link></section>
   if (articleSlug && article) return <ContentDetail article={article} />

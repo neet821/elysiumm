@@ -1826,8 +1826,6 @@ html:has(.cover-lightbox[open]) { overflow: hidden; }
   .writing-list button.article-card-cover img { transition: transform 420ms var(--turn); }
   .writing-list button.article-card-cover:is(:hover,:focus-visible) img { transform: scale(1.045); }
   .writing-list .cover-lightbox[open]::backdrop { animation: cover-in 220ms ease-out; }
-  .app-shell--home .theme-toggle:active svg { transform: rotate(-30deg) scale(.85); }
-  .app-shell--home .theme-toggle svg { transition: transform 180ms ease-out; }
 }
 @keyframes cover-in { from { opacity: 0; } }
 @container articles (max-width: 420px) {
