@@ -624,7 +624,7 @@ describe('ArticleFlowHome', () => {
     expect(screen.getByText('兼容 Markdown')).toBeInTheDocument()
     expect(screen.queryByRole('img')).not.toBeInTheDocument()
     expect(screen.queryByText('article')).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: '返回首页' })).toHaveTextContent('←')
+    expect(screen.queryByRole('link', { name: '返回首页' })).not.toBeInTheDocument()
     expect(screen.queryByText('返回文章列表')).not.toBeInTheDocument()
     expect(fetch).toHaveBeenCalledWith('/api/articles/hello')
   })
