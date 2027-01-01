@@ -59,7 +59,7 @@ export default function VideoRoomPage({ isDark = false }) {
             <button type="button" aria-label="复制分享链接" title="复制分享链接" onClick={copyShareLink}>
               <Copy size={17} /><span className="video-share-label">复制分享链接</span>
             </button>
-            {!mobile && <span className="video-room-permission">{room.control_mode === 'host_only' ? '房主控制' : '全员控制'}</span>}
+            <span className={mobile ? 'sr-only' : 'video-room-permission'}>{room.control_mode === 'host_only' ? '房主控制' : '全员控制'}</span>
           </div>
           <div className="video-room-toolbar__status" role="group" aria-label="观影房同步状态">
             {!mobile && <span className="video-room-online"><Users size={16} />{online}</span>}
