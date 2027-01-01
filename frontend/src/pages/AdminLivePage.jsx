@@ -229,7 +229,7 @@ export default function AdminLivePage() {
   const activeInvite = data.invites.find((invite) => invite.status === 'active')
 
   return (
-    <div className="admin-live broadcast-admin">
+    <div className="admin-live broadcast-admin" data-on-air={preview.state === 'live' && Boolean(preview.mediaUrl)}>
       <header className="broadcast-heading">
         <h1>{data.settings?.title || "直播间"}</h1>
         <a href="/live?watch=1" target="_blank" rel="noreferrer">观众视角 ↗</a>

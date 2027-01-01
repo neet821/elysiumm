@@ -50,7 +50,7 @@ export default function HomeNavigation({ label, activeView = 'home', className =
           >
             {homeSidebarOpen ? <X size={19} aria-hidden="true" /> : <Menu size={19} aria-hidden="true" />}
           </button>}
-          {isAdmin && !globalRail && <Link className="home-nav__action home-nav__admin-action" to="/admin/radio" aria-label="打开管理员控制台" title="管理员控制台"><LayoutDashboard size={19} /><span className="home-nav__action-label">管理后台</span></Link>}
+          {isAdmin && !globalRail && <Link className="home-nav__action home-nav__admin-action" to="/admin/radio" aria-label="打开管理员控制台" title="管理员控制台"><LayoutDashboard size={19} /><span className="home-nav__action-label">管理</span></Link>}
         </div>}
         <div className="home-nav__trailing-actions">
           <Link className={`home-nav__action home-nav__action--home${activeView === 'home' ? ' home-nav__action--active' : ''}`} to={{ pathname: '/', search: homeSearch }} aria-current={activeView === 'home' ? 'page' : undefined} aria-label="首页" title="首页"><Home size={19} /><span className="home-nav__action-label">首页</span></Link>
@@ -67,7 +67,7 @@ export default function HomeNavigation({ label, activeView = 'home', className =
           </Link>}
         </div>
         {globalRail && <div aria-hidden={compact || undefined} className={`home-nav__theme-row${isAdmin ? ' home-nav__theme-row--admin' : ''}`}>
-          {isAdmin && !compact && <Link className="home-nav__action home-nav__admin-action" to="/admin/radio" aria-label="打开管理员控制台" title="管理员控制台"><LayoutDashboard size={19} /><span className="home-nav__action-label">管理后台</span></Link>}
+          {isAdmin && !compact && <Link className="home-nav__action home-nav__admin-action" to="/admin/radio" aria-label="打开管理员控制台" title="管理员控制台"><LayoutDashboard size={19} /><span className="home-nav__action-label">管理</span></Link>}
           {!compact && <ThemeToggle />}
         </div>}
       </nav>

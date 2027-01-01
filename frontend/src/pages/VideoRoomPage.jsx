@@ -50,7 +50,7 @@ export default function VideoRoomPage({ isDark = false }) {
   return (
     <section className={`video-room-page ${isDark ? 'bg-slate-950 text-slate-100' : 'bg-slate-100 text-slate-900'} min-h-screen`}>
       <div className="video-room-layout mx-auto max-w-[1600px] p-4">
-        <header className="video-room-toolbar">
+        <header className="video-room-toolbar" role="toolbar" aria-label="观影房工具栏">
           <div className="video-room-toolbar__leading">
             <button type="button" onClick={leave} aria-label="退出房间" title="退出房间">
               {mobile ? <ArrowLeft size={19} /> : <LogOut size={19} />}

@@ -31,9 +31,9 @@
     --border-subtle: rgba(42, 92, 141, 0.12);
     --border-strong: rgba(42, 92, 141, 0.28);
     --border-active: #2a5c8d;
-    --radius-control: 10px;
-    --radius-card: 12px;
-    --radius-dialog: 0px;
+    --radius-control: 6px;
+    --radius-card: var(--radius-control);
+    --radius-dialog: var(--radius-control);
     --shadow-card: 0 18px 45px rgba(16, 42, 67, 0.12);
     --shadow-hover: 0 24px 58px rgba(16, 42, 67, 0.18);
     --shadow-floating: 0 34px 90px rgba(16, 42, 67, 0.22);
@@ -57,7 +57,7 @@
     --surface-color: var(--surface-card);
     --surface-muted: var(--surface-card-muted);
     --radius-sm: var(--radius-control);
-    --radius-md: 16px;
+    --radius-md: var(--radius-control);
     --radius-xl: var(--radius-dialog);
     --transition-fast: var(--motion-fast) var(--ease-standard);
     --transition-normal: var(--motion-normal) var(--ease-standard);
@@ -3880,9 +3880,6 @@ body:has(.app-shell--home)::before {
   --border-subtle: #c8c8c8;
   --border-strong: #888;
   --border-active: #0645ad;
-  --radius-control: 0;
-  --radius-card: 0;
-  --radius-dialog: 0;
   --shadow-card: none;
   --shadow-hover: none;
   --shadow-floating: none;
@@ -4100,7 +4097,7 @@ body::before {
   ):not(:where(.music-room-player *)) {
   background: var(--surface-page) !important;
   border: 1px solid var(--night-line, #c8c8c8) !important;
-  border-radius: .75rem;
+  border-radius: var(--radius-card);
   box-shadow: none !important;
   color: var(--text-primary);
 }
@@ -4119,7 +4116,7 @@ body::before {
     textarea,
     select
   ):not(:where(.music-room-player *)) {
-  border-radius: .5rem;
+  border-radius: var(--radius-control);
   box-shadow: none !important;
   transition: none !important;
 }
@@ -4127,7 +4124,7 @@ body::before {
   :where(.ui-button, button:not(.home-experience__mode-switch)):not(:where(.station-info button, .music-room-player *)) {
   background: var(--night-soft, #eee);
   border: 1px solid transparent;
-  border-radius: .55rem;
+  border-radius: var(--radius-control);
   color: var(--text-primary);
   cursor: pointer;
   min-height: 2.25rem;
@@ -4605,25 +4602,25 @@ body:has(.app-shell--home)::before {
 }
 .route-back-button {
   align-items: center;
-  background: var(--surface-page);
-  border: 1px solid var(--night-line, #aaa);
+  background: transparent;
+  border-radius: var(--radius-control);
   color: var(--text-primary);
   display: flex;
   font-size: 1.25rem;
-  height: 2.75rem;
+  height: 2.25rem;
   justify-content: center;
   left: max(1rem, calc((100vw - 1120px) / 2));
   line-height: 1;
   position: absolute;
   text-decoration: none;
   top: 0.75rem;
-  width: 2.75rem;
+  width: 2.25rem;
   z-index: 70;
 }
 .route-back-button:hover,
 .route-back-button:focus-visible {
-  background: var(--surface-inverse);
-  color: var(--text-inverse);
+  background: var(--ink-wash);
+  color: var(--ink-blue);
 }
 @media (min-width: 1101px) {
   .app-shell--wide-navigation .route-back-button {
