@@ -4,14 +4,15 @@
 
 `backend/alembic/versions/` 是生产 schema 的唯一历史；应用 import 不得隐式修改生产库。`backend/run_migrations.py` 会识别空库和已知 legacy baseline，只 stamp 已知基线，再升级到当前 head 并检查 drift；未知或半迁移状态必须 fail closed。
 
-当前是线性 `0001`–`0030`：
+当前是线性 `0001`–`0031`：
 
 - `0001`–`0010`：legacy baseline、安全、首页、Collection、曲库、音乐房、视频房、游戏、Books/Files/Admin 及 legacy repair。
 - `0011`–`0017`：视频指纹、房间时钟、直播、音乐房切换和媒体首页。
 - `0018`–`0025`：Archive 类型兼容、临时视频、传输、直播访客、房间锁、游戏移除、公开 token 和管理员备注。
 - `0026_user_playlists`：用户播放列表；`0027_tus_upload_reservations`：断点上传预约/最终化记录。
 - `0029_video_queue_origin`。新增可空字段 `video_playlist_items.from_search`，区分网络搜索和手动输入的地址。旧数据按已知片源域名识别。
-- `0030_live_standby_messages` 是当前 head。待播留言允许没有场次，并记录用于限流的发言者标识。已有待播留言时拒绝降级，以保留数据。
+- `0030_live_standby_messages`。待播留言允许没有场次，并记录用于限流的发言者标识。已有待播留言时拒绝降级，以保留数据。
+- `0031_live_announcements` 是当前 head。在直播设置中加入可选的本场公告和下次开播预告。
 - `0028_video_room_source`：观影房的播放列表新增可空字段 `locked_source_name`，已有视频默认仍由各端自动选源。
 
 Books ORM 以及 `books`、`book_lists`、`book_list_items` 表仍被首页/媒体/管理员服务和测试消费；退役旧页面不代表可以删表或添加 Alembic ignore。

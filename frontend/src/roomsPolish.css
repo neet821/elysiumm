@@ -215,11 +215,9 @@
 .broadcast-details__state { font-weight: 650; color: var(--room-ink); }
 .broadcast-details__state[data-live="true"] { color: var(--accent-danger); }
 .broadcast-details__description { margin: .35rem 0 0; line-height: 1.55; overflow-wrap: anywhere; white-space: pre-wrap; }
-.broadcast-details__recent { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .65rem; margin-top: .55rem; }
-.broadcast-details__recent h2 { margin: 0; font-size: inherit; font-weight: 650; color: var(--room-ink); }
-.broadcast-details__recent ul { margin: 0; padding: 0; list-style: none; display: grid; gap: .25rem; }
-.broadcast-details__recent a { overflow-wrap: anywhere; text-decoration: underline; text-underline-offset: .2em; }
-
+.broadcast-details__note { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .65rem; margin-top: .55rem; }
+.broadcast-details__note h2 { margin: 0; font-size: inherit; font-weight: 650; color: var(--room-ink); }
+.broadcast-details__note p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .service-shell .broadcast-details button {
   display: inline-flex;
   align-items: center;
@@ -360,9 +358,10 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: .55rem .65rem;
 }
-.broadcast-admin .admin-live__card--settings form > :is(.admin-live__title-editor, .admin-live__credentials, .admin-live__users) {
+.broadcast-admin .admin-live__card--settings form > :is(.admin-live__title-editor, .admin-live__credentials, .admin-live__users, .admin-live__public-note) {
   grid-column: 1 / -1;
 }
+.broadcast-admin .admin-live__public-note textarea { width: 100%; resize: vertical; }
 .broadcast-admin .admin-live__card--settings form > * { min-width: 0 }
 .broadcast-admin .admin-live__card--settings .admin-live__check { align-self: end }
 .broadcast-admin .ui-button__label { display: inline-flex; align-items: center; gap: .35rem }

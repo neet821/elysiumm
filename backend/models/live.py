@@ -40,6 +40,8 @@ class LiveSetting(Base):
     id = Column(Integer, primary_key=True)
     title = Column(String(160), nullable=False, default="Blue Album 直播")
     description = Column(Text, nullable=False, default="")
+    announcement = Column(Text, nullable=True)
+    next_broadcast = Column(Text, nullable=True)
     cover_url = Column(String(500), nullable=True)
     access_mode = Column(String(20), nullable=False, default="public")
     viewing_enabled = Column(Boolean, nullable=False, default=True)

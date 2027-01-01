@@ -326,6 +326,29 @@ class LiveAdminRoutesTest(unittest.TestCase):
         self.assertFalse(response.json()["recording_enabled"])
         apply_policy.assert_called_once()
 
+    def test_announcement_and_next_broadcast_are_optional_and_can_be_cleared(self):
+        endpoint = "/api/admin/live/settings"
+        initial = self.client.get(endpoint, headers=self.admin_auth).json()
+        self.assertIsNone(initial["announcement"])
+        self.assertIsNone(initial["next_broadcast"])
+
+        def save(payload):
+            with mock.patch("routers.live_admin_settings.apply_recording_policy"):
+                response = self.client.put(endpoint, headers=self.admin_auth, json=payload)
+            self.assertEqual(response.status_code, 200, response.text)
+            return response.json()
+
+        written = save({**initial, "announcement": "  今晚一起看  ", "next_broadcast": "周六 20:00"})
+        public = self.client.get("/api/live/status").json()
+        self.assertEqual(public["announcement"], "今晚一起看")
+        self.assertEqual(public["next_broadcast"], "周六 20:00")
+
+        written.pop("next_broadcast")
+        save({**written, "announcement": "  "})
+        cleared = self.client.get("/api/live/status").json()
+        self.assertIsNone(cleared["announcement"])
+        self.assertEqual(cleared["next_broadcast"], "周六 20:00")
+
     def test_settings_update_survives_temporary_media_failure(self):
         with mock.patch(
             "routers.live_admin_settings.apply_recording_policy",

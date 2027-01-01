@@ -116,7 +116,8 @@ export default function AdminLivePage() {
   }, [audienceRefreshTick, preview.liveSessionId])
 
   useEffect(() => {
-    if (data.settings) setForm({ ...data.settings })
+    if (!data.settings) return
+    setForm(current => current?.revision === data.settings.revision ? current : { ...data.settings })
   }, [data.settings])
 
   useEffect(() => {
@@ -165,6 +166,8 @@ export default function AdminLivePage() {
         access_mode: form.access_mode,
         cover_url: form.cover_url || null,
         description: form.description,
+        announcement: form.announcement || '',
+        next_broadcast: form.next_broadcast || '',
         latency_mode: form.latency_mode,
         recording_enabled: form.recording_enabled,
         revision: form.revision,
@@ -285,6 +288,16 @@ export default function AdminLivePage() {
                   <input id="admin-live-title" value={form.title || ''} maxLength={160} onChange={(event) => setForm({ ...form, title: event.target.value })} />
                 </label>
               </div>
+              <label className="admin-live__field admin-live__public-note">
+                <span>本场公告</span>
+                <textarea value={form.announcement || ''} rows={2} maxLength={500}
+                  onChange={(event) => setForm({ ...form, announcement: event.target.value })} />
+              </label>
+              <label className="admin-live__field admin-live__public-note">
+                <span>下次开播预告</span>
+                <textarea value={form.next_broadcast || ''} rows={2} maxLength={500}
+                  onChange={(event) => setForm({ ...form, next_broadcast: event.target.value })} />
+              </label>
               <label className="admin-live__field">
                 <span>推流画质</span>
                 <select value={form.stream_quality || 'balanced'} onChange={(event) => setForm({ ...form, stream_quality: event.target.value })}>

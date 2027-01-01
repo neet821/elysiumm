@@ -60,6 +60,8 @@ def live_status(db: Session = Depends(get_db)):
         ),
         "title": setting.title,
         "description": setting.description,
+        "announcement": setting.announcement,
+        "next_broadcast": setting.next_broadcast,
         "cover_url": setting.cover_url,
         "access_mode": setting.access_mode,
         "stream_quality": setting.stream_quality,

@@ -108,6 +108,22 @@ describe('public live page', () => {
     expect(apiClient.post).not.toHaveBeenCalled()
   })
 
+  it('shows only the configured broadcast notes in the standby view', async () => {
+    apiClient.get.mockResolvedValue({ data: {
+      ...liveStatus,
+      status: 'waiting',
+      announcement: '今晚一起看',
+      next_broadcast: '  ',
+    } })
+
+    render(<LivePage />)
+
+    expect(await screen.findByText('今晚一起看')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '本场公告' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: '下次开播预告' })).not.toBeInTheDocument()
+    expect(screen.queryByText('最近更新')).not.toBeInTheDocument()
+  })
+
   it('does not place a home link inside the live player page', async () => {
     apiClient.get.mockResolvedValue({ data: { ...liveStatus, status: 'waiting', access_mode: 'public' } })
 

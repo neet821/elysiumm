@@ -1,5 +1,5 @@
 import { Clock3, Link2, LogIn, RefreshCw, ShieldCheck } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { copyText } from './roomShareUtils.js'
 
@@ -9,7 +9,6 @@ import LivePlayer from '../features/live/LivePlayer'
 import useLiveSession from '../features/live/useLiveSession'
 import AdminLivePage from './AdminLivePage'
 import { useOptionalAuth } from '../contexts/AuthContext'
-import { usePublicContent } from '../contexts/PublicContentContext.jsx'
 
 
 const stateMessages = {
@@ -72,50 +71,12 @@ function StatePanel({ state, retry }) {
 
 const liveAccessLabels = { public: '公开观看', allowlist: '限指定用户观看', invite: '凭邀请观看' }
 
-const recentWritingKey = 'live:recent-writing'
-
-async function loadRecentWriting() {
-  const response = await fetch('/api/articles')
-  if (!response.ok) return []
-  const { articles } = await response.json()
-  if (!Array.isArray(articles)) return []
-  const published = item => Date.parse(item.publishedAt || item.date || item.createdAt || '') || 0
-  return articles
-    .filter(item => item?.title && item.slug && ['article', 'essay'].includes(item.contentType || item.type))
-    .sort((a, b) => published(b) - published(a))
-    .slice(0, 3)
-}
-
-function RecentWriting() {
-  const cache = usePublicContent()
-  const [articles, setArticles] = useState(() => cache.read(recentWritingKey) || [])
-
-  useEffect(() => {
-    let active = true
-    cache.request(recentWritingKey, loadRecentWriting, { freshness: 60000 })
-      .then(items => { if (active) setArticles(items) })
-      .catch(() => {})
-    return () => { active = false }
-  }, [cache])
-
-  if (!articles.length) return null
-  return (
-    <div className="broadcast-details__recent">
-      <h2>最近更新</h2>
-      <ul>
-        {articles.map(item => (
-          <li key={item.slug}><Link to={`/article/${encodeURIComponent(item.slug)}`}>{item.title}</Link></li>
-        ))}
-      </ul>
-    </div>
-  )
-}
-
-
 function LiveRoomDetails({ isLive, state, status }) {
   const [shareFeedback, setShareFeedback] = useState('')
   const accessLabel = liveAccessLabels[status?.access_mode]
   const description = status?.description?.trim()
+  const announcement = status?.announcement?.trim()
+  const nextBroadcast = status?.next_broadcast?.trim()
   const started = status?.started_at ? new Date(status.started_at) : null
   const startedLabel = started && Number.isFinite(started.getTime())
     ? started.toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
@@ -145,7 +106,12 @@ function LiveRoomDetails({ isLive, state, status }) {
         {shareFeedback && <span role="status">{shareFeedback}</span>}
       </div>
       {description && <p className="broadcast-details__description">{description}</p>}
-      <RecentWriting />
+      {announcement && <section className="broadcast-details__note">
+        <h2>本场公告</h2><p>{announcement}</p>
+      </section>}
+      {nextBroadcast && <section className="broadcast-details__note">
+        <h2>下次开播预告</h2><p>{nextBroadcast}</p>
+      </section>}
     </section>
   )
 }

@@ -8,6 +8,8 @@ class LiveStatusResponse(BaseModel):
     status: Literal["waiting", "live", "ended", "unavailable"]
     title: str
     description: str
+    announcement: Optional[str] = None
+    next_broadcast: Optional[str] = None
     cover_url: Optional[str] = None
     access_mode: Literal["public", "allowlist", "invite"]
     stream_quality: Literal["smooth", "balanced", "clear", "source"]
@@ -45,6 +47,8 @@ class MediaMtxAuthRequest(BaseModel):
 class LiveAdminSettingsUpdate(BaseModel):
     title: str = Field(min_length=1, max_length=160)
     description: str = Field(default="", max_length=5000)
+    announcement: Optional[str] = Field(default=None, max_length=500)
+    next_broadcast: Optional[str] = Field(default=None, max_length=500)
     cover_url: Optional[str] = Field(default=None, max_length=500)
     access_mode: Literal["public", "allowlist", "invite"]
     viewing_enabled: bool

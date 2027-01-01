@@ -303,7 +303,7 @@ class AlembicMigrationsTest(unittest.TestCase):
                 )
                 self.assertEqual(
                     connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one(),
-                    "0030_live_standby_messages",
+                    "0031_live_announcements",
                 )
             self.assertIn("user_playlists", inspect(engine).get_table_names())
             engine.dispose()

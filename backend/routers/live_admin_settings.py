@@ -29,6 +29,8 @@ def _setting_payload(db: Session, setting: models.LiveSetting) -> dict:
         "id": setting.id,
         "title": setting.title,
         "description": setting.description,
+        "announcement": setting.announcement,
+        "next_broadcast": setting.next_broadcast,
         "cover_url": setting.cover_url,
         "access_mode": setting.access_mode,
         "viewing_enabled": setting.viewing_enabled,
@@ -78,6 +80,11 @@ def update_settings(
         if "latency_mode" in provided_fields and payload.latency_mode is not None
         else setting.latency_mode
     )
+    optional_copy = {
+        getattr(models.LiveSetting, name): (getattr(payload, name) or '').strip() or None
+        for name in ("announcement", "next_broadcast")
+        if name in provided_fields
+    }
     changed = (
         db.query(models.LiveSetting)
         .filter(
@@ -88,6 +95,7 @@ def update_settings(
             {
                 models.LiveSetting.title: payload.title.strip(),
                 models.LiveSetting.description: payload.description.strip(),
+                **optional_copy,
                 models.LiveSetting.cover_url: (
                     payload.cover_url.strip() if payload.cover_url else None
                 ),
