@@ -42,6 +42,7 @@ class ReleaseImpactTests(unittest.TestCase):
         result = resolve_impact(["frontend/src/App.jsx"], impact_map=IMPACT_MAP, root=ROOT)
         self.assertEqual(result["components"], ["frontend"])
         self.assertEqual(result["validation_profiles"], ["frontend"])
+        self.assertFalse(result["requires_full_validation"])
         self.assertEqual(result["matched_rules"][0]["id"], "frontend-source")
 
     def test_backend_lock_and_schema_union_all_required_profiles(self):
@@ -58,6 +59,18 @@ class ReleaseImpactTests(unittest.TestCase):
         result = resolve_impact(["frontend/package-lock.json"], impact_map=IMPACT_MAP, root=ROOT)
         self.assertEqual(result["components"], ["frontend"])
         self.assertEqual(result["validation_profiles"], ["dependency-lock", "frontend"])
+
+    def test_high_risk_paths_do_not_expand_deployment_scope(self):
+        for path, component in (
+            ("backend/alembic/versions/new.py", "backend"),
+            ("backend/security.py", "backend"),
+            ("frontend/package-lock.json", "frontend"),
+            ("deployment/nginx/elysiumm.conf", "infra"),
+        ):
+            with self.subTest(path=path):
+                result = resolve_impact([path], impact_map=IMPACT_MAP)
+                self.assertEqual(result["components"], [component])
+                self.assertTrue(result["requires_full_validation"])
 
     def test_requirements_lock_and_shared_runtime_config_are_explicit(self):
         result = resolve_impact(
@@ -82,11 +95,17 @@ class ReleaseImpactTests(unittest.TestCase):
         self.assertEqual(result["components"], ["backend", "infra"])
         self.assertTrue({"nginx", "systemd", "frontend-smoke", "backend-smoke"}.issubset(result["validation_profiles"]))
 
+    def test_repository_documentation_does_not_deploy(self):
+        with patch("deployment.release_impact.yaml", None):
+            result = resolve_impact(["docs/operations/release-cicd.md"], impact_map=IMPACT_MAP)
+        self.assertEqual(result["components"], [])
+        self.assertFalse(result["requires_full_validation"])
+
     def test_unknown_path_defaults_to_full(self):
-        result = resolve_impact(["docs/new-operator-note.md"], impact_map=IMPACT_MAP, root=ROOT)
+        result = resolve_impact(["unknown/new-runtime-file.py"], impact_map=IMPACT_MAP, root=ROOT)
         self.assertEqual(result["components"], ["frontend", "backend", "infra"])
         self.assertEqual(result["validation_profiles"], ["full"])
-        self.assertEqual(result["unmatched_paths"], ["docs/new-operator-note.md"])
+        self.assertEqual(result["unmatched_paths"], ["unknown/new-runtime-file.py"])
         self.assertTrue(result["requires_full_validation"])
 
     def test_map_change_forces_full(self):

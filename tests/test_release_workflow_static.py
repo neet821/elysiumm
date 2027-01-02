@@ -82,8 +82,9 @@ class ReleaseWorkflowStaticTests(unittest.TestCase):
             "sudo apt-get install -y --no-install-recommends ffmpeg",
             "scripts/resolve-release-impact.py",
             "python -m unittest discover",
-            "npm --prefix frontend run check",
-            "npm --prefix frontend run check:budget",
+            "npm --prefix frontend run lint",
+            "npm --prefix frontend test",
+            "node scripts/check-frontend-budget.mjs --json",
             "npm --prefix frontend run build",
         ):
             self.assertIn(command, self.ci_run_text)

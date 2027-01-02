@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 import hashlib
+import json
 from pathlib import Path
 import shutil
 import subprocess
@@ -16,6 +17,7 @@ import tempfile
 import time
 from typing import Any, Mapping
 from urllib.error import URLError
+from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 
 from deployment.environment import (
@@ -173,6 +175,53 @@ def _run_health(url: str, *, attempts: int = 12, delay: float = 0.5) -> tuple[bo
             time.sleep(delay)
 
     return False, last_detail
+
+
+def _verify_active_release(
+    root: Path, options: DeploymentOptions, switched: list[str]
+) -> None:
+    site = urlsplit(options.public_site_url or "")
+    if site.scheme != "https" or not site.netloc or site.path.rstrip("/") or site.query or site.fragment:
+        raise ProductionDeployError("public site verification requires an HTTPS origin")
+    origin = f"{site.scheme}://{site.netloc}"
+
+    for component in switched:
+        release = (root / f"{component}-current").resolve(strict=True)
+        manifest = json.loads((release / "RELEASE.json").read_text(encoding="utf-8"))
+        if manifest.get("component") != component or manifest.get("git_commit") != options.commit:
+            raise ProductionDeployError(f"active {component} manifest does not match the deployment commit")
+        if component == "backend":
+            pid = subprocess.check_output(
+                ["systemctl", "show", "--property=MainPID", "--value", options.backend_service],
+                text=True,
+            ).strip()
+            if not pid.isdecimal() or int(pid) == 0:
+                raise ProductionDeployError("deployed backend has no running main process")
+            if Path(f"/proc/{pid}/cwd").resolve(strict=True) != release / "backend":
+                raise ProductionDeployError("running backend process does not use the deployed release")
+
+    index = (root / "frontend-current" / "dist" / "index.html").read_bytes()
+    query = urlencode({"elysium_release": options.deployment_id})
+    for attempt in range(3):
+        try:
+            health_request = Request(
+                f"{origin}/api/health?{query}",
+                headers={"Accept": "application/json", "Cache-Control": "no-cache"},
+            )
+            with urlopen(health_request, timeout=5) as response:
+                health = json.loads(response.read(4096))
+            if health != {"status": "ok", "database": "connected"}:
+                raise ValueError("public health check did not report a connected database")
+            home_request = Request(f"{origin}/?{query}", headers={"Cache-Control": "no-cache"})
+            with urlopen(home_request, timeout=5) as response:
+                public_index = response.read(len(index) + 1)
+            if public_index != index:
+                raise ValueError("public homepage does not match the active frontend release")
+            return
+        except (OSError, ValueError) as exc:
+            if attempt == 2:
+                raise ProductionDeployError(f"public release verification failed: {exc}") from exc
+            time.sleep(1)
 
 
 def _backend_release(
@@ -712,6 +761,13 @@ def _deploy_unlocked(options: DeploymentOptions) -> dict[str, Any]:
                 # or release-tooling change). The explicit infra rules above
                 # still fail closed before this branch when targets are absent.
                 pass
+        if options.public_site_url:
+            try:
+                _verify_active_release(root, options, switched)
+            except Exception:
+                _record_health(transaction, "public_release", False, commit=options.commit)
+                raise
+            _record_health(transaction, "public_release", True, commit=options.commit)
         transaction["after"] = current_snapshot(root)
         transaction["rollback"]["targets"] = {
             "frontend_current": before.get("frontend_current"),

@@ -91,6 +91,7 @@ def main() -> int:
         help="leave the health guard stopped for a controlled maintenance window",
     )
     parser.add_argument("--backend-service", default="elysiumm-backend.service")
+    parser.add_argument("--public-site-url", help="Verify the active release through this HTTPS site")
     parser.add_argument("--health-url", default="http://127.0.0.1:8000/api/health")
     parser.add_argument("--node-version", default="CI")
     parser.add_argument("--frontend-package-lock-sha256", default="")
@@ -172,6 +173,7 @@ def main() -> int:
                 defer_health_guard_restart=args.defer_health_guard_restart,
                 backend_service=args.backend_service,
                 health_url=args.health_url,
+                public_site_url=args.public_site_url,
                 node_version=args.node_version,
                 frontend_package_lock_sha256=args.frontend_package_lock_sha256,
                 frontend_api_schema_sha256=args.frontend_api_schema_sha256,

@@ -4,6 +4,13 @@ version: 1
 # changed path against every rule and unions the selected components and
 # validation profiles.
 rules:
+  - id: repository-docs
+    paths:
+      - README.md
+      - docs/*.md
+    components: []
+    validation: [documentation]
+
   - id: frontend-source
     paths:
       - frontend/**
@@ -28,6 +35,29 @@ rules:
       - backend/uv.lock
     components: [backend]
     validation: [dependency-lock, migration-analysis]
+
+  - id: database-and-security
+    paths:
+      - backend/alembic/**
+      - backend/alembic.ini
+      - backend/models/**
+      - backend/database.py
+      - backend/database_backup*.py
+      - backend/*migration*.py
+      - backend/migrate_*.py
+      - backend/create_database.sql
+      - backend/security.py
+      - backend/dependencies.py
+      - backend/cors_policy.py
+      - backend/routers/auth*.py
+      - backend/*permission*.py
+      - backend/backend.env*
+      - backend/prod.env*
+      - backend/Dockerfile
+      - backend/entrypoint.sh
+      - backend/music_node/package*.json
+    components: [backend]
+    validation: [full]
 
   - id: frontend-dependency-locks
     paths:
@@ -84,6 +114,7 @@ rules:
 
   - id: release-tooling
     paths:
+      - .github/workflows/**
       - scripts/release-*.sh
       - scripts/release-*.py
       - scripts/deploy-*.sh
