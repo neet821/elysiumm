@@ -20,7 +20,7 @@ function DeploymentAge() {
   const minutes = Math.floor(seconds / 60) % 60
   return (
     <time dateTime={`PT${seconds}S`} title="部署于 2026 年 9 月 11 日 10:00:49（北京时间）">
-      网站已运行 <b>{days}</b> 天 <b>{hours}</b> 小时 <b>{minutes}</b> 分 <b>{seconds % 60}</b> 秒
+      网站已运行 <b>{days}</b> 天 <b>{hours}</b> 小时<span className="app-footer__clock-tail"> <b>{minutes}</b> 分 <b>{seconds % 60}</b> 秒</span>
     </time>
   )
 }
@@ -57,8 +57,8 @@ function SiteTraffic() {
 
   return (
     <span className="app-footer__counts">
-      <span title="上线后按浏览器去重，包含未登录访客">累计访客 <b>{totals ? formatCount.format(totals.visitors) : '—'}</b></span>
-      <span title="统计上线后的首页与内容浏览，包括照片">累计浏览 <b>{totals ? formatCount.format(totals.views) : '—'}</b></span>
+      <span title="上线后按浏览器去重，包含未登录访客"><span className="app-footer__count-prefix">累计</span>访客 <b>{totals ? formatCount.format(totals.visitors) : '—'}</b></span>
+      <span title="统计上线后的首页与内容浏览，包括照片"><span className="app-footer__count-prefix">累计</span>浏览 <b>{totals ? formatCount.format(totals.views) : '—'}</b></span>
     </span>
   )
 }
@@ -68,20 +68,24 @@ export function Footer({ showCopyright = true, showOwner = true }) {
     <footer className="app-footer">
       <div className="app-footer__inner">
         <div className="app-footer__owner">
-          {showCopyright && <span>© 2026</span>}
+          {showCopyright && <span className="app-footer__copyright">© 2026</span>}
           {showOwner && <>
             <span>neet821 的个人网站</span>
             <Link to="/about">关于本站</Link>
-            <SocialLinks />
           </>}
         </div>
-        <div className="app-footer__stats">
-          <DeploymentAge />
-          <SiteTraffic />
+        <div className="app-footer__details">
+          <div className="app-footer__stats">
+            <DeploymentAge />
+            <SiteTraffic />
+          </div>
+          <div className="app-footer__links">
+            {showOwner && <SocialLinks />}
+            <a className="app-footer__filing" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">
+              鄂ICP备2025138890号-2
+            </a>
+          </div>
         </div>
-        <a className="app-footer__filing" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">
-          鄂ICP备2025138890号-2
-        </a>
       </div>
     </footer>
   )

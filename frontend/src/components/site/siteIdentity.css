@@ -22,10 +22,18 @@
 }
 .site-social a > span {
   background: var(--social-color);
+  background: light-dark(var(--social-color), var(--social-color-dark));
   height: 1rem;
   mask: var(--social-image) center / contain no-repeat;
   width: 1rem;
 }
+.site-social [data-platform="xiaohongshu"] { --social-color: #b23961; --social-color-dark: #f58cab; }
+.site-social [data-platform="netease"] { --social-color: #9e457b; --social-color-dark: #e69cd3; }
+.site-social [data-platform="bilibili"] { --social-color: #396e79; --social-color-dark: #80c5ce; }
+.site-social [data-platform="steam"] { --social-color: #42638f; --social-color-dark: #95bae9; }
+.site-social [data-platform="douyin"] { --social-color: #54599b; --social-color-dark: #a8adf1; }
+.site-social [data-platform="github"] { --social-color: #6d5196; --social-color-dark: #c2a9ec; }
+
 .site-about {
   color: var(--text-primary);
   margin: 0 auto;

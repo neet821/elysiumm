@@ -53,11 +53,12 @@ html.dark {
   }
   .legacy-old-home--flat .home-nav__actions { gap: 0; }
 }
-html.dark .app-footer a, html.dark .app-footer time { color: var(--text-muted); }
-html.dark .app-footer time b:nth-child(1) { color: #a8c8e9; }
-html.dark .app-footer time b:nth-child(2) { color: #97c9b6; }
-html.dark .app-footer time b:nth-child(3) { color: #beb6df; }
-html.dark .app-footer time b:nth-child(4) { color: #e6b489; }
+html.dark .app-footer {
+  --footer-days: #a8c8e9;
+  --footer-hours: #97d2c3;
+  --footer-minutes: #beb6df;
+  --footer-seconds: #e6b489;
+}
 html.dark :is(.bg-white, .bg-slate-900, .bg-gray-900) { background-color: var(--surface-card); }
 html.dark :is(.bg-slate-50, .bg-slate-100, .bg-gray-50, .bg-gray-100) { background-color: var(--surface-card-muted); }
 html.dark :is(.text-slate-900, .text-gray-900, .text-black, .text-slate-800, .text-gray-800) { color: var(--text-primary); }

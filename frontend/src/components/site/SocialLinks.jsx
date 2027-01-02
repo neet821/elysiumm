@@ -34,10 +34,10 @@ export default function SocialLinks() {
 
   return (
     <ul className="site-social" aria-label="neet821 的社交主页">
-      {platforms.map(({ id, label, icon, color }) => (
-        <li key={id}>
+      {platforms.map(({ id, label, icon }) => (
+        <li key={id} data-platform={id}>
           <a href={links[id]} aria-label={label} title={label} target="_blank" rel="noopener noreferrer">
-            <span aria-hidden="true" style={{ '--social-image': 'url(/brand/social/' + icon + '.svg)', '--social-color': color }} />
+            <span aria-hidden="true" style={{ '--social-image': 'url(/brand/social/' + icon + '.svg)' }} />
           </a>
         </li>
       ))}
