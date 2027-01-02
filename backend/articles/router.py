@@ -40,6 +40,15 @@ def list_articles(request: Request):
     return _public_content(request, {"articles": ArticleStore.from_environment().list_articles()})
 
 
+@router.get("/api/site-about")
+def get_site_about(request: Request):
+    try:
+        article = ArticleStore.from_environment().get_about_page()
+    except ArticleNotFoundError:
+        return _not_found()
+    return _public_content(request, {"markdown": article["markdown"]})
+
+
 @router.get("/api/content")
 def list_content():
     items = ArticleStore.from_environment().list_articles()

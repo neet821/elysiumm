@@ -6,7 +6,7 @@ const pages = [
   ['/login', '登录'], ['/register', '注册'], ['/account', '个人主页'], ['/live', '直播'],
   ['/rooms/music/*', '听歌房'], ['/rooms/watch/*', '观影房'],
   ['/admin/radio', '侧栏电台'], ['/admin/users', '用户管理'], ['/admin/files', '文件管理'],
-  ['/admin/music', '曲库账户'], ['/admin/services', '服务器状态'], ['/admin/site-social', '社交链接'], ['/admin/*', '管理后台'],
+  ['/admin/music', '曲库账户'], ['/admin/services', '服务器状态'], ['/admin/site-social', '站点资料'], ['/admin/*', '管理后台'],
   ['/transfer/*', '文件传输'], ['/:token', '文件传输'],
 ]
 

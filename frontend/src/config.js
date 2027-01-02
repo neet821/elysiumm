@@ -25,6 +25,7 @@ export const API_ENDPOINTS = {
   LIVE_SESSION_END: `${API_BASE_URL}/api/live/session/end`,
   LIVE_MESSAGES: `${API_BASE_URL}/api/live/messages`,
 
+  SITE_ABOUT: `${API_BASE_URL}/api/site-about`,
   SITE_SOCIAL: `${API_BASE_URL}/api/site-social`,
   SITE_TRAFFIC: `${API_BASE_URL}/api/site-traffic`,
 

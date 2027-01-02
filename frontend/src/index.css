@@ -513,7 +513,7 @@
 .app-footer__inner {
   display: flex;
   align-items: center;
-  justify-content: space-evenly;
+  justify-content: space-between;
 }
 .app-footer__brand,
 .app-footer__owner,

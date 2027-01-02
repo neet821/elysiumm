@@ -1281,6 +1281,8 @@ html.dark .legacy-old-home--flat .photo-page .photo-card[data-film="mini"] {
   padding-block: 1rem;
 }
 .app-shell--about .legacy-old-home:not(.legacy-old-home--flat) {
+  background: transparent;
+  border: 0;
   margin: 0;
   min-height: 0;
   text-align: center;

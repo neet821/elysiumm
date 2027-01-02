@@ -5,6 +5,8 @@ import { SOCIAL_PLATFORMS } from '../components/site/socialPlatforms.js'
 import { Button, Card, Input, Skeleton } from '../components/ui/index.js'
 import apiClient from '../utils/request.js'
 
+const aboutNote = 'obsidian://open?vault=Obsidian%20Vault&file=' + encodeURIComponent('资源库/站点页面/关于本站.md')
+
 const emptyLinks = () => Object.fromEntries(SOCIAL_PLATFORMS.map(({ id }) => [id, '']))
 
 const errorDetail = (error, fallback) => {
@@ -74,12 +76,17 @@ export default function AdminSiteSocialPage() {
   return (
     <section className="admin-homepage route-shell">
       <header className="admin-homepage__intro">
-        <h1>个人社交链接</h1>
-        <p>填写后会在网站页脚和关于页显示对应平台图标。清空地址即可隐藏图标。</p>
+        <h1>站点资料</h1>
       </header>
+      <section className="admin-homepage__section">
+        <h2>关于本站</h2>
+        <p>在 Obsidian 修改正文，笔记同步后会更新网站。</p>
+        <a href={aboutNote}>在 Obsidian 中编辑</a>
+      </section>
       <form className="admin-homepage__form" onSubmit={save}>
         <Card as="fieldset" className="admin-homepage__section" disabled={!homepageSettings || saving}>
           <legend>社交平台</legend>
+          <p>填写链接后，页脚会显示对应平台的图标。清空链接即可隐藏。</p>
           {SOCIAL_PLATFORMS.map(({ id, label }) => (
             <Input
               key={id}

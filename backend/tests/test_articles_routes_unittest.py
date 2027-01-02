@@ -49,6 +49,19 @@ class ArticlesRoutesTest(unittest.TestCase):
             target.write_text(content, encoding="utf-8")
         return target
 
+    def test_about_note_has_its_own_public_route_and_requires_opt_in(self):
+        slug = "资源库/站点页面/关于本站"
+        self.assertEqual(self.client.get("/api/site-about").status_code, 404)
+        self.write(f"{slug}.md", "---\ntype: site-page\n同步到网站: 是\n---\n**专用正文**")
+        response = self.client.get("/api/site-about")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"markdown": "**专用正文**"})
+        self.assertNotIn(slug, [item["slug"] for item in self.client.get("/api/articles").json()["articles"]])
+        self.assertEqual(self.client.get(f"/api/articles/{slug}").status_code, 404)
+
+        self.write(f"{slug}.md", "---\ntype: site-page\n同步到网站: 否\n---\n私有正文")
+        self.assertEqual(self.client.get("/api/site-about").status_code, 404)
+
     def test_default_environment_uses_shared_sync_storage(self):
         with patch.dict(os.environ, {}, clear=True):
             store = ArticleStore.from_environment()
