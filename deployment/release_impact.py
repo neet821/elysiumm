@@ -33,8 +33,14 @@ class ImpactRule:
         return any(fnmatch.fnmatchcase(changed_path, pattern) for pattern in self.paths)
 
 
-def _as_string_tuple(value: object, *, field: str, rule_id: str) -> tuple[str, ...]:
-    if not isinstance(value, list) or not value or not all(isinstance(item, str) and item for item in value):
+def _as_string_tuple(
+    value: object, *, field: str, rule_id: str, allow_empty: bool = False
+) -> tuple[str, ...]:
+    if (
+        not isinstance(value, list)
+        or (not value and not allow_empty)
+        or not all(isinstance(item, str) and item for item in value)
+    ):
         raise ImpactMapError(f"{rule_id}.{field} must be a non-empty string list")
     return tuple(value)
 
@@ -43,6 +49,8 @@ def _inline_list(value: str, *, field: str) -> list[str]:
     value = value.strip()
     if not (value.startswith("[") and value.endswith("]")):
         raise ImpactMapError(f"{field} must use an inline YAML list")
+    if not value[1:-1].strip():
+        return []
     items = [item.strip().strip("'\"") for item in value[1:-1].split(",") if item.strip()]
     if not items or not all(items):
         raise ImpactMapError(f"{field} must be a non-empty string list")
@@ -146,8 +154,12 @@ def load_impact_map(path: Path) -> tuple[int, tuple[ImpactRule, ...], ImpactRule
         if not isinstance(rule_id, str) or not rule_id or rule_id in seen_ids:
             raise ImpactMapError(f"invalid or duplicate rule id: {rule_id!r}")
         seen_ids.add(rule_id)
-        components = _as_string_tuple(raw_rule.get("components"), field="components", rule_id=rule_id)
+        components = _as_string_tuple(
+            raw_rule.get("components"), field="components", rule_id=rule_id, allow_empty=True
+        )
         validation = _as_string_tuple(raw_rule.get("validation"), field="validation", rule_id=rule_id)
+        if not components and validation != ("documentation",):
+            raise ImpactMapError(f"{rule_id} may omit components only for documentation")
         unknown = set(components) - set(_COMPONENT_ORDER)
         if unknown:
             raise ImpactMapError(f"{rule_id}.components has unknown values: {sorted(unknown)}")
@@ -228,7 +240,12 @@ def resolve_impact(
         "matched_rules": matched_rules,
         "changed_paths": normalized,
         "unmatched_paths": unmatched,
-        "requires_full_validation": bool(unmatched or "full" in validation),
+        "requires_full_validation": bool(
+            not normalized
+            or unmatched
+            or "infra" in components
+            or validation.intersection({"full", "dependency-lock", "migration-analysis"})
+        ),
     }
     return result
 
@@ -238,13 +255,13 @@ def changed_paths_from_git(root: Path, base: str, head: str) -> list[str]:
         # Keep deletions in the impact set.  A deleted unit/config still needs
         # an explicit production target so deployment cannot silently leave
         # the old file installed.
-        ["git", "diff", "--name-only", "--diff-filter=ACDMRTUXB", f"{base}...{head}"],
+        ["git", "diff", "--name-only", "-z", "--no-renames", "--diff-filter=ACDMRTUXB", base, head],
         cwd=root,
         check=True,
         capture_output=True,
         text=True,
     )
-    return [line for line in completed.stdout.splitlines() if line]
+    return [line for line in completed.stdout.split("\0") if line]
 
 
 def resolve_impact_json(payload: Mapping[str, object]) -> str:

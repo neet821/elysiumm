@@ -55,6 +55,7 @@ class DeploymentOptions:
     tusd_binary_sha256: str = ""
     nginx_service: str = "nginx.service"
     health_url: str = "http://127.0.0.1:8000/api/health"
+    public_site_url: str | None = None
     node_version: str = "CI"
     frontend_package_lock_sha256: str = ""
     frontend_api_schema_sha256: str = ""

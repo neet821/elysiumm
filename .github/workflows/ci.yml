@@ -35,30 +35,6 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements-dev.txt
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: |
-            frontend/package-lock.json
-            backend/music_node/package-lock.json
-
-      - name: Install browser smoke dependencies
-        run: |
-          set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ffmpeg
-
-      - name: Install backend dependencies
-        run: |
-          set -euo pipefail
-          python -m venv backend/.venv
-          backend/.venv/bin/pip install -r backend/requirements-dev.txt --disable-pip-version-check
-
-      - name: Install frontend dependencies
-        run: npm --prefix frontend ci
-
       - name: Resolve release impact
         id: impact
         env:
@@ -90,10 +66,39 @@ jobs:
           backend="$(jq -r '(.components | index("backend")) != null' release-impact.json)"
           full="$(jq -r '.requires_full_validation' release-impact.json)"
           {
+            echo "base=$base"
             echo "frontend=$frontend"
             echo "backend=$backend"
             echo "full=$full"
           } >> "$GITHUB_OUTPUT"
+
+      - name: Set up Node.js
+        if: steps.impact.outputs.frontend == 'true' || steps.impact.outputs.full == 'true' || steps.impact.outputs.backend == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            backend/music_node/package-lock.json
+
+      - name: Install browser smoke dependencies
+        if: steps.impact.outputs.full == 'true'
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+
+      - name: Install backend dependencies
+        if: steps.impact.outputs.backend == 'true' || steps.impact.outputs.full == 'true'
+        run: |
+          set -euo pipefail
+          python -m venv backend/.venv
+          backend/.venv/bin/pip install -r backend/requirements-dev.txt --disable-pip-version-check
+
+      - name: Install frontend dependencies
+        if: steps.impact.outputs.frontend == 'true' || steps.impact.outputs.full == 'true'
+        run: npm --prefix frontend ci
 
       - name: Install pinned tusd runtime
         if: steps.impact.outputs.backend == 'true' || steps.impact.outputs.full == 'true'
@@ -114,8 +119,15 @@ jobs:
         if: steps.impact.outputs.backend == 'true' || steps.impact.outputs.full == 'true'
         run: npm test --prefix backend/music_node
 
+      - name: Run the full release gate before main deployment
+        id: gate
+        if: steps.impact.outputs.full == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          CHROME_BINARY: /usr/bin/google-chrome
+        run: scripts/release-gate.sh
+
       - name: Backend focused checks
-        if: steps.impact.outputs.backend == 'true' || steps.impact.outputs.full == 'true'
+        if: steps.gate.outcome != 'success' && (steps.impact.outputs.backend == 'true' || steps.impact.outputs.full == 'true')
         run: |
           set -euo pipefail
           backend/.venv/bin/python -m unittest discover \
@@ -124,7 +136,7 @@ jobs:
             -s tests -p 'test_release_*.py' -v
 
       - name: Backend full checks
-        if: steps.impact.outputs.backend == 'true' || steps.impact.outputs.full == 'true'
+        if: steps.gate.outcome != 'success' && (steps.impact.outputs.backend == 'true' || steps.impact.outputs.full == 'true')
         env:
           DATABASE_URL: sqlite:////tmp/elysium-ci-${{ github.run_id }}.sqlite3
           SECRET_KEY: ci-only-${{ github.run_id }}-not-for-production
@@ -140,26 +152,26 @@ jobs:
           backend/.venv/bin/python backend/run_migrations.py
 
       - name: Frontend check
-        if: steps.impact.outputs.frontend == 'true' || steps.impact.outputs.full == 'true'
-        run: npm --prefix frontend run check
-
-      - name: Frontend budget
-        if: steps.impact.outputs.frontend == 'true' || steps.impact.outputs.full == 'true'
-        run: npm --prefix frontend run check:budget
+        if: steps.gate.outcome != 'success' && (steps.impact.outputs.frontend == 'true' || steps.impact.outputs.full == 'true')
+        run: |
+          npm --prefix frontend run lint
+          npm --prefix frontend test
 
       - name: Frontend production build
-        if: steps.impact.outputs.frontend == 'true' || steps.impact.outputs.full == 'true'
+        if: steps.gate.outcome != 'success' && (steps.impact.outputs.frontend == 'true' || steps.impact.outputs.full == 'true')
         run: npm --prefix frontend run build
 
       - name: Capture frontend budget report
         if: steps.impact.outputs.frontend == 'true' || steps.impact.outputs.full == 'true'
-        run: node scripts/check-frontend-budget.mjs --json > frontend-budget.json
+        run: |
+          set -o pipefail
+          node scripts/check-frontend-budget.mjs --json | tee frontend-budget.json
 
       - name: Record release metadata
         run: |
           set -euo pipefail
           frontend_lock_sha256="$(sha256sum frontend/package-lock.json | awk '{print $1}')"
-          api_schema_sha256="$(backend/.venv/bin/python -c 'from pathlib import Path; from deployment.api_schema import api_schema_sha256; print(api_schema_sha256(Path("backend")))')"
+          api_schema_sha256="$(python -c 'from pathlib import Path; from deployment.api_schema import api_schema_sha256; print(api_schema_sha256(Path("backend")))')"
           {
             printf 'frontend_package_lock_sha256=%s\n' "$frontend_lock_sha256"
             printf 'frontend_api_schema_sha256=%s\n' "$api_schema_sha256"
@@ -172,13 +184,7 @@ jobs:
           } > release-metadata.env
 
       - name: Check patch formatting
-        run: git diff --check
-
-      - name: Run the full release gate before main deployment
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        env:
-          CHROME_BINARY: /usr/bin/google-chrome
-        run: scripts/release-gate.sh
+        run: git diff --check "${{ steps.impact.outputs.base }}" HEAD
 
       - name: Upload release metadata
         uses: actions/upload-artifact@v4

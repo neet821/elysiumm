@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 import io
 import hashlib
 import json
@@ -81,6 +82,50 @@ class ProductionDeployTest(unittest.TestCase):
         transaction_path = self.root / "releases/deployment-history/frontend-only.json"
         self.assertEqual(stat.S_IMODE(transaction_path.stat().st_mode), 0o444)
         self.assertEqual(json.loads(transaction_path.read_text(encoding="utf-8"))["status"], "succeeded")
+
+    def test_public_verification_accepts_matching_release_and_database_health(self):
+        options = replace(
+            self.options("verified", ("frontend/src/App.jsx",)),
+            public_site_url="https://elysium.example",
+        )
+        with patch(
+            "deployment.production_deploy.urlopen",
+            side_effect=[
+                io.BytesIO(b'{"status":"ok","database":"connected"}'),
+                io.BytesIO((self.dist / "index.html").read_bytes()),
+            ],
+        ):
+            transaction = deploy(options)
+
+        self.assertEqual(transaction["status"], "succeeded")
+        self.assertTrue(any(check["name"] == "public_release" for check in transaction["health_checks"]))
+
+    def test_public_verification_rolls_back_when_served_html_is_stale(self):
+        previous = deploy(self.options("previous", ("frontend/src/App.jsx",)))
+        old_target = (self.root / "frontend-current").resolve()
+        (self.dist / "index.html").write_text("<main>updated</main>", encoding="utf-8")
+        options = replace(
+            self.options("stale", ("frontend/src/App.jsx",)),
+            public_site_url="https://elysium.example",
+            commit="fedcba0987654321",
+        )
+
+        with patch(
+            "deployment.production_deploy.urlopen",
+            side_effect=[
+                body
+                for _ in range(3)
+                for body in (
+                    io.BytesIO(b'{"status":"ok","database":"connected"}'),
+                    io.BytesIO(b"<main>new</main>\n"),
+                )
+            ],
+        ), patch("deployment.production_deploy.time.sleep"):
+            with self.assertRaisesRegex(ProductionDeployError, "public homepage"):
+                deploy(options)
+
+        self.assertEqual(previous["status"], "succeeded")
+        self.assertEqual((self.root / "frontend-current").resolve(), old_target)
 
     def test_health_check_retries_during_service_startup(self):
         class ReadyResponse:
