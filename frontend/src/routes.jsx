@@ -13,6 +13,8 @@ const LIGHT_STYLES = THEME.light
 const ContentHomePage = lazy(() => import('./pages/ContentHomePage.jsx'))
 const ArticleFlowHome = lazy(() => import('./pages/ContentHomePage.jsx').then((module) => ({ default: module.ArticleFlowHome })))
 const LegacyArticlePage = lazy(() => import('./pages/ContentHomePage.jsx').then((module) => ({ default: module.LegacyArticlePage })))
+const AboutSitePage = lazy(() => import('./pages/AboutSitePage.jsx'))
+const AdminSiteSocialPage = lazy(() => import('./pages/AdminSiteSocialPage.jsx'))
 const AdminShell = lazy(() => import('./components/admin/AdminShell'))
 const AccountPage = lazy(() => import('./pages/AccountPage'))
 const AdminUsersPage = lazy(() => import('./pages/AdminUsersPage'))
@@ -87,6 +89,7 @@ function AppRoutes({ Layout }) {
       <Routes>
         <Route path="/" element={isTransferHost() ? withAuth(<AdminFilesPage />, true) : <ArticleFlowHome />} />
         {!isTransferHost() && <Route path="/photos" element={<ArticleFlowHome />} />}
+        {!isTransferHost() && <Route path="/about" element={<AboutSitePage />} />}
         <Route path="/article/*" element={<LegacyArticlePage />} />
         <Route path="/content/*" element={<ContentHomePage />} />
         <Route path="/login" element={withUserProps(LoginPage)} />
@@ -102,6 +105,7 @@ function AppRoutes({ Layout }) {
 
         <Route path="/admin/*" element={withAuth(<AdminShell />, true)}>
           <Route index element={<Navigate replace to="radio" />} />
+          <Route path="site-social" element={<AdminSiteSocialPage />} />
           <Route path="users" element={<AdminUsersPage />} />
           <Route path="rooms" element={<SharedRoomListRedirect />} />
           <Route path="files" element={<AdminFilesPage />} />

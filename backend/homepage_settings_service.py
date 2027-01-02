@@ -27,6 +27,7 @@ DEFAULT_HOMEPAGE_CONFIG = {
     "show_messages": True,
     "show_history": True,
     "background_mode": "auto",
+    "social_links": {},
     "cards": [
         {"id": "index", "size": "small", "theme": "archive"},
         {"id": "writing", "size": "wide", "theme": "paper"},
@@ -73,6 +74,18 @@ def load_homepage_settings(db: Session) -> schemas.HomepageSettingsView:
     )
 
 
+def load_social_links(db: Session) -> schemas.SocialLinks:
+    row = db.query(models.HomepageSetting).filter(models.HomepageSetting.id == 1).first()
+    if row is None:
+        return schemas.SocialLinks()
+
+    try:
+        config = schemas.HomepageConfig.model_validate(json.loads(row.config_json))
+    except (json.JSONDecodeError, ValueError, TypeError):
+        return schemas.SocialLinks()
+    return config.social_links
+
+
 def save_homepage_settings(
     db: Session,
     payload: schemas.HomepageSettingsUpdate,
@@ -93,6 +106,13 @@ def save_homepage_settings(
 
     next_revision = current_revision + 1
     config = payload.settings.model_dump(mode="json")
+    if "social_links" not in payload.settings.model_fields_set and row is not None:
+        try:
+            previous = schemas.HomepageConfig.model_validate(json.loads(row.config_json))
+        except (json.JSONDecodeError, ValueError, TypeError):
+            previous = None
+        if previous is not None:
+            config["social_links"] = previous.social_links.model_dump(mode="json")
     serialized = json.dumps(config, ensure_ascii=False, separators=(",", ":"))
     now = datetime.utcnow()
     if row is None:
@@ -126,7 +146,7 @@ def save_homepage_settings(
     db.commit()
     db.refresh(row)
     return schemas.HomepageSettingsView(
-        **payload.settings.model_dump(mode="json"),
+        **config,
         revision=row.revision,
         updated_at=row.updated_at,
     )

@@ -113,6 +113,82 @@ class HomepageRoutesTest(unittest.TestCase):
         self.assertEqual(payload["messages"], [])
         self.assertEqual(payload["collections"], [])
 
+    def test_public_social_links_are_blank_by_default_and_isolated(self):
+        response = self.client.get("/api/site-social")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json(),
+            {"social_links": {
+                "xiaohongshu": "",
+                "netease": "",
+                "douyin": "",
+                "bilibili": "",
+                "github": "",
+                "steam": "",
+            }},
+        )
+
+    def test_admin_can_save_social_links_and_public_endpoint_exposes_only_them(self):
+        settings = self.valid_settings(social_links={
+            "xiaohongshu": "https://www.xiaohongshu.com/user/profile/123",
+            "netease": "https://music.163.com/#/user/home?id=123",
+            "douyin": "https://www.douyin.com/user/123",
+            "bilibili": "https://space.bilibili.com/123",
+            "github": "https://github.com/neet821",
+            "steam": "https://steamcommunity.com/id/neet821",
+        })
+
+        saved = self.client.put(
+            "/api/admin/homepage",
+            headers=self.admin_headers,
+            json={"revision": 0, "settings": settings},
+        )
+
+        self.assertEqual(saved.status_code, 200)
+        public = self.client.get("/api/site-social")
+        self.assertEqual(public.status_code, 200)
+        self.assertEqual(public.json()["social_links"], settings["social_links"])
+        self.assertNotIn("hero_title", public.json())
+
+    def test_social_links_require_https_and_their_platform_domain(self):
+        for social_links in (
+            {"github": "http://github.com/neet821"},
+            {"github": "https://github.com.evil.example/neet821"},
+            {"steam": "https://example.com/neet821"},
+        ):
+            with self.subTest(social_links=social_links):
+                response = self.client.put(
+                    "/api/admin/homepage",
+                    headers=self.admin_headers,
+                    json={"revision": 0, "settings": self.valid_settings(social_links=social_links)},
+                )
+                self.assertEqual(response.status_code, 422)
+
+    def test_older_homepage_clients_do_not_clear_saved_social_links(self):
+        social_links = {"github": "https://github.com/neet821"}
+        first = self.client.put(
+            "/api/admin/homepage",
+            headers=self.admin_headers,
+            json={"revision": 0, "settings": self.valid_settings(social_links=social_links)},
+        )
+        self.assertEqual(first.status_code, 200)
+
+        older_payload = self.valid_settings(hero_title="Updated by an older client")
+        second = self.client.put(
+            "/api/admin/homepage",
+            headers=self.admin_headers,
+            json={"revision": 1, "settings": older_payload},
+        )
+        self.assertEqual(second.status_code, 200)
+        self.assertEqual(second.json()["social_links"], social_links | {
+            "xiaohongshu": "",
+            "netease": "",
+            "douyin": "",
+            "bilibili": "",
+            "steam": "",
+        })
+
     def test_public_payload_only_contains_visible_selected_content(self):
         visible_post = models.Post(
             title="Visible writing",

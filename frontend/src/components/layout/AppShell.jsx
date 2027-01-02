@@ -80,7 +80,7 @@ export function AppShell({ children, musicRoomTarget, musicRoomJoined }) {
               <main className="app-shell__main" id="main-content" tabIndex={-1}>
                 {children}
               </main>
-              {showFooter && <Footer showCopyright={!isHome && !isAuthPage && !isAccount} />}
+              {showFooter && <Footer showCopyright={!isHome && !isAuthPage && !isAccount} showOwner={location.pathname !== '/about'} />}
             </div>
           </PublicContentProvider>
         </HomeSidebarContext.Provider>

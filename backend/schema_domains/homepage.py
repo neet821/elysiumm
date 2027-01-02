@@ -1,9 +1,73 @@
 from __future__ import annotations
 
-
 from typing import Literal
-from schema_domains._base import Any, BaseModel, Field, List, Optional, datetime, field_validator, model_validator
+from schema_domains._base import Any, BaseModel, Field, List, Optional, datetime, field_validator, model_validator, urlparse
 from schema_domains.content import Photo, PostWithAuthor
+from schema_domains.validation import _validate_public_https_url
+
+
+SOCIAL_PLATFORM_DOMAINS = {
+    "xiaohongshu": ("xiaohongshu.com", "xhslink.com"),
+    "netease": ("music.163.com",),
+    "douyin": ("douyin.com",),
+    "bilibili": ("bilibili.com", "b23.tv"),
+    "github": ("github.com",),
+    "steam": ("steamcommunity.com", "steampowered.com", "s.team"),
+}
+
+
+class SocialLinks(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    xiaohongshu: str = Field(default="", max_length=500)
+    netease: str = Field(default="", max_length=500)
+    douyin: str = Field(default="", max_length=500)
+    bilibili: str = Field(default="", max_length=500)
+    github: str = Field(default="", max_length=500)
+    steam: str = Field(default="", max_length=500)
+
+    @field_validator(
+        "xiaohongshu",
+        "netease",
+        "douyin",
+        "bilibili",
+        "github",
+        "steam",
+        mode="before",
+    )
+    @classmethod
+    def normalize_link(cls, value: Any) -> str:
+        if value is None:
+            return ""
+        if not isinstance(value, str):
+            raise ValueError("社交链接必须是字符串")
+        normalized = value.strip()
+        if not normalized:
+            return ""
+        if "\\" in normalized or any(char.isspace() or ord(char) < 32 for char in normalized):
+            raise ValueError("社交链接包含无效字符")
+        _validate_public_https_url(normalized.split("#", 1)[0])
+        if urlparse(normalized).port not in (None, 443):
+            raise ValueError("社交链接必须使用标准 HTTPS 端口")
+        return normalized
+
+    @model_validator(mode="after")
+    def validate_platform_domains(self):
+        for platform, value in self.model_dump().items():
+            if not value:
+                continue
+            hostname = (urlparse(value).hostname or "").lower().rstrip(".")
+            if not any(
+                hostname == domain or hostname.endswith(f".{domain}")
+                for domain in SOCIAL_PLATFORM_DOMAINS[platform]
+            ):
+                raise ValueError(f"{platform} 链接必须使用对应平台的网址")
+        return self
+
+
+class SiteSocialResponse(BaseModel):
+    social_links: SocialLinks = Field(default_factory=SocialLinks)
+
 
 class HomepageCardConfig(BaseModel):
     id: Literal[
@@ -69,6 +133,7 @@ class HomepageConfig(BaseModel):
     show_messages: bool = True
     show_history: bool = True
     background_mode: Literal["auto", "paper", "midnight"] = "auto"
+    social_links: SocialLinks = Field(default_factory=SocialLinks)
     cards: List[HomepageCardConfig] = Field(min_length=1, max_length=12)
     scenes: List[HomepageSceneConfig] = Field(
         default_factory=lambda: [
