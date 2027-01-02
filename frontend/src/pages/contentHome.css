@@ -1238,7 +1238,6 @@ html.dark .legacy-old-home--flat .photo-page .photo-card[data-film="mini"] {
   padding-inline: clamp(1rem, 5vw, 4rem);
   width: min(calc(100% - 2rem), 960px);
 }
-.app-shell--about .legacy-old-home { min-height: 0; }
 .legacy-old-home:not(.legacy-old-home--flat) .reader {
   background: var(--surface-page);
   margin-inline: auto;
@@ -1275,6 +1274,23 @@ html.dark .legacy-old-home--flat .photo-page .photo-card[data-film="mini"] {
   max-width: none;
   overflow-wrap: anywhere;
 }
+
+.app-shell--about .app-shell__main {
+  display: grid;
+  place-items: center;
+  padding-block: 1rem;
+}
+.app-shell--about .legacy-old-home:not(.legacy-old-home--flat) {
+  margin: 0;
+  min-height: 0;
+  text-align: center;
+}
+.app-shell--about .legacy-old-home:not(.legacy-old-home--flat) .reader {
+  padding-block: clamp(1.5rem, 5vw, 3rem);
+}
+.app-shell--about .reader-header { border-bottom: 0; padding-bottom: 0; }
+.app-shell--about .reader-body { padding-top: .8rem; }
+.app-shell--about .reader-body p:last-child { margin-bottom: 0; }
 
 /* Keep the article area visually together so the wide canvas does not read as empty. */
 .legacy-old-home--flat .articles-section {

@@ -67,11 +67,13 @@ export function Footer() {
   return (
     <footer className="app-footer">
       <div className="app-footer__inner">
-        <div className="app-footer__owner">
-          <span>neet821 的个人网站</span>
-          <NavLink to="/about" end>关于本站</NavLink>
+        <div className="app-footer__brand">
+          <div className="app-footer__owner">
+            <span>neet821 的个人网站</span>
+            <NavLink to="/about" end>关于本站</NavLink>
+          </div>
+          <SocialLinks />
         </div>
-        <SocialLinks />
         <div className="app-footer__stats">
           <DeploymentAge />
           <SiteTraffic />
