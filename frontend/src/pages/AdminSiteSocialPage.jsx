@@ -75,11 +75,11 @@ export default function AdminSiteSocialPage() {
     <section className="admin-homepage route-shell">
       <header className="admin-homepage__intro">
         <h1>个人社交链接</h1>
-        <p>填写后会在网站页脚和关于页显示对应平台图标。清空地址即可隐藏图标。</p>
       </header>
       <form className="admin-homepage__form" onSubmit={save}>
         <Card as="fieldset" className="admin-homepage__section" disabled={!homepageSettings || saving}>
           <legend>社交平台</legend>
+          <p>填写链接后，页脚会显示对应平台的图标。清空链接即可隐藏。</p>
           {SOCIAL_PLATFORMS.map(({ id, label }) => (
             <Input
               key={id}

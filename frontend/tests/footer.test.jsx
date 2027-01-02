@@ -9,7 +9,7 @@ it('keeps the filing link and updates elapsed time across midnight of the deploy
   vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false })))
   try {
     vi.setSystemTime(new Date('2026-09-12T10:00:48+08:00'))
-    const { unmount } = render(<Footer showCopyright={false} />, { wrapper: MemoryRouter })
+    const { unmount } = render(<Footer />, { wrapper: MemoryRouter })
     expect(screen.getByRole('link', { name: '鄂ICP备2025138890号-2' })).toHaveAttribute('href', 'https://beian.miit.gov.cn/')
     const clock = screen.getByRole('time')
     expect(clock).toHaveTextContent('网站已运行 0 天 23 小时 59 分 59 秒')

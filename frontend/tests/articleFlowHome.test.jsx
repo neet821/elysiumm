@@ -45,7 +45,7 @@ describe('ArticleFlowHome', () => {
   it('gives the homepage a wider but bounded desktop canvas', () => {
     const css = fs.readFileSync('src/pages/contentHome.css', 'utf8')
     expect(css).toMatch(/@media \(min-width: 1400px\)[\s\S]*?\.legacy-old-home--flat\s*\{[\s\S]*?max-width:\s*1560px;/s)
-    expect(css).toMatch(/\.legacy-old-home--flat \.home-layout,\s*\.app-shell--home \.app-footer__inner\s*\{[^}]*column-gap: var\(--home-column-gap\);[^}]*grid-template-columns: minmax\(0, 1fr\) minmax\(230px, var\(--feed-width, 280px\)\);/s)
+    expect(css).toMatch(/\.legacy-old-home--flat \.home-layout\s*\{[^}]*column-gap: var\(--home-column-gap\);[^}]*grid-template-columns: minmax\(0, 1fr\) minmax\(230px, var\(--feed-width, 280px\)\);/s)
     expect(css).toContain('--feed-width: calc(280px + var(--home-gutter) - var(--feed-edge))')
   })
 

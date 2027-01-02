@@ -47,6 +47,7 @@ from .note_parser import (
 
 
 logger = logging.getLogger(__name__)
+ABOUT_SLUG = "资源库/站点页面/关于本站"
 
 
 class ArticleNotFoundError(Exception):
@@ -113,8 +114,10 @@ class ArticleStore:
                     files.append(Path(directory) / filename)
         return files
 
-    def _read_record(self, file: Path) -> dict[str, Any] | None:
+    def _read_record(self, file: Path, *, about_page: bool = False) -> dict[str, Any] | None:
         relative_path = file.relative_to(self.article_root).as_posix()
+        if (Path(relative_path).with_suffix("").as_posix() == ABOUT_SLUG) != about_page:
+            return None
         if not self.include_root_files and "/" not in relative_path:
             return None
         if _is_template_path(relative_path):
@@ -128,7 +131,9 @@ class ArticleStore:
         except (OSError, ValueError, YAMLError):
             logger.warning("跳过无法读取或解析的笔记 %s", relative_path)
             return None
-        classification = _classify(relative_path, data)
+        if about_page and data.get("type") != "site-page":
+            return None
+        classification = ("article", "article") if about_page else _classify(relative_path, data)
         if not classification:
             return None
         content_type, type_name = classification
@@ -158,7 +163,11 @@ class ArticleStore:
             "type": type_name,
             "contentType": content_type,
             "categoryLabel": CATEGORY_LABELS[content_type],
-            "published": content_type not in {"article", "essay"} or not _has_frontmatter_value(data, sync_keys) or _is_yes(sync_value),
+            "published": _is_yes(sync_value) if about_page else (
+                content_type not in {"article", "essay"}
+                or not _has_frontmatter_value(data, sync_keys)
+                or _is_yes(sync_value)
+            ),
             "link": data.get("link") is not False,
             "publishedAt": published_at.isoformat() if isinstance(published_at, datetime) else _date_text(published_at),
             "createdAt": _date_text(data.get("created_at") or data.get("createdAt")),
@@ -183,7 +192,7 @@ class ArticleStore:
         items = [item for file in self._markdown_files() if (item := self._read_record(file)) and item["published"]]
         return sorted(items, key=_article_sort_date, reverse=True)
 
-    def _find_record(self, slug: str) -> dict[str, Any]:
+    def _find_record(self, slug: str, *, about_page: bool = False) -> dict[str, Any]:
         # Slugs are paths relative to the article root. Match the same visible
         # directories and case-insensitive extension as the public listing.
         parts = slug.split("/")
@@ -195,7 +204,7 @@ class ArticleStore:
                 raise ArticleNotFoundError()
             for file in parent.iterdir():
                 if file.stem == parts[-1] and file.suffix.lower() == ".md":
-                    item = self._read_record(file)
+                    item = self._read_record(file, about_page=about_page)
                     if item and item["published"]:
                         return self.cache[slug]
         except (OSError, RuntimeError, ValueError):
@@ -205,6 +214,9 @@ class ArticleStore:
     def get_article(self, slug: str) -> dict[str, Any]:
         return render_article(self._find_record(slug))
 
+    def get_about_page(self) -> dict[str, Any]:
+        return render_article(self._find_record(ABOUT_SLUG, about_page=True))
+
     def _find_by_name(self, name: str) -> Path | None:
         for directory, dirnames, filenames in os.walk(self.article_root):
             dirnames[:] = [item for item in dirnames if not item.startswith(".")]
@@ -213,7 +225,7 @@ class ArticleStore:
         return None
 
     def resolve_media(self, slug: str, relative_path: str) -> Path:
-        record = self._find_record(slug)
+        record = self._find_record(slug, about_page=slug == ABOUT_SLUG)
         decoded = unquote(relative_path)
         if Path(decoded).suffix.lower() == ".md":
             raise ArticleForbiddenError()

@@ -26,6 +26,7 @@ function homeNavigationView(pathname) {
 export function AppShell({ children, musicRoomTarget, musicRoomJoined }) {
   const location = useLocation()
   const isHome = location.pathname === '/' || location.pathname === '/photos'
+  const isAbout = location.pathname === '/about'
   const isToolbox = location.pathname === '/tools'
   const isArticleReader = location.pathname.startsWith('/article/')
   const isReading = isArticleReader || /^\/content\/[^/]+\/[^/]+/.test(location.pathname)
@@ -41,7 +42,7 @@ export function AppShell({ children, musicRoomTarget, musicRoomJoined }) {
   const isTransferDomain = isTransferHost()
   const mobile = useMobileLayout() && !isTransferDomain && !location.pathname.startsWith('/transfer/')
   const mobileNav = mobile && !isReading && !isRoomDetail
-  const hasWideNavigation = !isTransferDomain && (isHome || isRoom || isLive || (isAccount && musicRoomJoined))
+  const hasWideNavigation = !isTransferDomain && (isHome || isAbout || isRoom || isLive || (isAccount && musicRoomJoined))
   const isAuthPage = location.pathname === '/login' || location.pathname === '/register'
   const auth = useAuth()
   const showHeader = !isTransferDomain && !isAuthPage && !isHome && !isArticleReader && !isRoom && !isLive && !isAccount && !isAdminRoute
@@ -70,7 +71,7 @@ export function AppShell({ children, musicRoomTarget, musicRoomJoined }) {
       <HomeNavigationContext.Provider value={{ ...auth, musicRoomTarget, musicRoomJoined }}>
         <HomeSidebarContext.Provider value={sidebarContext}>
           <PublicContentProvider>
-            <div className={`app-background app-shell service-shell${isHome ? ' app-shell--home' : ''}${isAuthPage || isAccount ? ' app-shell--account-flow' : ''}${isToolbox ? ' app-shell--toolbox' : ''}${hasWideNavigation ? ' app-shell--wide-navigation' : ''}${isMusicRoom ? ' app-shell--music-room' : ''}${mobile ? ' app-shell--mobile' : ''}${mobileNav ? ' app-shell--mobile-navigation' : ''}`}>
+            <div className={`app-background app-shell service-shell${isHome ? ' app-shell--home' : ''}${isAbout ? ' app-shell--about' : ''}${isAuthPage || isAccount ? ' app-shell--account-flow' : ''}${isToolbox ? ' app-shell--toolbox' : ''}${hasWideNavigation ? ' app-shell--wide-navigation' : ''}${isMusicRoom ? ' app-shell--music-room' : ''}${mobile ? ' app-shell--mobile' : ''}${mobileNav ? ' app-shell--mobile-navigation' : ''}`}>
               <PageTitle key={location.pathname} transferHost={isTransferDomain} />
               <a className="skip-link" href="#main-content">跳到主要内容</a>
               {mobileNav && <MobileNavigation activeView={homeNavigationView(location.pathname)} musicRoomTarget={musicRoomTarget} musicRoomJoined={musicRoomJoined} />}
@@ -80,7 +81,7 @@ export function AppShell({ children, musicRoomTarget, musicRoomJoined }) {
               <main className="app-shell__main" id="main-content" tabIndex={-1}>
                 {children}
               </main>
-              {showFooter && <Footer showCopyright={!isHome && !isAuthPage && !isAccount} showOwner={location.pathname !== '/about'} />}
+              {showFooter && <Footer />}
             </div>
           </PublicContentProvider>
         </HomeSidebarContext.Provider>

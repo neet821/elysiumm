@@ -19,9 +19,12 @@ export async function recordSiteView() {
 
   try {
     const body = JSON.stringify({ visitor_id: visitorId(), view_id: crypto.randomUUID() })
+    const headers = { 'Content-Type': 'application/json' }
+    const token = localStorage.getItem('token')
+    if (token) headers.Authorization = `Bearer ${token}`
     const response = await fetch(API_ENDPOINTS.SITE_TRAFFIC, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body,
       credentials: 'omit',
       keepalive: true,
