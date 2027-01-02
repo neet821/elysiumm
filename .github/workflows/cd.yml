@@ -15,8 +15,8 @@ env:
   DEPLOY_RUN_ID: ${{ github.event.workflow_run.id }}
 
 jobs:
-  deployment:
-    name: Production deployment
+  release_plan:
+    name: Review release scope
     if: >-
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push' &&
@@ -24,8 +24,54 @@ jobs:
       github.event.workflow_run.head_repository.full_name == github.repository &&
       vars.PRODUCTION_DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
+    outputs:
+      deploy: ${{ steps.scope.outputs.deploy }}
+      frontend: ${{ steps.scope.outputs.frontend }}
+      backend: ${{ steps.scope.outputs.backend }}
+    steps:
+      - name: Download release metadata
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          name: elysium-release-metadata-${{ github.event.workflow_run.head_sha }}
+          path: release-metadata
+          run-id: ${{ github.event.workflow_run.id }}
+
+      - name: Determine deployment scope
+        id: scope
+        env:
+          IMPACT_FILE: release-metadata/release-impact.json
+        run: |
+          set -euo pipefail
+          jq -e '.components | type == "array"' "$IMPACT_FILE" >/dev/null
+          {
+            printf 'deploy=%s\n' "$(jq -r '.components | length > 0' "$IMPACT_FILE")"
+            printf 'frontend=%s\n' "$(jq -r '.components | index("frontend") != null' "$IMPACT_FILE")"
+            printf 'backend=%s\n' "$(jq -r '.components | index("backend") != null' "$IMPACT_FILE")"
+          } >> "$GITHUB_OUTPUT"
+          {
+            printf '### Production release scope\n\n'
+            printf 'Commit: `%s`\n\n' "$DEPLOY_COMMIT"
+            jq -r '"Components: " + (if .components == [] then "none" else (.components | join(", ")) end),
+              "Full validation: " + (.requires_full_validation | tostring)' "$IMPACT_FILE"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deployment:
+    name: Production deployment
+    needs: release_plan
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      vars.PRODUCTION_DEPLOY_ENABLED == 'true' &&
+      needs.release_plan.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 20
+    env:
+      DEPLOY_FRONTEND: ${{ needs.release_plan.outputs.frontend }}
+      DEPLOY_BACKEND: ${{ needs.release_plan.outputs.backend }}
     steps:
       - name: Check out release source
         uses: actions/checkout@v4
@@ -41,26 +87,8 @@ jobs:
           path: release-metadata
           run-id: ${{ github.event.workflow_run.id }}
 
-      - name: Determine deployment scope
-        id: scope
-        env:
-          IMPACT_FILE: release-metadata/release-impact.json
-        run: |
-          set -euo pipefail
-          test -s "$IMPACT_FILE"
-          frontend="$(jq -r '(.components | index("frontend")) != null or .requires_full_validation' "$IMPACT_FILE")"
-          backend="$(jq -r '(.components | index("backend")) != null or .requires_full_validation' "$IMPACT_FILE")"
-          {
-            printf 'DEPLOY_FRONTEND=%s\n' "$frontend"
-            printf 'DEPLOY_BACKEND=%s\n' "$backend"
-          } >> "$GITHUB_ENV"
-          {
-            printf 'frontend=%s\n' "$frontend"
-            printf 'backend=%s\n' "$backend"
-          } >> "$GITHUB_OUTPUT"
-
       - name: Download frontend release artifact when required
-        if: steps.scope.outputs.frontend == 'true'
+        if: env.DEPLOY_FRONTEND == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           CI_RUN_ID: ${{ github.event.workflow_run.id }}
@@ -84,7 +112,7 @@ jobs:
           unzip -q "$RUNNER_TEMP/frontend-artifact.zip" -d release-artifact
 
       - name: Download pinned tusd runtime artifact when required
-        if: steps.scope.outputs.backend == 'true'
+        if: env.DEPLOY_BACKEND == 'true'
         uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
@@ -347,6 +375,7 @@ jobs:
             --frontend-api-schema-sha256 "$frontend_schema_sha256"
             --backend-api-schema-sha256 "$backend_schema_sha256"
             --node-version "22"
+            --public-site-url "https://elysiumm.top"
           )
           if [[ "$deploy_backend" == true ]]; then
             deploy_command+=(

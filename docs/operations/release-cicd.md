@@ -42,6 +42,8 @@ python3 scripts/resolve-release-impact.py --base <base> --head <head>
 python3 scripts/check-release-config.py
 ~~~
 
+普通改动只安装受影响组件的依赖，运行对应检查。仓库说明和 `docs/` 下的 Markdown 单独变更时，只做补丁检查，无需生产审批。迁移、权限、依赖锁、API 契约、基础设施、发布工具和未识别的路径按高风险处理，进入 `main` 后执行全量发布门禁，包含浏览器冒烟测试和隔离备份恢复演练。部署组件由影响表独立决定，例如前端依赖锁变更会跑全量门禁，生产只发布前端。
+
 CI 为 commit 生成 `elysium-release-metadata-<commit>`、按需的 `elysium-frontend-<commit>` 和 `elysium-tusd-<commit>` artifact。包含影响图、非 secret 元数据、前端预算/产物及 tusd 许可证/摘要，不包含 .venv 或生产 env。CD 必须从触发它的 CI run 下载，并复核 commit 与摘要。
 
 ## 从修改到发布的命令行流程
@@ -146,4 +148,6 @@ backend 组件使用 --component backend。rollback 不猜测数据库 downgrade
 
 ## 真实验收
 
-部署命令成功、SSH 成功、单个 HTTP 200 或存在事务记录都不是用户验收。必须按影响范围记录登录/admin、首页/文章、音乐 provider/音乐房、视频 Range、tus/admin-only、直播/MediaMTX、Obsidian LiveSync、Public Sync、Nginx/systemd、current/shared 和实际浏览器/设备结果。未执行的设备或生产检查保持 UNRUN/BLOCKED。测试和发布证据见 [../testing.md](../testing.md) 与 [../release-checklist.md](../release-checklist.md)。
+发布事务会校验本次切换组件的 manifest 和目标 commit。后端更新时还会确认运行进程使用该 release。随后检查公网首页是否与生产前端产物一致，以及 `/api/health` 是否报告数据库已连接。检查失败会进入同一事务的回滚流程，涉及数据库迁移时按恢复流程处置。
+
+人工验收只覆盖本次受影响的交互。页面改动看对应页面，房间、上传或直播改动验证受影响的功能。未执行的设备和生产交互检查记录为 UNRUN/BLOCKED。测试和发布证据见 [../testing.md](../testing.md) 与 [../release-checklist.md](../release-checklist.md)。
