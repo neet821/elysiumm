@@ -25,7 +25,11 @@ export const API_ENDPOINTS = {
   LIVE_SESSION_END: `${API_BASE_URL}/api/live/session/end`,
   LIVE_MESSAGES: `${API_BASE_URL}/api/live/messages`,
 
+  SITE_SOCIAL: `${API_BASE_URL}/api/site-social`,
+  SITE_TRAFFIC: `${API_BASE_URL}/api/site-traffic`,
+
   // 管理与文件同步
+  ADMIN_HOMEPAGE: `${API_BASE_URL}/api/admin/homepage`,
   ADMIN_USERS: `${API_BASE_URL}/api/admin/users`,
   ADMIN_USER_DETAIL: (id) => `${API_BASE_URL}/api/admin/users/${id}`,
   ADMIN_FILE_SYNC_STATUS: `${API_BASE_URL}/api/admin/file-sync/status`,

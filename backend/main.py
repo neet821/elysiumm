@@ -51,6 +51,7 @@ from routers import (
     radio,
     resource_requests,
     rooms,
+    site_traffic,
     transfers,
     video,
 )
@@ -154,6 +155,7 @@ for router in (
     rooms.router,
     admin_rooms.router,
     radio.router,
+    site_traffic.router,
 ):
     app.include_router(router)
 

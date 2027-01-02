@@ -57,6 +57,7 @@ from .rooms import (
     SyncRoomMessage,
 )
 from .community import MessageBoard, MessageLike, ResourceRequest, WishlistReply
+from .site_traffic import SiteTrafficEventRecord
 
 from .base import Base
 
@@ -122,5 +123,6 @@ __all__ = [
     "MessageLike",
     "ResourceRequest",
     "WishlistReply",
+    "SiteTrafficEventRecord",
     "Base",
 ]

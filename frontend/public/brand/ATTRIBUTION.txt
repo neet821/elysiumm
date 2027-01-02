@@ -2,3 +2,7 @@ Face Without Mouth SVG from Twemoji
 Copyright Twitter, Inc and other contributors
 https://github.com/twitter/twemoji/blob/master/assets/svg/1f636.svg
 Graphics licensed under CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+
+Social platform logos from Simple Icons v15.0.0 (CC0 1.0)
+https://github.com/simple-icons/simple-icons/tree/15.0.0/icons
+The logos are trademarks of their respective owners.

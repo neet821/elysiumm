@@ -1,4 +1,8 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { API_ENDPOINTS } from '../config.js'
+import SocialLinks from './site/SocialLinks.jsx'
+import { subscribeToSiteTraffic } from './site/siteTraffic.js'
 
 // The production Nginx site was enabled at this time, independent of later releases.
 const deployedAt = Date.parse('2026-09-11T10:00:49+08:00')
@@ -21,15 +25,63 @@ function DeploymentAge() {
   )
 }
 
-export function Footer({ showCopyright = true }) {
+const formatCount = new Intl.NumberFormat('zh-CN')
+
+function SiteTraffic() {
+  const [totals, setTotals] = useState(null)
+
+  useEffect(() => {
+    let controller
+    const load = async () => {
+      controller?.abort()
+      const request = new AbortController()
+      controller = request
+      try {
+        const response = await fetch(API_ENDPOINTS.SITE_TRAFFIC, { signal: request.signal, credentials: 'omit' })
+        if (!response.ok) return
+        const data = await response.json()
+        if (!request.signal.aborted && Number.isSafeInteger(data.visitors) && Number.isSafeInteger(data.views)) {
+          setTotals(data)
+        }
+      } catch {
+        // Keep the last successful totals during temporary outages.
+      }
+    }
+    const unsubscribe = subscribeToSiteTraffic(load)
+    void load()
+    return () => {
+      unsubscribe()
+      controller?.abort()
+    }
+  }, [])
+
+  return (
+    <span className="app-footer__counts">
+      <span title="上线后按浏览器去重，包含未登录访客">累计访客 <b>{totals ? formatCount.format(totals.visitors) : '—'}</b></span>
+      <span title="统计上线后的首页与内容浏览，包括照片">累计浏览 <b>{totals ? formatCount.format(totals.views) : '—'}</b></span>
+    </span>
+  )
+}
+
+export function Footer({ showCopyright = true, showOwner = true }) {
   return (
     <footer className="app-footer">
       <div className="app-footer__inner">
-        {showCopyright && <span>© 2026</span>}
-        <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">
+        <div className="app-footer__owner">
+          {showCopyright && <span>© 2026</span>}
+          {showOwner && <>
+            <span>neet821 的个人网站</span>
+            <Link to="/about">关于本站</Link>
+            <SocialLinks />
+          </>}
+        </div>
+        <div className="app-footer__stats">
+          <DeploymentAge />
+          <SiteTraffic />
+        </div>
+        <a className="app-footer__filing" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">
           鄂ICP备2025138890号-2
         </a>
-        <DeploymentAge />
       </div>
     </footer>
   )

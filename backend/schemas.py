@@ -6,12 +6,13 @@ from schema_domains.live import LiveAdminSettingsUpdate, LiveAllowedUsersUpdate,
 from schema_domains.content import Photo, PhotoBase, PhotoCreate, PhotoUpdate, Post, PostBase, PostCreate, PostUpdate, PostWithAuthor, Tag, TagBase, TagCreate
 from schema_domains.identity import RefreshTokenRequest, Token, TokenData, User, UserBase, UserCreate, UserPasswordUpdate, UserSimple, UserUpdate, UserUsernameUpdate
 from schema_domains.links import LinkCategory, LinkCategoryBase, LinkCategoryCreate, LinkCategoryUpdate, WebsiteLink, WebsiteLinkBase, WebsiteLinkCreate, WebsiteLinkUpdate
-from schema_domains.homepage import HomepageCardConfig, HomepageConfig, HomepagePublicResponse, HomepageSceneConfig, HomepageSettingsUpdate, HomepageSettingsView, _default_homepage_scenes
+from schema_domains.homepage import HomepageCardConfig, HomepageConfig, HomepagePublicResponse, HomepageSceneConfig, HomepageSettingsUpdate, HomepageSettingsView, SiteSocialResponse, SocialLinks, _default_homepage_scenes
 from schema_domains.rooms import KickMemberRequest, MusicRoomEventInfo, RoomCoreSnapshotPayload, RoomSnapshotPayload, SyncRoom, SyncRoomBase, SyncRoomCreate, SyncRoomInfo, SyncRoomLockUpdate, SyncRoomMemberInfo, SyncRoomMessage, SyncRoomMessageCreate, SyncRoomUpdate, TransferHostRequest, VideoPlaylistItemInfo, VideoSessionInfo, VideoSubtitleInfo, WSChatMessage, WSMemberUpdate, WSPlaybackControl
 from schema_domains.requests import ResourceRequest, ResourceRequestBase, ResourceRequestCreate, ResourceRequestUpdate, WishlistReply, WishlistReplyBase, WishlistReplyCreate
 from schema_domains.community import MessageBoardBase, MessageBoardCreate, MessageBoardResponse
 from schema_domains.validation import _clean_optional_text, _validate_book_cover, _validate_book_tags, _validate_public_https_url, BOOK_READING_STATUSES, MEDIA_STATUSES, MEDIA_METADATA_FIELDS
 from schema_domains.media import MediaCreate, MediaEntryAdminView, MediaEntryView, MediaMutationResult, MediaPatch, MediaRecentResponse
+from schema_domains.site_traffic import SiteTrafficEvent, SiteTrafficStats
 from schema_domains.books import BookAdminView, BookCatalogAdminResponse, BookCatalogPublicResponse, BookCreate, BookListAdminView, BookListCreate, BookListItemsUpdate, BookListPublicView, BookListUpdate, BookPublicView, BookUpdate
 
 # Resolve the same forward references as the former monolithic module.

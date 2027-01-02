@@ -18,13 +18,11 @@ const JSON_OUTPUT = args.includes('--json')
 const budgets = {
   initialJavaScriptBytes: 360_000,
   initialJavaScriptGzipBytes: 120_000,
-  // The existing application bundle is intentionally split into many route
-  // chunks and measures about 1.65 MB before the lazy AMLL player; keep a small headroom while retaining
-  // the guard against accidental bundle growth.
-  totalJavaScriptBytes: 2_060_000,
+  // Include the footer counters and the lazy About and social settings routes.
+  totalJavaScriptBytes: 2_070_000,
   largestJavaScriptBytes: 600_000,
-  // Include the sidebar theme switch and responsive navigation styles.
-  totalCssBytes: 248_000,
+  // Include the footer and social settings styles.
+  totalCssBytes: 252_000,
   // The standalone music-room iframe has a separate entry and runtime.
   mineRadioJavaScriptBytes: 4_900_000,
   mineRadioLargestJavaScriptBytes: 2_700_000,

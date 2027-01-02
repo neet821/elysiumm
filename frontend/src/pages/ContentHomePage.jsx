@@ -6,6 +6,7 @@ import remarkGfm from 'remark-gfm'
 
 import { useHomeSidebar } from '../contexts/HomeSidebarContext.jsx'
 import { usePageTitle } from '../components/layout/PageTitle.jsx'
+import { recordSiteView, useRecordContentView } from '../components/site/siteTraffic.js'
 import HomeNavigation from '../components/layout/HomeNavigation.jsx'
 import { useDismissableLayer } from '../components/ui/useDismissableLayer.js'
 import { usePublicContent } from '../contexts/PublicContentContext.jsx'
@@ -225,7 +226,9 @@ function LegacyPhotoCard({ item }) {
   return (
     <article className="photo-card" data-film={format}>
       {src ? (
-        <a className="photo-frame" href={src} target="_blank" rel="noopener noreferrer" aria-label={`查看原图：${item.title}`}>
+        <a className="photo-frame" href={src} target="_blank" rel="noopener noreferrer" aria-label={`查看原图：${item.title}`}
+          onClick={() => { void recordSiteView() }}
+          onAuxClick={(event) => { if (event.button === 1) void recordSiteView() }}>
           <img src={src} alt={item.title} loading="lazy" onLoad={({ currentTarget: image }) => {
             const ratio = image.naturalWidth / image.naturalHeight
             setFormat(ratio > 1.6 ? 'wide' : ratio < .86 ? 'mini' : 'classic')
@@ -534,6 +537,8 @@ export function ArticleFlowHome() {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
   }, [pageParam])
 
+  useRecordContentView(Boolean(articles) && !error)
+
   if (error) return <section className="state"><h1>暂时无法打开</h1><p>{error}</p><Link to="/">返回首页</Link></section>
   if (!articles) return <section className="state" aria-busy="true"><p>{viewingPhotos ? '正在读取照片……' : '正在读取文章……'}</p></section>
 
@@ -590,12 +595,13 @@ export function LegacyArticlePage() {
   const rawSlug = location.pathname.slice('/article/'.length)
   const content = usePublicContent()
   const path = `/api/articles/${rawSlug}`
-  const [article, setArticle] = useState(() => content.read(path) || null)
+  const [loadedArticle, setLoadedArticle] = useState(() => ({ path, article: content.read(path) }))
+  const article = loadedArticle.path === path ? loadedArticle.article : null
   const [error, setError] = useState('')
 
   useEffect(() => {
     let active = true
-    setArticle(content.read(path) || null)
+    setLoadedArticle({ path, article: content.read(path) })
     setError('')
     content.request(path, async () => {
       const response = await fetch(path)
@@ -604,12 +610,13 @@ export function LegacyArticlePage() {
       const entry = data.article || data
       if (!entry.title && !entry.markdown && !entry.html) throw new Error('找不到这篇文章。')
       return entry
-    }, { freshness: 30000 }).then((entry) => { if (active) setArticle(entry) })
+    }, { freshness: 30000 }).then((entry) => { if (active) setLoadedArticle({ path, article: entry }) })
       .catch((reason) => { if (active) setError(reason.message || '暂时无法打开') })
     return () => { active = false }
   }, [path, content])
 
   usePageTitle(error ? '暂时无法打开' : article?.title || '文章')
+  useRecordContentView(Boolean(article) && !error)
 
   if (error) return <section className="state"><h1>暂时无法打开</h1><p>{error}</p><Link to="/">返回首页</Link></section>
   if (!article) return <section className="state" aria-busy="true"><p>正在读取文章……</p></section>
@@ -696,30 +703,33 @@ function ContentDetail({ article }) {
 
 export default function ContentHomePage() {
   const location = useLocation()
-  const [payload, setPayload] = useState(null)
-  const [article, setArticle] = useState(null)
+  const [loadedContent, setLoadedContent] = useState(null)
   const [error, setError] = useState('')
 
   const match = location.pathname.match(/^\/content\/([^/]+)(?:\/(.+))?$/)
   const categoryId = match?.[1] ? decodeURIComponent(match[1]) : null
   const articleSlug = match?.[2] ? decodeURIComponent(match[2]) : null
 
+  const path = articleSlug
+    ? `/api/content/${encodeURIComponent(categoryId)}/${encodeURIComponent(articleSlug)}`
+    : '/api/content'
+  const currentContent = loadedContent?.location === location.key ? loadedContent.data : null
+  const article = articleSlug ? currentContent?.article : null
+  const payload = articleSlug ? null : currentContent
+
   useEffect(() => {
     let active = true
-    setPayload(null)
-    setArticle(null)
     setError('')
-    const path = articleSlug
-      ? `/api/content/${encodeURIComponent(categoryId)}/${encodeURIComponent(articleSlug)}`
-      : '/api/content'
     fetch(path)
       .then((response) => { if (!response.ok) throw new Error(response.status === 404 ? '找不到这项内容。' : '服务器没有返回内容。'); return response.json() })
-      .then((data) => { if (!active) return; if (articleSlug) setArticle(data.article); else setPayload(data) })
+      .then((data) => { if (active) setLoadedContent({ location: location.key, data }) })
       .catch((reason) => { if (active) setError(reason.message || '暂时无法打开') })
     return () => { active = false }
-  }, [categoryId, articleSlug])
+  }, [path, categoryId, location.key])
 
   usePageTitle(error ? '暂时无法打开' : article?.title || CATEGORY_LABELS[categoryId] || '内容')
+  const validListing = payload && (!categoryId || payload.categories?.some((item) => item.id === categoryId))
+  useRecordContentView(!error && Boolean(article || validListing))
 
   if (error) return <section className="content-state"><h1>暂时无法打开</h1><p>{error}</p><Link to="/">返回首页</Link></section>
   if (articleSlug && article) return <ContentDetail article={article} />
