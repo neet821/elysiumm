@@ -511,32 +511,35 @@
   --footer-minutes: #665495;
   --footer-seconds: #985625;
 }
-.app-footer__inner,
+.app-footer__inner {
+  display: grid;
+  grid-template-columns: auto max-content minmax(max-content, 1fr) auto;
+  align-items: center;
+  gap: .7rem;
+}
 .app-footer__owner,
-.app-footer__details,
 .app-footer__stats,
-.app-footer__counts,
-.app-footer__links {
+.app-footer__counts {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: .15rem .6rem;
+  gap: .55rem;
+  white-space: nowrap;
 }
-.app-footer__inner { justify-content: space-between; }
-.app-footer__details { flex: 1 1 auto; justify-content: flex-end; gap: .15rem 1rem; }
-.app-footer__owner > span,
-.app-footer__stats > time,
-.app-footer__counts > span,
-.app-footer__filing { white-space: nowrap; }
-.app-footer__links { justify-content: center; }
-.app-footer__links .site-social { flex-wrap: nowrap; gap: 0; }
-.app-footer__links .site-social a { inline-size: 1.5rem; block-size: 1.5rem; }
-.app-footer__links .site-social a > span { inline-size: .875rem; block-size: .875rem; }
+.app-footer__owner { grid-column: 1; }
+.app-footer__inner > .site-social { grid-column: 2; flex-wrap: nowrap; gap: 0; }
+.app-footer__inner > .site-social a { inline-size: 1.5rem; block-size: 1.5rem; }
+.app-footer__inner > .site-social a > span { inline-size: .875rem; block-size: .875rem; }
+.app-footer__stats { grid-column: 3; }
+.app-footer__filing { grid-column: 4; justify-self: end; white-space: nowrap; }
+.app-footer__stats, .app-footer__filing {
+  border-inline-start: 1px solid var(--border-subtle);
+  padding-inline-start: .7rem;
+}
 .app-footer a {
   color: inherit;
   text-decoration: none;
 }
-.app-footer a:is(:hover, :focus-visible) {
+.app-footer a:is(:hover, :focus-visible, [aria-current="page"]) {
   color: var(--ink-blue);
   text-decoration: underline;
   text-underline-offset: 0.2em;
@@ -550,19 +553,22 @@
 .app-footer__clock-tail > b:first-of-type { color: var(--footer-minutes); }
 .app-footer__clock-tail > b:last-of-type { color: var(--footer-seconds); }
 @media (max-width: 900px), (max-width: 1100px) and (pointer: coarse) {
-  .app-footer { padding-block: 0; }
-  .app-footer__inner { display: block; }
-  .app-footer__owner { justify-content: center; min-block-size: 2.1rem; }
-  .app-footer__details {
-    display: grid;
-    justify-content: center;
-    min-block-size: var(--mobile-footer-details, 3.5rem);
-    gap: 0;
-    padding-block: .1rem .15rem;
+  .app-footer {
+    flex: none;
+    padding-block: .4rem calc(.4rem + env(safe-area-inset-bottom));
   }
-  .app-footer__stats { justify-content: center; }
+  .app-footer__inner {
+    grid-template-columns: auto auto;
+    justify-content: center;
+    justify-items: center;
+    gap: .18rem .55rem;
+  }
+  .app-footer__stats { grid-area: 1 / 1 / 2 / -1; justify-content: center; }
+  .app-footer__inner > .site-social { grid-area: 2 / 1 / 3 / -1; }
+  .app-footer__owner { grid-area: 3 / 1; }
+  .app-footer__filing { grid-area: 3 / 2; justify-self: center; }
+  .app-footer__stats, .app-footer__filing { border: 0; padding-inline-start: 0; }
   .app-footer__clock-tail, .app-footer__count-prefix { display: none; }
-  .app-footer__owner:has(a) .app-footer__copyright { display: none; }
 }
 
 .route-shell {
@@ -3935,22 +3941,6 @@ body::before {
   margin-top: 0.75rem;
 }
 .service-shell:not(.service-shell--legacy-review):not(.app-shell--home)
-  .app-footer {
-  background: var(--surface-page);
-  border-top: 1px solid var(--night-line, #bdbdbd);
-  color: var(--text-muted);
-  font-size: .75rem;
-  margin-top: auto;
-  padding: .8rem 1.25rem;
-}
-.service-shell:not(.service-shell--legacy-review):not(.app-shell--home)
-  .app-footer__inner {
-  justify-content: flex-start;
-  margin: 0 auto;
-  max-width: 70rem;
-}
-
-.service-shell:not(.service-shell--legacy-review):not(.app-shell--home)
   :where(
     .ui-card,
     .ui-card--muted,
@@ -4953,14 +4943,6 @@ body:has(.app-shell--home)::before {
   min-height: 0;
   padding-block: clamp(1.25rem, 5vh, 3rem);
 }
-
-.service-shell.app-shell--account-flow:not(.app-shell--home) .app-footer__inner {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: .35rem 1.1rem;
-}
-.service-shell.app-shell--account-flow .app-footer a { color: var(--text-muted); }
 
 /* The available player width also depends on both sidebars. */
 .video-controls {

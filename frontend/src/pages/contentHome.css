@@ -404,10 +404,12 @@
 
   .app-shell--home .legacy-old-home--flat { padding-bottom: 2rem; }
 
-  .app-shell--wide-navigation.app-shell--home .app-footer,
+  .app-shell--wide-navigation:is(.app-shell--home, .app-shell--about) .app-footer,
   .app-shell--wide-navigation .app-shell__main {
     margin-left: var(--home-nav-rail-width);
   }
+
+  .app-shell--about > .app-header { display: none; }
 
   .home-nav--global {
     align-items: stretch;
@@ -1236,6 +1238,7 @@ html.dark .legacy-old-home--flat .photo-page .photo-card[data-film="mini"] {
   padding-inline: clamp(1rem, 5vw, 4rem);
   width: min(calc(100% - 2rem), 960px);
 }
+.app-shell--about .legacy-old-home { min-height: 0; }
 .legacy-old-home:not(.legacy-old-home--flat) .reader {
   background: var(--surface-page);
   margin-inline: auto;
@@ -1621,10 +1624,10 @@ html.dark .legacy-old-home--flat .photo-page .photo-card[data-film="mini"] {
 }
 
 @media (min-width: 801px) {
-  .app-shell--home .app-footer { padding-inline: var(--home-gutter, 20px); }
+  :is(.app-shell--home, .app-shell--about) .app-footer { padding-inline: var(--home-gutter, 20px); }
 }
 @media (min-width: 1101px) {
-  .app-shell--home { --home-gutter: clamp(2rem, 4vw, 5rem); }
+  :is(.app-shell--home, .app-shell--about) { --home-gutter: clamp(2rem, 4vw, 5rem); }
   .app-shell--wide-navigation .home-nav--global {
     padding: 2rem clamp(1.25rem, 2.5vw, 3rem);
     border-right-color: var(--night-line, #e6e6e6);

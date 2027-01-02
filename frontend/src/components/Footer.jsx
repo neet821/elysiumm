@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { NavLink } from 'react-router-dom'
 import { API_ENDPOINTS } from '../config.js'
 import SocialLinks from './site/SocialLinks.jsx'
 import { subscribeToSiteTraffic } from './site/siteTraffic.js'
@@ -63,29 +63,22 @@ function SiteTraffic() {
   )
 }
 
-export function Footer({ showCopyright = true, showOwner = true }) {
+export function Footer() {
   return (
     <footer className="app-footer">
       <div className="app-footer__inner">
         <div className="app-footer__owner">
-          {showCopyright && <span className="app-footer__copyright">© 2026</span>}
-          {showOwner && <>
-            <span>neet821 的个人网站</span>
-            <Link to="/about">关于本站</Link>
-          </>}
+          <span>neet821 的个人网站</span>
+          <NavLink to="/about" end>关于本站</NavLink>
         </div>
-        <div className="app-footer__details">
-          <div className="app-footer__stats">
-            <DeploymentAge />
-            <SiteTraffic />
-          </div>
-          <div className="app-footer__links">
-            {showOwner && <SocialLinks />}
-            <a className="app-footer__filing" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">
-              鄂ICP备2025138890号-2
-            </a>
-          </div>
+        <SocialLinks />
+        <div className="app-footer__stats">
+          <DeploymentAge />
+          <SiteTraffic />
         </div>
+        <a className="app-footer__filing" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">
+          鄂ICP备2025138890号-2
+        </a>
       </div>
     </footer>
   )
