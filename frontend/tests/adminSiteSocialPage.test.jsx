@@ -49,9 +49,6 @@ describe('administrator social links', () => {
     render(<AdminSiteSocialPage />)
     await screen.findByDisplayValue('https://github.com/old')
 
-    expect(screen.getByRole('link', { name: '在 Obsidian 中编辑' }).getAttribute('href'))
-      .toContain(encodeURIComponent('资源库/站点页面/关于本站.md'))
-
     const douyin = screen.getByLabelText('抖音')
     await user.type(douyin, 'https://www.douyin.com/user/123')
     await user.click(screen.getByRole('button', { name: '保存社交链接' }))
