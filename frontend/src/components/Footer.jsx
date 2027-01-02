@@ -68,19 +68,19 @@ export function Footer() {
     <footer className="app-footer">
       <div className="app-footer__inner">
         <div className="app-footer__brand">
-          <div className="app-footer__owner">
-            <span>neet821 的个人网站</span>
-            <NavLink to="/about" end>关于本站</NavLink>
-          </div>
+          <span className="app-footer__owner">neet821 的个人网站</span>
           <SocialLinks />
         </div>
         <div className="app-footer__stats">
           <DeploymentAge />
           <SiteTraffic />
         </div>
-        <a className="app-footer__filing" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">
-          鄂ICP备2025138890号-2
-        </a>
+        <div className="app-footer__links">
+          <NavLink to="/about" end>关于本站</NavLink>
+          <a className="app-footer__filing" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">
+            鄂ICP备2025138890号-2
+          </a>
+        </div>
       </div>
     </footer>
   )
